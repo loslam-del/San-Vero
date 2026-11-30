@@ -37,7 +37,10 @@ func configure(person_name: String, person_job: String, tint: Color, route: Arra
     _skin_color = skin
     is_ambient = ambient
     walk_speed = 0.9 if ambient else 1.2
-    _build_appearance(tint, hair, accessory)
+    if is_ambient:
+        _build_ambient_appearance(tint, hair, accessory)
+    else:
+        _build_appearance(tint, hair, accessory)
 
 
 func _ready() -> void:
