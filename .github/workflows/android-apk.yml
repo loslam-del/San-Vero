@@ -54,7 +54,7 @@ jobs:
 
       - name: Install Godot Android export templates
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.0.stable"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           curl -L --fail --retry 3 \
             https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz \
             -o /tmp/templates.tpz
