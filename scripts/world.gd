@@ -17,6 +17,8 @@ func _ready() -> void:
     _create_vehicle(Vector3(0, 0.25, 25), "boat", "Скоростной катер")
     _create_secret(Vector3(15, 1, -12), "Тайник у берега")
     _create_secret(Vector3(-18, 1, 16), "Старая отметка шахты")
+    _create_secret(Vector3(0, 1, -25), "Тайный отсек моторной лодки")
+    _create_secret(Vector3(0, 1, 25), "Записка, спрятанная на катере")
     _create_pickup(Vector3(4, 1, 6), "food", "Перекус")
     _create_pickup(Vector3(-5, 1, 10), "water", "Бутылка воды")
     _create_hud()
