@@ -515,3 +515,20 @@ Three additional phone apps are available in the app catalog:
 - **Voice Memo** — a placeholder for future audio notes and observation recordings.
 
 The flashlight signal is connected to the world scene. The compass and voice memo screens are currently prototype content; they do not yet provide a live compass UI or record actual audio.
+
+
+## City atmosphere and first urban activities
+
+The current prototype city dressing adds a first pass of visible urban infrastructure:
+- Two parallel main roads, one on each bank of the central channel, with sidewalks and lane markings.
+- An old-town square with a small fountain.
+- Six simple landmark buildings with signs: archive, cafe, residential building, workshop, market, and offices.
+- Street lamps, trees, a bench, a bus-stop shelter, a public notice board, and directional street signs.
+- The three original bridges remain the only main crossings over the central water channel.
+
+Three optional one-time city errands can be completed by walking to their glowing markers and pressing the interaction button:
+- Deliver documents near the archive — 45 credits.
+- Find parts near the workshop — 55 credits.
+- Find a lost envelope near the offices — 65 credits.
+
+Completed errands are stored with the existing save slot data, and the rewards are added to the player's in-game credits. The buildings are currently exterior placeholder geometry; their interiors, real NPC traffic, working buses, and full city services remain future development.
