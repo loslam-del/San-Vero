@@ -728,8 +728,20 @@ func _instantiate_character_asset(path: String, parent: Node3D, target_height: f
 func _set_external_character_animation(root: Node3D, walking: bool) -> void:
     if not is_instance_valid(root):
         return
-    var players := root.find_children("*", "AnimationPlayer", true, false)
+
+    # Imported Kenney characters are animated many times per second. Cache
+    # their AnimationPlayers once instead of traversing the entire model tree
+    # for every citizen on every AI tick.
+    var players: Array = []
+    if root.has_meta("cached_animation_players"):
+        players = root.get_meta("cached_animation_players")
+    else:
+        players = root.find_children("*", "AnimationPlayer", true, false)
+        root.set_meta("cached_animation_players", players)
+
     for child in players:
+        if not is_instance_valid(child):
+            continue
         var animation_player := child as AnimationPlayer
         if animation_player == null:
             continue
