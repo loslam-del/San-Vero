@@ -1,0 +1,847 @@
+extends Node3D
+## San Vero — rebuilt playable vertical slice. Procedural island, town grid,
+## rural district, third-person controller, vehicles, pickups and touch HUD.
+
+const MAP_HALF := 210.0
+const ROAD_COLOR := Color(0.105, 0.115, 0.13)
+const SIDEWALK_COLOR := Color(0.43, 0.43, 0.39)
+
+class MobileStick extends Control:
+    signal changed(value: Vector2)
+    var finger := -1
+    var axis := Vector2.ZERO
+    func _ready() -> void:
+        mouse_filter = Control.MOUSE_FILTER_STOP
+    func _gui_input(event: InputEvent) -> void:
+        if event is InputEventScreenTouch:
+            if event.pressed and finger == -1:
+                finger = event.index
+                _update_axis(event.position)
+            elif not event.pressed and event.index == finger:
+                finger = -1
+                axis = Vector2.ZERO
+                changed.emit(axis)
+                queue_redraw()
+        elif event is InputEventScreenDrag and event.index == finger:
+            _update_axis(event.position)
+    func _update_axis(point: Vector2) -> void:
+        var center := size * 0.5
+        var radius := minf(size.x, size.y) * 0.36
+        axis = ((point - center) / maxf(radius, 1.0)).limit_length(1.0)
+        changed.emit(axis)
+        queue_redraw()
+    func _draw() -> void:
+        var center := size * 0.5
+        var radius := minf(size.x, size.y) * 0.36
+        draw_circle(center, radius + 10.0, Color(0.025, 0.04, 0.055, 0.48))
+        draw_arc(center, radius, 0.0, TAU, 48, Color(0.72, 0.82, 0.86, 0.55), 2.0)
+        draw_circle(center + axis * radius, radius * 0.42, Color(0.3, 0.72, 0.78, 0.78))
+
+var player: CharacterBody3D
+var player_visual: Node3D
+var camera_pivot: Node3D
+var camera: Camera3D
+var hud: CanvasLayer
+var start_layer: CanvasLayer
+var pause_layer: CanvasLayer
+var stick: MobileStick
+var vehicle_list: Array[CharacterBody3D] = []
+var npcs: Array[CharacterBody3D] = []
+var pickups: Array[RigidBody3D] = []
+var carried: RigidBody3D
+var active_vehicle: CharacterBody3D
+var vehicle_speed := 0.0
+var move_axis := Vector2.ZERO
+var jump_requested := false
+var sprint_held := false
+var interact_requested := false
+var camera_drag_index := -1
+var last_drag := Vector2.ZERO
+var camera_yaw := 0.0
+var camera_pitch := -12.0
+var game_started := false
+var game_paused := false
+var clock := 9.0
+var money := 250
+var message_timer := 0.0
+var message_label: Label
+var status_label: Label
+var rng := RandomNumberGenerator.new()
+var _npc_clock := 0.0
+
+func _ready() -> void:
+    rng.seed = 1476
+    _build_environment()
+    _build_island_roads()
+    _build_city_districts()
+    _build_rural_district()
+    _build_coast_and_landmarks()
+    _build_player()
+    _build_vehicles()
+    _build_npcs()
+    _build_physics_props()
+    _build_hud()
+    _build_start_menu()
+    _show_message("Добро пожаловать в San Vero. Исследуй остров.")
+
+func _process(delta: float) -> void:
+    if not game_started or game_paused:
+        return
+    clock = fposmod(clock + delta * 0.08, 24.0)
+    _update_daylight()
+    _npc_clock += delta
+    if _npc_clock > 0.08:
+        _npc_clock = 0.0
+        _update_npcs(delta * 12.0)
+    if message_timer > 0.0:
+        message_timer -= delta
+        if message_timer <= 0.0 and message_label:
+            message_label.text = ""
+    if carried and is_instance_valid(carried):
+        var target := camera.global_position + (-camera.global_basis.z) * 2.0 + Vector3.DOWN * 0.25
+        carried.global_position = carried.global_position.lerp(target, minf(delta * 12.0, 1.0))
+        carried.global_rotation = Vector3.ZERO
+    if status_label:
+        status_label.text = "SAN VERO   •   %02d:%02d   •   ₡%d" % [int(clock), int(fposmod(clock * 60.0, 60.0)), money]
+
+func _physics_process(delta: float) -> void:
+    if not game_started or game_paused:
+        return
+    if active_vehicle:
+        _drive_vehicle(delta)
+        return
+    var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    var input_vec := move_axis if move_axis.length() > 0.08 else keyboard
+    var forward := -camera.global_basis.z
+    forward.y = 0.0
+    forward = forward.normalized()
+    var right := camera.global_basis.x
+    right.y = 0.0
+    right = right.normalized()
+    var direction := (right * input_vec.x + forward * -input_vec.y).normalized()
+    var speed := 7.0 if sprint_held or Input.is_action_pressed("sprint") else 4.5
+    player.velocity.x = move_toward(player.velocity.x, direction.x * speed, 24.0 * delta)
+    player.velocity.z = move_toward(player.velocity.z, direction.z * speed, 24.0 * delta)
+    if not player.is_on_floor():
+        player.velocity.y -= 22.0 * delta
+    elif jump_requested or Input.is_action_just_pressed("jump"):
+        player.velocity.y = 7.2
+    else:
+        player.velocity.y = -0.5
+    jump_requested = false
+    player.move_and_slide()
+    if direction.length() > 0.1:
+        player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
+        player_visual.position.y = absf(sin(Time.get_ticks_msec() * 0.012)) * 0.055 if speed > 5.0 else absf(sin(Time.get_ticks_msec() * 0.008)) * 0.025
+    else:
+        player_visual.position.y = move_toward(player_visual.position.y, 0.0, delta * 0.2)
+    camera_pivot.global_position = player.global_position + Vector3(0, 1.35, 0)
+    if interact_requested or Input.is_action_just_pressed("interact"):
+        _interact()
+    interact_requested = false
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed and event.position.x > get_viewport().size.x * 0.42 and camera_drag_index == -1:
+            camera_drag_index = event.index
+            last_drag = event.position
+        elif not event.pressed and event.index == camera_drag_index:
+            camera_drag_index = -1
+    elif event is InputEventScreenDrag and event.index == camera_drag_index:
+        var delta_pos: Vector2 = event.position - last_drag
+        last_drag = event.position
+        _rotate_camera(delta_pos)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            camera_drag_index = 99
+            last_drag = event.position
+        else:
+            camera_drag_index = -1
+    elif event is InputEventMouseMotion and camera_drag_index == 99 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+        _rotate_camera(event.relative)
+    if event.is_action_pressed("ui_cancel") and game_started:
+        _toggle_pause()
+
+func _rotate_camera(delta_pos: Vector2) -> void:
+    camera_yaw -= delta_pos.x * 0.006
+    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.10, -32.0, 12.0)
+    camera_pivot.rotation = Vector3(deg_to_rad(camera_pitch), camera_yaw, 0.0)
+
+func _build_environment() -> void:
+    var env_node := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.12, 0.25, 0.42)
+    sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.78)
+    sky.sky_material = sky_mat
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.68, 0.73, 0.8)
+    env.ambient_light_energy = 0.75
+    env_node.environment = env
+    add_child(env_node)
+    var sun := DirectionalLight3D.new()
+    sun.name = "Sun"
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
+    add_child(sun)
+    _mesh_box("Ocean", Vector3(0, -1.5, 0), Vector3(900, 1, 900), Color(0.035, 0.19, 0.29), false)
+    _mesh_box("IslandBase", Vector3(0, -0.45, 0), Vector3(410, 1, 410), Color(0.26, 0.38, 0.23), true)
+    _mesh_box("GrassInterior", Vector3(0, 0.08, 0), Vector3(390, 0.18, 390), Color(0.34, 0.46, 0.28), false)
+    _mesh_box("CentralWaterway", Vector3(0, 0.12, 0), Vector3(19, 0.12, 350), Color(0.055, 0.31, 0.43), false)
+    for z in [-112.0, 0.0, 112.0]:
+        _mesh_box("BridgeDeck", Vector3(0, 0.55, z), Vector3(27, 0.75, 11), Color(0.35, 0.35, 0.33), true)
+        for side in [-1.0, 1.0]:
+            _mesh_box("BridgeRail", Vector3(0, 1.35, z + side * 4.8), Vector3(27, 0.22, 0.3), Color(0.16, 0.19, 0.21), true)
+        for x in range(-10, 12, 4):
+            _mesh_box("BridgeStripe", Vector3(float(x), 0.96, z), Vector3(1.2, 0.035, 0.18), Color(0.92, 0.78, 0.42), false)
+
+func _build_island_roads() -> void:
+    # A connected street grid with a proper hierarchy: boulevard, avenues,
+    # residential streets and service lanes on both sides of the canal.
+    for x in [-168.0, -126.0, -84.0, -42.0, 42.0, 84.0, 126.0, 168.0]:
+        _mesh_box("NorthSouthRoad", Vector3(x, 0.19, 0), Vector3(9.0, 0.16, 350), ROAD_COLOR, false)
+        _mesh_box("Sidewalk", Vector3(x - 5.2, 0.28, 0), Vector3(1.4, 0.25, 350), SIDEWALK_COLOR, false)
+        _mesh_box("Sidewalk", Vector3(x + 5.2, 0.28, 0), Vector3(1.4, 0.25, 350), SIDEWALK_COLOR, false)
+        for z in range(-160, 161, 12):
+            _mesh_box("LaneDash", Vector3(x, 0.29, float(z)), Vector3(0.16, 0.025, 4.2), Color(0.85, 0.79, 0.61), false)
+    for z in [-168.0, -126.0, -84.0, -42.0, 42.0, 84.0, 126.0, 168.0]:
+        _mesh_box("EastWestRoad", Vector3(0, 0.2, z), Vector3(350, 0.16, 9.0), ROAD_COLOR, false)
+        _mesh_box("Sidewalk", Vector3(0, 0.28, z - 5.2), Vector3(350, 0.25, 1.4), SIDEWALK_COLOR, false)
+        _mesh_box("Sidewalk", Vector3(0, 0.28, z + 5.2), Vector3(350, 0.25, 1.4), SIDEWALK_COLOR, false)
+    # Smaller lanes make blocks feel like neighborhoods, not a chessboard.
+    for x in [-147.0, -105.0, -63.0, 63.0, 105.0, 147.0]:
+        for z in [-147.0, -63.0, 21.0, 105.0, 147.0]:
+            _mesh_box("ServiceLane", Vector3(x, 0.18, z), Vector3(5.2, 0.13, 35), Color(0.19, 0.2, 0.19), false)
+
+func _build_city_districts() -> void:
+    var districts := [
+        {"name":"OLD TOWN", "x":-105.0, "z":-105.0, "color":Color(0.66,0.51,0.37), "height":11.0},
+        {"name":"RESIDENTIAL", "x":-105.0, "z":63.0, "color":Color(0.72,0.66,0.54), "height":9.0},
+        {"name":"CITY CENTER", "x":105.0, "z":-105.0, "color":Color(0.48,0.56,0.62), "height":19.0},
+        {"name":"INDUSTRIAL", "x":105.0, "z":63.0, "color":Color(0.48,0.51,0.48), "height":12.0}
+    ]
+    for district in districts:
+        _make_district(str(district["name"]), float(district["x"]), float(district["z"]), district["color"], float(district["height"]))
+    _build_landmark(Vector3(-104, 0, -100), "SAN VERO • CITY HALL", Color(0.68, 0.58, 0.43), Vector3(22, 18, 18))
+    _build_landmark(Vector3(105, 0, -100), "HOTEL AURELIA", Color(0.37, 0.48, 0.59), Vector3(18, 30, 18))
+    _build_landmark(Vector3(105, 0, 62), "AUTO WORKS", Color(0.46, 0.49, 0.48), Vector3(24, 10, 18))
+    _build_landmark(Vector3(-105, 0, 63), "FRIENDS' HOUSE", Color(0.72, 0.58, 0.42), Vector3(14, 8, 12))
+    _build_plaza(Vector3(-105, 0, -21))
+    _build_gas_station(Vector3(145, 0, -20))
+    _build_shop(Vector3(-63, 0, 105), "MINI MARKET", Color(0.72, 0.55, 0.34))
+    _build_shop(Vector3(63, 0, 105), "DINER", Color(0.68, 0.35, 0.27))
+
+func _make_district(label: String, center_x: float, center_z: float, base_color: Color, max_height: float) -> void:
+    var index := 0
+    for bx in [-21.0, 21.0]:
+        for bz in [-21.0, 21.0]:
+            for n in range(3):
+                var px := center_x + bx + rng.randf_range(-7.0, 7.0)
+                var pz := center_z + bz + rng.randf_range(-7.0, 7.0)
+                var width := rng.randf_range(9.0, 15.0)
+                var depth := rng.randf_range(9.0, 15.0)
+                var floors := rng.randi_range(1, 4)
+                var height := minf(max_height, float(floors) * rng.randf_range(3.0, 4.0))
+                var tint := base_color.lightened(rng.randf_range(-0.12, 0.16))
+                _make_building(Vector3(px, 0, pz), Vector3(width, height, depth), tint, label, index)
+                index += 1
+    # trees, bins, benches and parked props on corners
+    for i in range(8):
+        var p := Vector3(center_x + rng.randf_range(-35, 35), 0, center_z + rng.randf_range(-35, 35))
+        if absf(p.x) < 16.0:
+            continue
+        _tree(p, rng.randf_range(0.8, 1.25))
+
+func _make_building(pos: Vector3, dims: Vector3, tint: Color, district: String, index: int) -> void:
+    var body := StaticBody3D.new()
+    body.name = "Building_%s_%02d" % [district.replace(" ", "_"), index]
+    body.position = pos + Vector3(0, dims.y * 0.5 + 0.2, 0)
+    add_child(body)
+    _add_box_visual(body, Vector3.ZERO, dims, tint)
+    var roof_color := tint.darkened(0.23)
+    _add_box_visual(body, Vector3(0, dims.y * 0.5 + 0.18, 0), Vector3(dims.x + 0.5, 0.35, dims.z + 0.5), roof_color)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dims
+    collision.shape = shape
+    body.add_child(collision)
+    # Recessed-looking windows on both visible facades, with a lit upper strip.
+    var floors := maxi(1, int(dims.y / 3.2))
+    var cols := maxi(1, int(dims.x / 3.4))
+    for floor_index in range(floors):
+        for col in range(cols):
+            var wx := -dims.x * 0.5 + 1.8 + float(col) * 3.2
+            var wy := -dims.y * 0.5 + 1.8 + float(floor_index) * 3.1
+            if wy > dims.y * 0.5 - 0.5:
+                continue
+            var window_color := Color(0.17, 0.28, 0.34) if rng.randf() > 0.16 else Color(0.78, 0.68, 0.42)
+            _add_box_visual(body, Vector3(wx, wy, -dims.z * 0.5 - 0.025), Vector3(1.15, 1.35, 0.07), window_color)
+            _add_box_visual(body, Vector3(wx, wy, dims.z * 0.5 + 0.025), Vector3(1.15, 1.35, 0.07), window_color)
+    _add_box_visual(body, Vector3(0, -dims.y * 0.5 + 1.1, -dims.z * 0.5 - 0.07), Vector3(2.1, 2.2, 0.12), Color(0.23, 0.18, 0.14))
+    _add_box_visual(body, Vector3(0, -dims.y * 0.5 + 2.35, -dims.z * 0.5 - 0.11), Vector3(3.0, 0.32, 0.14), tint.darkened(0.28))
+
+func _build_landmark(pos: Vector3, sign_text: String, tint: Color, dims: Vector3) -> void:
+    _make_building(pos, dims, tint, sign_text, 0)
+    _world_label(sign_text, pos + Vector3(0, dims.y + 2.0, -dims.z * 0.5 - 1.0), 22)
+
+func _build_plaza(pos: Vector3) -> void:
+    _mesh_box("TownSquare", pos + Vector3(0, 0.18, 0), Vector3(34, 0.25, 30), Color(0.57, 0.53, 0.45), false)
+    _mesh_box("FountainRim", pos + Vector3(0, 0.65, 0), Vector3(6, 0.7, 6), Color(0.48, 0.52, 0.53), true)
+    _mesh_box("FountainWater", pos + Vector3(0, 1.03, 0), Vector3(4.8, 0.08, 4.8), Color(0.12, 0.48, 0.61), false)
+    for i in range(6):
+        _tree(pos + Vector3(-13 + float(i) * 5.0, 0, 13), 0.9)
+
+func _build_shop(pos: Vector3, sign_text: String, tint: Color) -> void:
+    _make_building(pos, Vector3(13, 7, 12), tint, sign_text, 1)
+    _world_label(sign_text, pos + Vector3(0, 8.3, -7), 20)
+
+func _build_gas_station(pos: Vector3) -> void:
+    _mesh_box("GasCanopy", pos + Vector3(0, 4.1, 0), Vector3(19, 0.6, 13), Color(0.78, 0.75, 0.64), true)
+    for x in [-7.0, 7.0]:
+        _mesh_box("GasPillar", pos + Vector3(x, 2.0, 0), Vector3(0.65, 4.0, 0.65), Color(0.78, 0.78, 0.7), true)
+    for x in [-4.5, 4.5]:
+        _mesh_box("FuelPump", pos + Vector3(x, 1.1, -2.0), Vector3(1.0, 2.0, 0.8), Color(0.82, 0.23, 0.16), true)
+    _world_label("GAS • 24H", pos + Vector3(0, 5.2, -7), 22)
+
+func _build_rural_district() -> void:
+    # The east/south outskirts open into a proper village and patchwork farmland.
+    _mesh_box("CountryRoad", Vector3(178, 0.22, 0), Vector3(12, 0.18, 330), Color(0.29, 0.27, 0.22), false)
+    for i in range(14):
+        var z := -145.0 + float(i) * 22.0
+        var x := 145.0 + rng.randf_range(18.0, 47.0)
+        _make_building(Vector3(x, 0, z), Vector3(rng.randf_range(8, 13), rng.randf_range(4.5, 7.5), rng.randf_range(8, 13)), Color(0.61, 0.49, 0.36).lightened(rng.randf_range(-0.08, 0.12)), "VILLAGE", i)
+        _tree(Vector3(x + rng.randf_range(8, 13), 0, z + 5), 1.0)
+        _mesh_box("FarmFence", Vector3(x - 9, 0.8, z), Vector3(0.18, 1.5, 18), Color(0.35, 0.24, 0.14), true)
+    for field_index in range(9):
+        var fx := 150.0 + float(field_index % 3) * 19.0
+        var fz := -120.0 + float(field_index / 3) * 72.0
+        _mesh_box("CropField", Vector3(fx, 0.17, fz), Vector3(15, 0.12, 42), Color(0.37, 0.43, 0.22), false)
+        for row in range(8):
+            _mesh_box("CropRow", Vector3(fx - 6.0 + float(row) * 1.7, 0.32, fz), Vector3(0.16, 0.18, 37), Color(0.49, 0.54, 0.25), false)
+    _make_building(Vector3(182, 0, 142), Vector3(18, 8, 15), Color(0.48, 0.38, 0.28), "FARM", 1)
+    _world_label("СЕЛЬСКИЙ РАЙОН", Vector3(177, 8, -165), 26)
+
+func _build_coast_and_landmarks() -> void:
+    for i in range(42):
+        var angle := TAU * float(i) / 42.0
+        var p := Vector3(cos(angle) * 193.0, 0, sin(angle) * 193.0)
+        _tree(p, rng.randf_range(0.7, 1.35))
+    _mesh_box("HarborPier", Vector3(-174, 0.45, 152), Vector3(34, 0.55, 8), Color(0.38, 0.29, 0.2), true)
+    for i in range(5):
+        _mesh_box("PierPost", Vector3(-188 + float(i) * 7, 1.0, 152), Vector3(0.7, 2.0, 0.7), Color(0.24, 0.19, 0.14), true)
+    _world_label("PORT SAN VERO", Vector3(-170, 5, 140), 24)
+    _make_building(Vector3(-150, 0, -150), Vector3(20, 13, 17), Color(0.42, 0.45, 0.48), "MINE STATION", 1)
+    _world_label("СТАРАЯ ШАХТА • ВХОД ЗАКРЫТ", Vector3(-150, 15, -160), 18)
+
+func _tree(pos: Vector3, scale_value: float) -> void:
+    _mesh_cylinder("TreeTrunk", pos + Vector3(0, 1.0 * scale_value, 0), 0.28 * scale_value, 2.0 * scale_value, Color(0.28, 0.18, 0.11), true)
+    _mesh_sphere("TreeCrown", pos + Vector3(0, 2.5 * scale_value, 0), 1.5 * scale_value, Color(0.16, 0.34, 0.18), false)
+    _mesh_sphere("TreeCrownTop", pos + Vector3(0.4 * scale_value, 3.25 * scale_value, 0.1), 1.05 * scale_value, Color(0.2, 0.4, 0.2), false)
+
+func _build_player() -> void:
+    player = CharacterBody3D.new()
+    player.name = "Player"
+    player.position = Vector3(-102, 1.2, 74)
+    var collision := CollisionShape3D.new()
+    var capsule := CapsuleShape3D.new()
+    capsule.radius = 0.38
+    capsule.height = 1.8
+    collision.shape = capsule
+    player.add_child(collision)
+    player_visual = Node3D.new()
+    player.add_child(player_visual)
+    _add_box_visual(player_visual, Vector3(0, 1.02, 0), Vector3(0.72, 0.85, 0.42), Color(0.17, 0.38, 0.65))
+    _mesh_sphere_child(player_visual, Vector3(0, 1.72, 0), 0.29, Color(0.82, 0.65, 0.52))
+    _add_box_visual(player_visual, Vector3(-0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
+    _add_box_visual(player_visual, Vector3(0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
+    _add_box_visual(player_visual, Vector3(-0.19, 0.32, 0), Vector3(0.24, 0.62, 0.27), Color(0.12, 0.14, 0.19))
+    _add_box_visual(player_visual, Vector3(0.19, 0.32, 0), Vector3(0.24, 0.62, 0.27), Color(0.12, 0.14, 0.19))
+    add_child(player)
+    camera_pivot = Node3D.new()
+    camera_pivot.position = player.position + Vector3(0, 1.35, 0)
+    add_child(camera_pivot)
+    camera = Camera3D.new()
+    camera.position = Vector3(0, 1.15, 7.2)
+    camera.fov = 72.0
+    camera.current = true
+    camera_pivot.add_child(camera)
+    camera_pivot.rotation_degrees.x = camera_pitch
+
+func _build_vehicles() -> void:
+    var specs := [
+        [Vector3(-88, 0.8, 78), Color(0.72, 0.15, 0.12), "Sedan"],
+        [Vector3(78, 0.8, 72), Color(0.12, 0.35, 0.65), "Hatchback"],
+        [Vector3(128, 0.8, -44), Color(0.75, 0.62, 0.18), "Pickup"],
+        [Vector3(-145, 0.8, 135), Color(0.22, 0.42, 0.25), "Jeep"],
+        [Vector3(166, 0.8, 142), Color(0.68, 0.68, 0.65), "Farm Truck"]
+    ]
+    for spec in specs:
+        var vehicle := CharacterBody3D.new()
+        vehicle.name = str(spec[2])
+        vehicle.position = spec[0]
+        var body_shape := CollisionShape3D.new()
+        var box_shape := BoxShape3D.new()
+        box_shape.size = Vector3(2.0, 1.0, 4.0)
+        body_shape.shape = box_shape
+        vehicle.add_child(body_shape)
+        _add_box_visual(vehicle, Vector3(0, 0.35, 0), Vector3(2.0, 0.75, 4.0), spec[1])
+        _add_box_visual(vehicle, Vector3(0, 1.0, -0.2), Vector3(1.65, 0.75, 1.9), Color(0.13, 0.22, 0.28))
+        for x in [-0.95, 0.95]:
+            for z in [-1.25, 1.25]:
+                _mesh_cylinder_child(vehicle, Vector3(x, -0.12, z), 0.38, 0.22, Color(0.035, 0.04, 0.045))
+        add_child(vehicle)
+        vehicle_list.append(vehicle)
+
+func _build_npcs() -> void:
+    var names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна"]
+    var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58)]
+    for i in range(names.size()):
+        var npc := CharacterBody3D.new()
+        npc.name = names[i]
+        npc.position = Vector3(-125 + float(i % 6) * 49, 1.0, -55 + float(i / 6) * 110)
+        var shape_node := CollisionShape3D.new()
+        var shape := CapsuleShape3D.new()
+        shape.radius = 0.32
+        shape.height = 1.7
+        shape_node.shape = shape
+        npc.add_child(shape_node)
+        var model := MeshInstance3D.new()
+        var mesh := CapsuleMesh.new()
+        mesh.radius = 0.33
+        mesh.height = 1.7
+        model.mesh = mesh
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = colors[i % colors.size()]
+        model.material_override = mat
+        npc.add_child(model)
+        npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-14, 14), 0, rng.randf_range(-14, 14)))
+        add_child(npc)
+        npcs.append(npc)
+
+func _update_npcs(delta: float) -> void:
+    for npc in npcs:
+        var target: Vector3 = npc.get_meta("walk_target")
+        var direction := target - npc.global_position
+        direction.y = 0.0
+        if direction.length() < 1.2:
+            target = npc.global_position + Vector3(rng.randf_range(-16, 16), 0, rng.randf_range(-16, 16))
+            npc.set_meta("walk_target", target)
+        else:
+            npc.velocity.x = direction.normalized().x * 1.25
+            npc.velocity.z = direction.normalized().z * 1.25
+            npc.velocity.y = -0.5
+            npc.move_and_slide()
+            npc.rotation.y = atan2(-direction.x, -direction.z)
+
+func _build_physics_props() -> void:
+    for i in range(24):
+        var prop := RigidBody3D.new()
+        prop.name = "PhysicsCrate_%02d" % i
+        prop.position = Vector3(rng.randf_range(-145, 145), 1.0, rng.randf_range(-145, 145))
+        var shape_node := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = Vector3(0.9, 0.9, 0.9)
+        shape_node.shape = shape
+        prop.add_child(shape_node)
+        _add_box_visual(prop, Vector3.ZERO, Vector3(0.9, 0.9, 0.9), Color(0.47, 0.31, 0.17))
+        add_child(prop)
+        pickups.append(prop)
+
+func _interact() -> void:
+    if carried and is_instance_valid(carried):
+        carried.freeze = false
+        carried.apply_central_impulse(-camera.global_basis.z * 5.0 + Vector3.UP * 2.0)
+        carried = null
+        _show_message("Предмет брошен.")
+        return
+    var nearest_vehicle: CharacterBody3D
+    var best_distance := 5.0
+    for vehicle in vehicle_list:
+        var distance := player.global_position.distance_to(vehicle.global_position)
+        if distance < best_distance:
+            nearest_vehicle = vehicle
+            best_distance = distance
+    if nearest_vehicle:
+        active_vehicle = nearest_vehicle
+        player.visible = false
+        vehicle_speed = 0.0
+        _show_message("Ты сел в %s. Нажми взаимодействие, чтобы выйти." % nearest_vehicle.name)
+        return
+    var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 4.5)
+    query.exclude = [player.get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty() and hit.collider is RigidBody3D:
+        carried = hit.collider as RigidBody3D
+        carried.freeze = true
+        _show_message("Предмет поднят. Нажми взаимодействие ещё раз, чтобы бросить.")
+    else:
+        _show_message("Поблизости нет предметов для взаимодействия.")
+
+func _drive_vehicle(delta: float) -> void:
+    if Input.is_action_just_pressed("interact") or interact_requested:
+        player.global_position = active_vehicle.global_position + active_vehicle.global_basis.x * 2.4 + Vector3.UP
+        player.visible = true
+        active_vehicle = null
+        vehicle_speed = 0.0
+        interact_requested = false
+        _show_message("Ты вышел из машины.")
+        return
+    var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
+    var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+    if move_axis.length() > 0.08:
+        throttle = -move_axis.y
+        steer = move_axis.x
+    vehicle_speed = move_toward(vehicle_speed, throttle * 24.0, 16.0 * delta)
+    if absf(vehicle_speed) > 0.2:
+        active_vehicle.rotation.y -= steer * 1.7 * delta * signf(vehicle_speed)
+    var forward := -active_vehicle.global_basis.z
+    active_vehicle.velocity.x = forward.x * vehicle_speed
+    active_vehicle.velocity.z = forward.z * vehicle_speed
+    active_vehicle.velocity.y = -0.5
+    active_vehicle.move_and_slide()
+    camera_pivot.global_position = active_vehicle.global_position + Vector3(0, 2.0, 0)
+
+func _update_daylight() -> void:
+    var sun := get_node_or_null("Sun") as DirectionalLight3D
+    if sun:
+        sun.rotation_degrees.x = -20.0 - clock / 24.0 * 360.0
+        sun.light_energy = 0.2 if clock < 5.5 or clock > 20.0 else 1.1
+    var sky_env := get_node_or_null("WorldEnvironment") as WorldEnvironment
+    if sky_env and sky_env.environment:
+        sky_env.environment.ambient_light_energy = 0.35 if clock < 5.5 or clock > 20.0 else 0.8
+
+func _build_hud() -> void:
+    hud = CanvasLayer.new()
+    hud.layer = 5
+    add_child(hud)
+    status_label = Label.new()
+    status_label.position = Vector2(22, 16)
+    status_label.add_theme_font_size_override("font_size", 18)
+    status_label.add_theme_color_override("font_color", Color(0.93, 0.96, 0.97))
+    hud.add_child(status_label)
+    message_label = Label.new()
+    message_label.position = Vector2(0, 76)
+    message_label.anchor_left = 0.2
+    message_label.anchor_right = 0.8
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 18)
+    message_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
+    hud.add_child(message_label)
+    stick = MobileStick.new()
+    stick.position = Vector2(28, -205)
+    stick.anchor_top = 1.0
+    stick.anchor_bottom = 1.0
+    stick.custom_minimum_size = Vector2(180, 180)
+    stick.size = Vector2(180, 180)
+    stick.changed.connect(func(value: Vector2): move_axis = value)
+    hud.add_child(stick)
+    _add_touch_button("ПРЫЖОК", Vector2(-190, -190), func(): jump_requested = true)
+    _add_hold_button("БЕГ", Vector2(-190, -125), func(value: bool): sprint_held = value)
+    _add_touch_button("ДЕЙСТВИЕ", Vector2(-190, -60), func(): interact_requested = true)
+    var pause_btn := _make_button("Ⅱ", Vector2(0, 18), Vector2(68, 54))
+    pause_btn.anchor_left = 1.0
+    pause_btn.anchor_right = 1.0
+    pause_btn.offset_left = -86
+    pause_btn.offset_right = -18
+    pause_btn.pressed.connect(_toggle_pause)
+    hud.add_child(pause_btn)
+
+func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
+    var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
+    button.anchor_left = 1.0
+    button.anchor_right = 1.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.offset_left = offset.x
+    button.offset_right = offset.x + 132
+    button.offset_top = offset.y
+    button.offset_bottom = offset.y + 54
+    button.pressed.connect(callback)
+    hud.add_child(button)
+
+func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -> void:
+    var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
+    button.anchor_left = 1.0
+    button.anchor_right = 1.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.offset_left = offset.x
+    button.offset_right = offset.x + 132
+    button.offset_top = offset.y
+    button.offset_bottom = offset.y + 54
+    button.button_down.connect(func(): callback.call(true))
+    button.button_up.connect(func(): callback.call(false))
+    hud.add_child(button)
+
+func _build_start_menu() -> void:
+    start_layer = CanvasLayer.new()
+    start_layer.layer = 30
+    add_child(start_layer)
+    var shade := ColorRect.new()
+    shade.color = Color(0.025, 0.045, 0.065, 0.94)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    start_layer.add_child(shade)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.add_child(center)
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(560, 500)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.055, 0.085, 0.11, 0.98)
+    style.border_color = Color(0.25, 0.62, 0.66)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(18)
+    style.content_margin_left = 34
+    style.content_margin_right = 34
+    style.content_margin_top = 28
+    style.content_margin_bottom = 28
+    panel.add_theme_stylebox_override("panel", style)
+    center.add_child(panel)
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", 16)
+    panel.add_child(col)
+    var title := Label.new()
+    title.text = "SAN VERO"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 48)
+    title.add_theme_color_override("font_color", Color(0.9, 0.96, 0.96))
+    col.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "THE ISLAND IS YOURS"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_font_size_override("font_size", 15)
+    subtitle.add_theme_color_override("font_color", Color(0.38, 0.78, 0.78))
+    col.add_child(subtitle)
+    var description := Label.new()
+    description.text = "Город, сельские дороги и сотни мест для исследования.\nПоднимай предметы, садись за руль и знакомься с жителями."
+    description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    description.add_theme_font_size_override("font_size", 16)
+    col.add_child(description)
+    var start := _make_button("НОВАЯ ИГРА", Vector2.ZERO, Vector2(0, 58))
+    start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    start.pressed.connect(_start_game)
+    col.add_child(start)
+    var hint := Label.new()
+    hint.text = "УПРАВЛЕНИЕ: левый стик — движение • свайп справа — камера\nДействие — поднять предмет / сесть в машину"
+    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    hint.add_theme_font_size_override("font_size", 13)
+    hint.add_theme_color_override("font_color", Color(0.65, 0.74, 0.77))
+    col.add_child(hint)
+
+func _build_pause_menu() -> void:
+    pause_layer = CanvasLayer.new()
+    pause_layer.layer = 40
+    add_child(pause_layer)
+    var shade := ColorRect.new()
+    shade.color = Color(0.02, 0.03, 0.045, 0.88)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    pause_layer.add_child(shade)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.add_child(center)
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(420, 330)
+    center.add_child(panel)
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", 14)
+    panel.add_child(col)
+    var title := Label.new()
+    title.text = "ПАУЗА"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 34)
+    col.add_child(title)
+    var resume := _make_button("ПРОДОЛЖИТЬ", Vector2.ZERO, Vector2(0, 54))
+    resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    resume.pressed.connect(_toggle_pause)
+    col.add_child(resume)
+    var save := _make_button("СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(0, 54))
+    save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    save.pressed.connect(_save_game)
+    col.add_child(save)
+    var exit := _make_button("В ГЛАВНОЕ МЕНЮ", Vector2.ZERO, Vector2(0, 54))
+    exit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    exit.pressed.connect(_return_to_menu)
+    col.add_child(exit)
+    pause_layer.visible = false
+
+func _start_game() -> void:
+    game_started = true
+    start_layer.visible = false
+    get_tree().paused = false
+    _show_message("San Vero • Исследуй город и сельский район.")
+
+func _toggle_pause() -> void:
+    if not game_started:
+        return
+    game_paused = not game_paused
+    if game_paused:
+        if pause_layer == null:
+            _build_pause_menu()
+        pause_layer.visible = true
+        get_tree().paused = true
+    else:
+        pause_layer.visible = false
+        get_tree().paused = false
+
+func _return_to_menu() -> void:
+    game_paused = false
+    game_started = false
+    get_tree().paused = false
+    pause_layer.visible = false
+    start_layer.visible = true
+    player.global_position = Vector3(-102, 1.2, 74)
+    player.visible = true
+    active_vehicle = null
+
+func _save_game() -> void:
+    var cfg := ConfigFile.new()
+    cfg.set_value("player", "position", player.global_position)
+    cfg.set_value("world", "clock", clock)
+    cfg.set_value("world", "money", money)
+    var result := cfg.save("user://san_vero_save.cfg")
+    _show_message("Игра сохранена." if result == OK else "Не удалось сохранить игру.")
+    _toggle_pause()
+
+func _show_message(text_value: String) -> void:
+    if message_label:
+        message_label.text = text_value
+        message_timer = 4.0
+
+func _make_button(text_value: String, at: Vector2, minimum: Vector2) -> Button:
+    var button := Button.new()
+    button.text = text_value
+    button.position = at
+    button.custom_minimum_size = minimum
+    button.add_theme_font_size_override("font_size", 15)
+    button.add_theme_color_override("font_color", Color(0.93, 0.97, 0.97))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.12, 0.25, 0.3, 0.96)
+    normal.border_color = Color(0.25, 0.62, 0.66)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(9)
+    normal.content_margin_left = 14
+    normal.content_margin_right = 14
+    normal.content_margin_top = 10
+    normal.content_margin_bottom = 10
+    button.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.17, 0.36, 0.4, 1.0)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+    return button
+
+func _mesh_box(node_name: String, pos: Vector3, dims: Vector3, tint: Color, solid: bool) -> void:
+    var parent: Node3D = self
+    if solid:
+        var body := StaticBody3D.new()
+        body.name = node_name
+        body.position = pos
+        add_child(body)
+        _add_box_visual(body, Vector3.ZERO, dims, tint)
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dims
+        collision.shape = shape
+        body.add_child(collision)
+    else:
+        var mesh_node := MeshInstance3D.new()
+        mesh_node.name = node_name
+        var mesh := BoxMesh.new()
+        mesh.size = dims
+        mesh_node.mesh = mesh
+        mesh_node.position = pos
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = tint
+        mesh_node.material_override = mat
+        add_child(mesh_node)
+
+func _add_box_visual(parent: Node3D, pos: Vector3, dims: Vector3, tint: Color) -> void:
+    var mesh_node := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dims
+    mesh_node.mesh = mesh
+    mesh_node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    mat.roughness = 0.86
+    mesh_node.material_override = mat
+    parent.add_child(mesh_node)
+
+func _mesh_cylinder(node_name: String, pos: Vector3, radius: float, height: float, tint: Color, solid: bool) -> void:
+    var parent: Node3D = self
+    if solid:
+        var body := StaticBody3D.new()
+        body.name = node_name
+        body.position = pos
+        add_child(body)
+        _mesh_cylinder_child(body, Vector3.ZERO, radius, height, tint)
+        var collision := CollisionShape3D.new()
+        var shape := CylinderShape3D.new()
+        shape.radius = radius
+        shape.height = height
+        collision.shape = shape
+        body.add_child(collision)
+    else:
+        var mesh_node := MeshInstance3D.new()
+        var mesh := CylinderMesh.new()
+        mesh.top_radius = radius
+        mesh.bottom_radius = radius
+        mesh.height = height
+        mesh_node.mesh = mesh
+        mesh_node.position = pos
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = tint
+        mesh_node.material_override = mat
+        add_child(mesh_node)
+
+func _mesh_cylinder_child(parent: Node3D, pos: Vector3, radius: float, height: float, tint: Color) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    parent.add_child(node)
+
+func _mesh_sphere(node_name: String, pos: Vector3, radius: float, tint: Color, solid: bool) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    add_child(node)
+
+func _mesh_sphere_child(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    parent.add_child(node)
+
+func _world_label(text_value: String, pos: Vector3, font_size: int) -> void:
+    var label := Label3D.new()
+    label.text = text_value
+    label.position = pos
+    label.font_size = font_size
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.modulate = Color(0.96, 0.89, 0.68)
+    add_child(label)
