@@ -371,6 +371,13 @@ func _make_building(pos: Vector3, dims: Vector3, tint: Color, district: String, 
     var asset_index: int = int(absf(pos.x * 0.17 + pos.z * 0.13 + float(index))) % asset_paths.size()
     var imported_building := _instantiate_asset(asset_paths[asset_index], body, dims, -dims.y * 0.5)
     if imported_building != null:
+        # Match the building's collision footprint to the fitted model instead
+        # of leaving an oversized invisible box around smaller source assets.
+        var model_bounds := _get_model_bounds(imported_building)
+        var fitted_size: Vector3 = model_bounds.size * imported_building.scale
+        if fitted_size.x > 0.01 and fitted_size.y > 0.01 and fitted_size.z > 0.01:
+            shape.size = fitted_size
+            collision.position = Vector3(0.0, -dims.y * 0.5 + fitted_size.y * 0.5, 0.0)
         return
 
     # Main shell, stone foundation and layered roofline.
@@ -675,14 +682,21 @@ func _instantiate_asset(path: String, parent: Node3D, target_size: Vector3, bott
     if bounds.size.x <= 0.001 or bounds.size.y <= 0.001 or bounds.size.z <= 0.001:
         instance.queue_free()
         return null
-    var scale_x: float = target_size.x / bounds.size.x
-    var scale_y: float = target_size.y / bounds.size.y
-    var scale_z: float = target_size.z / bounds.size.z
-    instance.scale = Vector3(scale_x, scale_y, scale_z)
+
+    # Keep imported proportions intact. Independent X/Y/Z scaling made cars
+    # look squashed and buildings look stretched when their random plot sizes
+    # differed from the source model's proportions.
+    var fit_x: float = target_size.x / bounds.size.x
+    var fit_y: float = target_size.y / bounds.size.y
+    var fit_z: float = target_size.z / bounds.size.z
+    var uniform_scale: float = minf(fit_x, minf(fit_y, fit_z))
+    instance.scale = Vector3.ONE * uniform_scale
+
+    # Center the actual model footprint and align its lowest point to bottom_y.
     instance.position = Vector3(
-        -bounds.position.x * scale_x,
-        bottom_y - bounds.position.y * scale_y,
-        -bounds.position.z * scale_z
+        -(bounds.position.x + bounds.size.x * 0.5) * uniform_scale,
+        bottom_y - bounds.position.y * uniform_scale,
+        -(bounds.position.z + bounds.size.z * 0.5) * uniform_scale
     )
     return instance
 
