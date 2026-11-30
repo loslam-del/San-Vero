@@ -128,7 +128,7 @@ func _refresh(_device_id: String = "") -> void:
             var summary: Label = page.get_node("Summary")
             var storage_free := DeviceManager.get_free_storage(device_id)
             if device_id == "phone":
-                summary.text = "ПАМЯТЬ: %s / %s ГБ свободно     БАТАРЕЯ: %s%%     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), device["battery"], device["condition"]]
+                summary.text = "ПАМЯТЬ: %s / %s ГБ свободно     БАТАРЕЯ: %s%%     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), roundi(100.0 * float(device["battery"]) / max(1.0, float(device.get("battery_capacity", 100)))), device["condition"]]
             else:
                 summary.text = "SSD: %s / %s ГБ свободно     RAM: %s ГБ     CPU: %s     GPU: %s     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), device["ram_gb"], _part_name(str(device["parts"]["cpu"])), _part_name(str(device["parts"]["gpu"])), device["condition"]]
             var list: VBoxContainer = page.get_node("AppList")
@@ -172,10 +172,15 @@ func _refresh(_device_id: String = "") -> void:
                 label.text = "%s  ·  %s₡" % [part["name"], part["price"]]
                 row.add_child(label)
                 var install := Button.new()
-                install.text = "КУПИТЬ И УСТАНОВИТЬ"
-                install.custom_minimum_size.x = 205
+                install.text = "САМОМУ"
+                install.custom_minimum_size.x = 110
                 install.pressed.connect(_replace_part.bind(active_device, part_id))
                 row.add_child(install)
+                var technician := Button.new()
+                technician.text = "МАСТЕР +100₡"
+                technician.custom_minimum_size.x = 150
+                technician.pressed.connect(_replace_by_master.bind(active_device, part_id))
+                row.add_child(technician)
         elif page.name == "Ремонт":
             for device_id in ["phone", "pc"]:
                 var row: HBoxContainer = page.get_node("Repair_" + device_id)
@@ -218,6 +223,10 @@ func _launch(device_id: String, app_id: String) -> void:
 
 func _replace_part(device_id: String, part_id: String) -> void:
     DeviceManager.replace_part(device_id, part_id)
+    _refresh()
+
+func _replace_by_master(device_id: String, part_id: String) -> void:
+    DeviceManager.replace_part_by_master(device_id, part_id)
     _refresh()
 
 func _repair(device_id: String) -> void:
