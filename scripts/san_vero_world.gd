@@ -172,8 +172,9 @@ func _physics_process(delta: float) -> void:
     interact_requested = false
 
 func _unhandled_input(event: InputEvent) -> void:
+    var viewport_size := get_viewport().get_visible_rect().size
     if event is InputEventScreenTouch:
-        if event.pressed and event.position.x > get_viewport().size.x * 0.42 and camera_drag_index == -1:
+        if event.pressed and event.position.x > viewport_size.x * 0.46 and camera_drag_index == -1:
             camera_drag_index = event.index
             last_drag = event.position
         elif not event.pressed and event.index == camera_drag_index:
@@ -183,10 +184,10 @@ func _unhandled_input(event: InputEvent) -> void:
         last_drag = event.position
         _rotate_camera(delta_pos)
     elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.pressed:
+        if event.pressed and event.position.x > viewport_size.x * 0.35:
             camera_drag_index = 99
             last_drag = event.position
-        else:
+        elif not event.pressed:
             camera_drag_index = -1
     elif event is InputEventMouseMotion and camera_drag_index == 99 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         _rotate_camera(event.relative)
@@ -194,8 +195,10 @@ func _unhandled_input(event: InputEvent) -> void:
         _toggle_pause()
 
 func _rotate_camera(delta_pos: Vector2) -> void:
-    camera_yaw -= delta_pos.x * 0.006
-    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.10, -28.0, 18.0)
+    if not is_instance_valid(camera_pivot):
+        return
+    camera_yaw = wrapf(camera_yaw - delta_pos.x * 0.0045, -TAU, TAU)
+    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.075, -24.0, 16.0)
     camera_pivot.rotation = Vector3(deg_to_rad(camera_pitch), camera_yaw, 0.0)
 
 func _update_camera_follow(delta: float) -> void:
@@ -203,18 +206,27 @@ func _update_camera_follow(delta: float) -> void:
         return
     var target_position: Vector3
     if is_instance_valid(active_vehicle):
-        target_position = active_vehicle.global_position + Vector3(0.0, 1.65, 0.0)
+        target_position = active_vehicle.global_position + Vector3(0.0, 1.72, 0.0)
     elif is_instance_valid(player):
-        target_position = player.global_position + Vector3(0.0, 1.35, 0.0)
+        target_position = player.global_position + Vector3(0.0, 1.42, 0.0)
     else:
         return
-    camera_pivot.global_position = camera_pivot.global_position.lerp(target_position, minf(delta * 16.0, 1.0))
-    if is_instance_valid(camera_ray):
+
+    # Exponential smoothing is frame-rate independent and prevents the camera
+    # from appearing to orbit in place while the player moves.
+    var follow_weight := 1.0 - exp(-delta * 13.0)
+    camera_pivot.global_position = camera_pivot.global_position.lerp(target_position, follow_weight)
+
+    if is_instance_valid(camera_ray) and is_instance_valid(camera):
+        camera_ray.target_position = Vector3(0.0, 0.0, 5.8)
         camera_ray.force_raycast_update()
-        var camera_distance: float = 5.8
+        var desired_distance := 5.8
         if camera_ray.is_colliding():
-            camera_distance = maxf(0.9, camera_pivot.global_position.distance_to(camera_ray.get_collision_point()) - 0.28)
-        camera.position = Vector3(0.0, 0.0, camera_distance)
+            desired_distance = clampf(camera_pivot.global_position.distance_to(camera_ray.get_collision_point()) - 0.32, 0.85, 5.8)
+        # Smooth collision recovery avoids rapid camera popping near walls.
+        camera.position.z = move_toward(camera.position.z, desired_distance, delta * 18.0)
+        camera.position.x = 0.0
+        camera.position.y = 0.0
 
 func _build_environment() -> void:
     var env_node := WorldEnvironment.new()
