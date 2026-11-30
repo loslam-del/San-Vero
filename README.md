@@ -479,3 +479,23 @@ The device system now has a touch-friendly in-game management window, opened fro
 - **The phone and PC start with useful apps already installed**, and their initial storage totals account for those installations.
 
 These additions remain prototype app screens and simple game-economy interactions, not fully simulated messaging, weather forecasting, file editing, or a real operating system.
+
+
+## Smartphone collection and in-game phone shop
+
+The device menu includes a dedicated **Phone Store** with 13 original fictional smartphone models. They are broad design and feature references to familiar real-world categories (Android flagships, minimalist premium phones, camera-focused devices, foldables, gaming phones, rugged phones, compact phones, and budget models), not copies of real product names or branding.
+
+The catalog includes:
+- Vero Core 5 — the starting everyday phone.
+- Vero Nova S / Nova Ultra — feature-rich Android-style flagships.
+- Vero Pear 16 / Pear 16 Max — minimalist premium ecosystem-style phones.
+- Onda Rush 12 / Rush Pro — camera-focused models with fast charging.
+- Mira Flip 3 / Mira Fold 3 — foldable phones.
+- Pulse GT — gaming-focused phone.
+- Terra X — rugged phone with a large battery.
+- Vero Lite 8 — budget model.
+- Vero Mini — compact model.
+
+Each model has its own in-game price, storage capacity, battery capacity, camera specification, performance rating, and short design description. Players can buy models with in-game credits, keep purchased models in their collection, and switch between owned phones without paying again. The active model changes the phone's name, storage limit, and battery capacity; installed apps are retained, and switching is blocked if the new phone does not have enough storage for them. Camera and performance ratings are catalog stats intended for later camera/gameplay integration.
+
+The phone shop and model switching are implemented in the device UI. The catalog is fictional and does not imply real Samsung, Apple, or OPPO products are included.
