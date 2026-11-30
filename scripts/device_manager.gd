@@ -12,7 +12,10 @@ var devices := {
         "name": "Niko's smartphone",
         "storage_mb": 128000,
         "used_mb": 3600,
-        "battery": 100,\n        "notifications": 2,
+        "battery": 100,
+        "notifications": 2,
+        "model_id": "vero_core",
+        "owned_models": ["vero_core"],
         "battery_capacity": 100,
         "condition": 100,
         "parts": {"storage": "phone_128", "battery": "phone_battery"},
@@ -29,6 +32,22 @@ var devices := {
         "parts": {"storage": "ssd_512", "ram": "ram_8", "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "installed": ["pc_browser", "pc_files"]
     }
+}
+
+const PHONE_MODELS := {
+    "vero_core": {"name": "Vero Core 5", "family": "Стартовый", "storage_mb": 128000, "battery": 100, "camera_mp": 48, "performance": 4, "price": 0, "design": "Универсальный Android-смартфон на каждый день."},
+    "vero_nova": {"name": "Vero Nova S", "family": "Флагман", "storage_mb": 256000, "battery": 120, "camera_mp": 200, "performance": 9, "price": 1450, "design": "Большой яркий экран, мощная камера и гибкая система настроек."},
+    "vero_nova_ultra": {"name": "Vero Nova Ultra", "family": "Ультрафлагман", "storage_mb": 512000, "battery": 125, "camera_mp": 200, "performance": 10, "price": 2300, "design": "Максимальный зум, стилус и топовая производительность."},
+    "vero_pear": {"name": "Vero Pear 16", "family": "Премиум", "storage_mb": 256000, "battery": 105, "camera_mp": 48, "performance": 9, "price": 1650, "design": "Минималистичная закрытая экосистема и плавная работа."},
+    "vero_pear_max": {"name": "Vero Pear 16 Max", "family": "Премиум", "storage_mb": 512000, "battery": 125, "camera_mp": 48, "performance": 10, "price": 2250, "design": "Крупный экран, улучшенная автономность и профессиональное видео."},
+    "onda_rush": {"name": "Onda Rush 12", "family": "Камерафон", "storage_mb": 256000, "battery": 115, "camera_mp": 108, "performance": 8, "price": 1250, "design": "Портретная камера и быстрая зарядка."},
+    "onda_rush_pro": {"name": "Onda Rush Pro", "family": "Камерафон", "storage_mb": 512000, "battery": 120, "camera_mp": 200, "performance": 9, "price": 1850, "design": "Продвинутые портреты, ночная съёмка и плавный экран."},
+    "mira_flip": {"name": "Mira Flip 3", "family": "Складной", "storage_mb": 256000, "battery": 95, "camera_mp": 50, "performance": 8, "price": 1750, "design": "Компактная раскладушка с внешним экраном."},
+    "mira_fold": {"name": "Mira Fold 3", "family": "Складной", "storage_mb": 512000, "battery": 115, "camera_mp": 50, "performance": 9, "price": 2650, "design": "Большой внутренний экран почти как у небольшого планшета."},
+    "pulse_gt": {"name": "Pulse GT", "family": "Игровой", "storage_mb": 512000, "battery": 130, "camera_mp": 64, "performance": 10, "price": 2100, "design": "Акцент на охлаждении, высокой частоте экрана и играх."},
+    "terra_x": {"name": "Terra X", "family": "Защищённый", "storage_mb": 256000, "battery": 150, "camera_mp": 50, "performance": 6, "price": 1150, "design": "Ударопрочный корпус, защита от воды и большая батарея."},
+    "vero_lite": {"name": "Vero Lite 8", "family": "Бюджетный", "storage_mb": 128000, "battery": 110, "camera_mp": 50, "performance": 5, "price": 550, "design": "Недорогая модель с хорошей автономностью."},
+    "vero_mini": {"name": "Vero Mini", "family": "Компактный", "storage_mb": 128000, "battery": 90, "camera_mp": 48, "performance": 7, "price": 850, "design": "Небольшой корпус, которым удобно пользоваться одной рукой."}
 }
 
 const APPS := {
@@ -74,6 +93,52 @@ const PARTS := {
 
 func _ready() -> void:
     load_devices()
+
+func get_phone_model_catalog() -> Array:
+    var result: Array = []
+    for model_id in PHONE_MODELS:
+        result.append({"id": model_id, "data": PHONE_MODELS[model_id]})
+    return result
+
+func buy_phone_model(model_id: String) -> bool:
+    if not PHONE_MODELS.has(model_id):
+        return false
+    var phone: Dictionary = devices["phone"]
+    if phone.get("owned_models", ["vero_core"]).has(model_id):
+        notice.emit("Эта модель уже есть в коллекции.")
+        return false
+    var model: Dictionary = PHONE_MODELS[model_id]
+    if int(GameData.money) < int(model["price"]):
+        notice.emit("Не хватает денег на покупку смартфона.")
+        return false
+    GameData.money -= int(model["price"])
+    phone["owned_models"].append(model_id)
+    save_devices()
+    device_changed.emit("phone")
+    notice.emit("Куплен смартфон: " + str(model["name"]))
+    return true
+
+func equip_phone_model(model_id: String) -> bool:
+    var phone: Dictionary = devices["phone"]
+    if not PHONE_MODELS.has(model_id) or not phone.get("owned_models", ["vero_core"]).has(model_id):
+        notice.emit("Сначала купи этот смартфон.")
+        return false
+    var model: Dictionary = PHONE_MODELS[model_id]
+    var new_storage := int(model["storage_mb"])
+    if int(phone["used_mb"]) > new_storage:
+        notice.emit("На новом смартфоне не хватит памяти для установленных приложений.")
+        return false
+    var old_capacity := max(1, int(phone.get("battery_capacity", 100)))
+    var battery_ratio := float(phone["battery"]) / float(old_capacity)
+    phone["model_id"] = model_id
+    phone["name"] = str(model["name"])
+    phone["storage_mb"] = new_storage
+    phone["battery_capacity"] = int(model["battery"])
+    phone["battery"] = roundi(float(phone["battery_capacity"]) * battery_ratio)
+    save_devices()
+    device_changed.emit("phone")
+    notice.emit("Активный смартфон: " + str(model["name"]))
+    return true
 
 func get_part_catalog(device_id: String) -> Array:
     var result: Array = []
@@ -308,3 +373,8 @@ func load_devices() -> void:
         var stored: Variant = cfg.get_value("devices", device_id, null)
         if stored is Dictionary:
             devices[device_id] = stored
+    var phone: Dictionary = devices["phone"]
+    if not phone.has("model_id"):
+        phone["model_id"] = "vero_core"
+    if not phone.has("owned_models"):
+        phone["owned_models"] = ["vero_core"]
