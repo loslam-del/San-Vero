@@ -14,6 +14,11 @@ var quest_package: RigidBody3D
 var quest_marker: Label3D
 var quest_label: Label
 var vehicle_label: Label
+var map_label: Label
+var map_points: Array[Dictionary] = []
+var secrets: Array[Dictionary] = []
+var discovered_points := {}
+var found_secrets := {}
 var rng := RandomNumberGenerator.new()
 var vehicle_specs := [
     {"name":"Compact S", "price":550, "color":Color(0.82,0.22,0.16), "type":"компакт"},
@@ -30,11 +35,14 @@ func setup(world_node: Node) -> void:
     _build_interiors()
     _build_breakables()
     _build_quest_package()
+    _build_map_points()
+    _build_secret_caches()
     _build_hud()
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(world):
         return
+    _update_nearby_map_points()
     if vehicle_label:
         var active = world.get("active_vehicle")
         if active is CharacterBody3D:
@@ -98,6 +106,169 @@ func _build_interiors() -> void:
                 _visual_box(world, center + Vector3(-5.5 + float(j) * 5.5, 0.7, -2.0), Vector3(3.2, 0.9, 5.4), vehicle_specs[j]["color"])
                 _visual_box(world, center + Vector3(-5.5 + float(j) * 5.5, 1.45, -2.1), Vector3(2.5, 0.7, 2.4), Color(0.13, 0.22, 0.28))
 
+
+func _build_map_points() -> void:
+    _add_map_point("OLD LIGHTHOUSE", "Старый маяк", Vector3(-185, 0, -58), Color(0.78, 0.72, 0.58), "Маяк Сан Веро — заброшенный, но всё ещё виден с моря")
+    _add_map_point("SKATE PARK", "Скейт-парк", Vector3(-21, 0, -178), Color(0.34, 0.52, 0.58), "Площадка для трюков и отдыха")
+    _add_map_point("OBSERVATORY", "Обсерватория", Vector3(150, 0, -178), Color(0.42, 0.48, 0.62), "Старая обсерватория на северном холме")
+    _add_map_point("MEMORIAL GARDEN", "Мемориальный сад", Vector3(-18, 0, 178), Color(0.43, 0.57, 0.39), "Тихий сад у южного берега")
+    _add_map_point("SCRAPYARD", "Авторазборка", Vector3(176, 0, 76), Color(0.52, 0.42, 0.3), "Старая площадка списанных машин")
+    _add_map_point("CLIFF LOOKOUT", "Смотровая площадка", Vector3(185, 0, -112), Color(0.52, 0.62, 0.65), "Вид на океан и мосты")
+    _add_map_point("WEST BEACH", "Западный пляж", Vector3(-183, 0, 92), Color(0.72, 0.64, 0.46), "Песчаная бухта с видом на порт")
+    _add_map_point("RACE CIRCUIT", "Гоночный круг", Vector3(88, 0, -178), Color(0.32, 0.34, 0.36), "Короткая трасса для тестирования машин")
+    _add_map_point("OLD BUNKER", "Старый бункер", Vector3(-188, 0, 8), Color(0.32, 0.36, 0.37), "Закрытый военный склад времён старого порта")
+    _add_map_point("FISHERMAN CAMP", "Лагерь рыбаков", Vector3(-174, 0, 178), Color(0.56, 0.42, 0.29), "Небольшой лагерь на краю гавани")
+
+func _add_map_point(code: String, label: String, pos: Vector3, tint: Color, description: String) -> void:
+    map_points.append({"code":code, "label":label, "position":pos, "description":description})
+    var base := StaticBody3D.new()
+    base.name = "POI_" + code.replace(" ", "_")
+    base.position = pos
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 3.2
+    shape.height = 0.5
+    collision.shape = shape
+    collision.position.y = 0.25
+    base.add_child(collision)
+    _visual_box(base, Vector3(0, 0.28, 0), Vector3(6.4, 0.3, 6.4), tint.darkened(0.25))
+    _visual_box(base, Vector3(0, 0.48, 0), Vector3(5.2, 0.12, 5.2), tint)
+    world.add_child(base)
+    _world_label(code, pos + Vector3(0, 7.0, 0), 19)
+    match code:
+        "OLD LIGHTHOUSE":
+            _visual_box(world, pos + Vector3(0, 7.0, 0), Vector3(3.2, 13.0, 3.2), Color(0.77, 0.72, 0.62))
+            _visual_box(world, pos + Vector3(0, 14.0, 0), Vector3(4.5, 1.0, 4.5), Color(0.2, 0.25, 0.29))
+            _mesh_sphere_world(pos + Vector3(0, 15.0, 0), 1.0, Color(0.94, 0.82, 0.48))
+        "SKATE PARK":
+            for i in range(3):
+                _visual_box(world, pos + Vector3(-5.0 + float(i) * 5.0, 0.7, 0), Vector3(3.0, 1.3, 7.0), Color(0.49, 0.53, 0.55))
+            _visual_box(world, pos + Vector3(0, 0.18, 0), Vector3(22, 0.18, 18), Color(0.3, 0.32, 0.34))
+        "OBSERVATORY":
+            _visual_box(world, pos + Vector3(0, 2.0, 0), Vector3(11, 4, 10), tint)
+            _visual_box(world, pos + Vector3(0, 4.8, 0), Vector3(7, 1.5, 7), tint.darkened(0.25))
+            _visual_box(world, pos + Vector3(0, 7.0, 0), Vector3(1.0, 5.0, 1.0), Color(0.2, 0.24, 0.28))
+        "MEMORIAL GARDEN":
+            for i in range(5):
+                _tree_world(pos + Vector3(-9.0 + float(i) * 4.5, 0, -5), 0.8)
+            _visual_box(world, pos + Vector3(0, 1.2, 0), Vector3(2.0, 2.4, 0.6), Color(0.65, 0.65, 0.6))
+        "SCRAPYARD":
+            for i in range(4):
+                _visual_box(world, pos + Vector3(-5.0 + float(i) * 3.3, 0.8, -3), Vector3(2.6, 1.0, 4.0), [Color(0.55,0.2,0.15),Color(0.18,0.32,0.58),Color(0.52,0.48,0.25),Color(0.3,0.38,0.32)][i])
+            _visual_box(world, pos + Vector3(0, 2.0, -7), Vector3(12, 0.35, 0.4), Color(0.22,0.23,0.22))
+        "CLIFF LOOKOUT":
+            _visual_box(world, pos + Vector3(0, 1.0, 0), Vector3(13, 0.5, 10), Color(0.48,0.5,0.48))
+            for x in [-6.0, 6.0]:
+                _visual_box(world, pos + Vector3(x, 2.0, 0), Vector3(0.18, 2.0, 10), Color(0.24,0.29,0.31))
+        "WEST BEACH":
+            _visual_box(world, pos + Vector3(0, 0.12, 0), Vector3(24, 0.12, 16), Color(0.75,0.67,0.48))
+            for i in range(3):
+                _visual_box(world, pos + Vector3(-7.0 + float(i)*7.0, 1.3, -4), Vector3(0.18,2.6,0.18), Color(0.34,0.24,0.15))
+        "RACE CIRCUIT":
+            for i in range(4):
+                _visual_box(world, pos + Vector3(0, 0.16, -12.0 + float(i)*8.0), Vector3(25,0.14,0.6), Color(0.22,0.23,0.24))
+            _world_label("START / FINISH", pos + Vector3(0, 1.8, -13), 14)
+        "OLD BUNKER":
+            _visual_box(world, pos + Vector3(0, 1.5, 0), Vector3(10, 3, 8), Color(0.31,0.35,0.36))
+            _visual_box(world, pos + Vector3(0, 3.2, 0), Vector3(11,0.45,9), Color(0.22,0.25,0.26))
+            _visual_box(world, pos + Vector3(0, 1.3, 4.1), Vector3(3.0,2.6,0.18), Color(0.12,0.15,0.17))
+        "FISHERMAN CAMP":
+            _visual_box(world, pos + Vector3(0, 1.4, 0), Vector3(5,0.18,5), Color(0.43,0.31,0.21))
+            _visual_box(world, pos + Vector3(0, 2.2, 0), Vector3(4.8,0.16,4.8), Color(0.6,0.28,0.19))
+
+func _build_secret_caches() -> void:
+    var positions := [
+        Vector3(-184, 0, -58), Vector3(-21, 0, -178), Vector3(150, 0, -178),
+        Vector3(-18, 0, 178), Vector3(176, 0, 76), Vector3(185, 0, -112),
+        Vector3(-183, 0, 92), Vector3(-188, 0, 8), Vector3(-174, 0, 178)
+    ]
+    var names := ["Маячный тайник", "Под рампой", "Звёздная заметка", "Садовый жетон", "Старый номер", "Монета смотрителя", "Бутылка с запиской", "Бункерный жетон", "Рыбацкий компас"]
+    for i in range(positions.size()):
+        var pos: Vector3 = positions[i] + Vector3(0, 0.7, 0)
+        var chest := Node3D.new()
+        chest.name = "SecretCache_%02d" % i
+        chest.position = pos
+        _visual_box(chest, Vector3(0,0.45,0), Vector3(1.4,0.9,1.0), Color(0.38,0.2,0.1))
+        _visual_box(chest, Vector3(0,0.92,0), Vector3(1.45,0.16,1.04), Color(0.78,0.58,0.2))
+        var marker := Label3D.new()
+        marker.text = "✦"
+        marker.position = Vector3(0,2.1,0)
+        marker.font_size = 34
+        marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        marker.modulate = Color(1.0,0.82,0.32)
+        marker.visible = false
+        chest.add_child(marker)
+        world.add_child(chest)
+        secrets.append({"name":names[i], "position":pos, "node":chest, "marker":marker, "reward":100 + i*25})
+
+func _update_nearby_map_points() -> void:
+    var player := world.get("player") as CharacterBody3D
+    if not is_instance_valid(player):
+        return
+    var near_count := 0
+    for point in map_points:
+        var distance := player.global_position.distance_to(point["position"])
+        if distance < 25.0:
+            near_count += 1
+            if not discovered_points.has(point["code"]):
+                discovered_points[point["code"]] = true
+                _message("Открыта локация: %s" % str(point["label"]))
+    var secret_count := 0
+    for secret in secrets:
+        var marker = secret["marker"]
+        var distance := player.global_position.distance_to(secret["position"])
+        if is_instance_valid(marker):
+            marker.visible = distance < 20.0
+        if found_secrets.has(secret["name"]):
+            secret_count += 1
+    if is_instance_valid(map_label):
+        map_label.text = "МЕСТА: %d/%d  •  СЕКРЕТЫ: %d/%d" % [discovered_points.size(), map_points.size(), secret_count, secrets.size()]
+
+func _try_secret_interaction(player: CharacterBody3D) -> bool:
+    for secret in secrets:
+        if found_secrets.has(secret["name"]):
+            continue
+        if player.global_position.distance_to(secret["position"]) < 3.4:
+            found_secrets[secret["name"]] = true
+            var node = secret["node"]
+            if is_instance_valid(node):
+                node.queue_free()
+            world.set("money", int(world.get("money")) + int(secret["reward"]))
+            _message("Секрет найден: %s • +₡%d" % [str(secret["name"]), int(secret["reward"])])
+            return true
+    return false
+
+func _tree_world(pos: Vector3, scale_value: float) -> void:
+    var trunk := _mesh_cylinder_world(pos + Vector3(0, scale_value, 0), 0.24 * scale_value, 2.0 * scale_value, Color(0.28,0.18,0.11))
+    var crown := _mesh_sphere_world(pos + Vector3(0,2.5*scale_value,0), 1.5*scale_value, Color(0.16,0.34,0.18))
+
+func _mesh_cylinder_world(pos: Vector3, radius: float, height: float, tint: Color) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    world.add_child(node)
+    return node
+
+func _mesh_sphere_world(pos: Vector3, radius: float, tint: Color) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    world.add_child(node)
+    return node
+
 func _build_breakables() -> void:
     var positions := [
         Vector3(-150, 0.8, -126), Vector3(-40, 0.8, -84), Vector3(40, 0.8, -84),
@@ -156,6 +327,12 @@ func _build_hud() -> void:
     vehicle_label.add_theme_color_override("font_color", Color(0.75, 0.9, 0.92))
     vehicle_label.visible = false
     layer.add_child(vehicle_label)
+    map_label = Label.new()
+    map_label.position = Vector2(22, 126)
+    map_label.add_theme_font_size_override("font_size", 14)
+    map_label.add_theme_color_override("font_color", Color(0.7, 0.88, 0.79))
+    map_label.text = "МЕСТА: 0/%d  •  СЕКРЕТЫ: 0/%d" % [map_points.size(), secrets.size()]
+    layer.add_child(map_label)
 
 func try_interact() -> bool:
     var player := world.get("player") as CharacterBody3D
@@ -167,6 +344,8 @@ func try_interact() -> bool:
             _leave_shop()
             return true
         return false
+    if _try_secret_interaction(player):
+        return true
     if quest_stage == 1 and is_instance_valid(quest_package) and player.global_position.distance_to(quest_package.global_position) < 3.2:
         quest_package.queue_free()
         quest_package = null
