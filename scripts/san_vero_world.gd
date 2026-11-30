@@ -153,13 +153,13 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 0.1:
         player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
         var gait := sin(Time.get_ticks_msec() * (0.012 if speed > 5.0 else 0.008)) * (0.62 if speed > 5.0 else 0.28)
-        player_visual.position.y = -0.9 + absf(gait) * 0.055
+        player_visual.position.y = -1.1 + absf(gait) * 0.055
         left_arm.rotation.x = gait
         right_arm.rotation.x = -gait
         left_leg.rotation.x = -gait * 0.8
         right_leg.rotation.x = gait * 0.8
     else:
-        player_visual.position.y = move_toward(player_visual.position.y, -0.9, delta * 0.2)
+        player_visual.position.y = move_toward(player_visual.position.y, -1.1, delta * 0.2)
         left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 8.0)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 8.0)
         left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 8.0)
