@@ -1,0 +1,171 @@
+extends Node
+## Device inventory, app installation, upgrades and repair economy for San Vero.
+
+signal device_changed(device_id: String)
+signal notice(message: String)
+
+const SAVE_PATH := "user://devices.cfg"
+const SERVICE_FEE := 180
+
+var devices := {
+    "phone": {
+        "name": "Niko's smartphone",
+        "storage_mb": 128000,
+        "used_mb": 0,
+        "battery": 100,
+        "condition": 100,
+        "parts": {"storage": "phone_128", "battery": "phone_battery"},
+        "installed": []
+    },
+    "pc": {
+        "name": "Home computer",
+        "storage_mb": 512000,
+        "used_mb": 0,
+        "ram_gb": 8,
+        "cpu": "cpu_basic",
+        "gpu": "gpu_basic",
+        "condition": 100,
+        "parts": {"storage": "ssd_512", "ram": "ram_8", "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "installed": []
+    }
+}
+
+const APPS := {
+    "phone_map": {"name": "Island map", "device": "phone", "size_mb": 180, "description": "Map, landmarks and custom pins."},
+    "phone_messages": {"name": "Messages", "device": "phone", "size_mb": 260, "description": "Chats, photos and invitations."},
+    "phone_camera": {"name": "Camera & gallery", "device": "phone", "size_mb": 1400, "description": "Photographs and clue archive."},
+    "phone_music": {"name": "Music", "device": "phone", "size_mb": 850, "description": "Local tracks and playlists."},
+    "phone_market": {"name": "Marketplace", "device": "phone", "size_mb": 520, "description": "Goods, parts and services."},
+    "phone_bank": {"name": "Bank", "device": "phone", "size_mb": 120, "description": "Balance and transactions."},
+    "phone_social": {"name": "Vero social", "device": "phone", "size_mb": 2300, "description": "Local posts and community."},
+    "pc_browser": {"name": "Vero Browser", "device": "pc", "size_mb": 900, "description": "Research and web pages."},
+    "pc_archive": {"name": "City Archive", "device": "pc", "size_mb": 6200, "description": "Search historical records. PC only."},
+    "pc_video": {"name": "Video Studio", "device": "pc", "size_mb": 48000, "description": "Edit recordings. PC only."},
+    "pc_game": {"name": "Island Simulator", "device": "pc", "size_mb": 76000, "description": "A demanding computer game. PC only."},
+    "pc_forensics": {"name": "Evidence Lab", "device": "pc", "size_mb": 24000, "description": "Compare files and clues. PC only."}
+}
+
+const PARTS := {
+    "phone_128": {"name": "Phone storage 128 GB", "slot": "storage", "capacity_mb": 128000, "price": 0, "device": "phone"},
+    "phone_256": {"name": "Phone storage 256 GB", "slot": "storage", "capacity_mb": 256000, "price": 420, "device": "phone"},
+    "phone_battery": {"name": "Phone battery", "slot": "battery", "price": 0, "device": "phone"},
+    "phone_battery_plus": {"name": "High-capacity battery", "slot": "battery", "price": 260, "device": "phone"},
+    "ssd_512": {"name": "SSD 512 GB", "slot": "storage", "capacity_mb": 512000, "price": 0, "device": "pc"},
+    "ssd_1tb": {"name": "SSD 1 TB", "slot": "storage", "capacity_mb": 1024000, "price": 520, "device": "pc"},
+    "ssd_2tb": {"name": "SSD 2 TB", "slot": "storage", "capacity_mb": 2048000, "price": 980, "device": "pc"},
+    "ram_8": {"name": "RAM 8 GB", "slot": "ram", "ram_gb": 8, "price": 0, "device": "pc"},
+    "ram_16": {"name": "RAM 16 GB", "slot": "ram", "ram_gb": 16, "price": 340, "device": "pc"},
+    "ram_32": {"name": "RAM 32 GB", "slot": "ram", "ram_gb": 32, "price": 680, "device": "pc"},
+    "cpu_basic": {"name": "Basic CPU", "slot": "cpu", "price": 0, "device": "pc"},
+    "cpu_fast": {"name": "Fast CPU", "slot": "cpu", "price": 750, "device": "pc"},
+    "gpu_basic": {"name": "Basic graphics card", "slot": "gpu", "price": 0, "device": "pc"},
+    "gpu_mid": {"name": "Mid-range graphics card", "slot": "gpu", "price": 900, "device": "pc"},
+    "gpu_pro": {"name": "Professional graphics card", "slot": "gpu", "price": 1750, "device": "pc"}
+}
+
+func _ready() -> void:
+    load_devices()
+
+func get_app_catalog(device_id: String) -> Array:
+    var result: Array = []
+    for app_id in APPS:
+        if APPS[app_id]["device"] == device_id:
+            result.append({"id": app_id, "data": APPS[app_id]})
+    return result
+
+func get_free_storage(device_id: String) -> int:
+    if not devices.has(device_id):
+        return 0
+    return int(devices[device_id]["storage_mb"]) - int(devices[device_id]["used_mb"])
+
+func install_app(device_id: String, app_id: String) -> bool:
+    if not devices.has(device_id) or not APPS.has(app_id):
+        return false
+    var app: Dictionary = APPS[app_id]
+    if app["device"] != device_id:
+        notice.emit("This application is only available on " + str(app["device"]) + ".")
+        return false
+    if devices[device_id]["installed"].has(app_id):
+        return false
+    var size := int(app["size_mb"])
+    if size > get_free_storage(device_id):
+        notice.emit("Not enough storage. Free space or upgrade the storage.")
+        return false
+    devices[device_id]["installed"].append(app_id)
+    devices[device_id]["used_mb"] = int(devices[device_id]["used_mb"]) + size
+    save_devices()
+    device_changed.emit(device_id)
+    return true
+
+func uninstall_app(device_id: String, app_id: String) -> bool:
+    if not devices.has(device_id) or not devices[device_id]["installed"].has(app_id):
+        return false
+    devices[device_id]["installed"].erase(app_id)
+    devices[device_id]["used_mb"] = max(0, int(devices[device_id]["used_mb"]) - int(APPS[app_id]["size_mb"]))
+    save_devices()
+    device_changed.emit(device_id)
+    return true
+
+func replace_part(device_id: String, part_id: String) -> bool:
+    if not devices.has(device_id) or not PARTS.has(part_id):
+        return false
+    var part: Dictionary = PARTS[part_id]
+    if part["device"] != device_id:
+        notice.emit("This component is incompatible with this device.")
+        return false
+    var slot: String = part["slot"]
+    var old_part: String = str(devices[device_id]["parts"].get(slot, ""))
+    if old_part == part_id:
+        return false
+    var price := int(part.get("price", 0))
+    if int(GameData.money) < price:
+        notice.emit("Not enough money for this component.")
+        return false
+    if slot == "storage":
+        var new_capacity := int(part["capacity_mb"])
+        if int(devices[device_id]["used_mb"]) > new_capacity:
+            notice.emit("The new drive is too small for installed applications.")
+            return false
+        devices[device_id]["storage_mb"] = new_capacity
+    elif slot == "ram":
+        devices[device_id]["ram_gb"] = int(part["ram_gb"])
+    devices[device_id]["parts"][slot] = part_id
+    GameData.money -= price
+    save_devices()
+    device_changed.emit(device_id)
+    notice.emit("Component replaced: " + str(part["name"]))
+    return true
+
+func pay_for_repair(device_id: String) -> bool:
+    if not devices.has(device_id) or int(devices[device_id]["condition"]) >= 100:
+        return false
+    if int(GameData.money) < SERVICE_FEE:
+        notice.emit("Not enough money to pay the repair shop.")
+        return false
+    GameData.money -= SERVICE_FEE
+    devices[device_id]["condition"] = 100
+    save_devices()
+    device_changed.emit(device_id)
+    notice.emit("The technician repaired the device.")
+    return true
+
+func damage_device(device_id: String, amount: int) -> void:
+    if devices.has(device_id):
+        devices[device_id]["condition"] = max(0, int(devices[device_id]["condition"]) - amount)
+        save_devices()
+        device_changed.emit(device_id)
+
+func save_devices() -> void:
+    var cfg := ConfigFile.new()
+    for device_id in devices:
+        cfg.set_value("devices", device_id, devices[device_id])
+    cfg.save(SAVE_PATH)
+
+func load_devices() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load(SAVE_PATH) != OK:
+        return
+    for device_id in devices:
+        var stored: Variant = cfg.get_value("devices", device_id, null)
+        if stored is Dictionary:
+            devices[device_id] = stored
