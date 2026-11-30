@@ -266,8 +266,8 @@ func _make_district(label: String, center_x: float, center_z: float, base_color:
     for bx in [-8.0, 8.0]:
         for bz in [-8.0, 8.0]:
             for n in range(3):
-                var px := center_x + bx + rng.randf_range(-2.5, 2.5)
-                var pz := center_z + bz + rng.randf_range(-2.5, 2.5)
+                var px: float = center_x + bx + rng.randf_range(-2.5, 2.5)
+                var pz: float = center_z + bz + rng.randf_range(-2.5, 2.5)
                 var width := rng.randf_range(9.0, 15.0)
                 var depth := rng.randf_range(9.0, 15.0)
                 var floors := rng.randi_range(1, 4)
@@ -506,7 +506,7 @@ func _build_npcs() -> void:
         var shirt: Color = colors[i % colors.size()]
         var skin: Color = skin_colors[i % skin_colors.size()]
         var trousers := Color(0.13,0.16,0.2) if i % 2 == 0 else Color(0.27,0.23,0.19)
-        var hair := [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
+        var hair: Color = [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
         _capsule_visual(model, Vector3(0,0.0,0), 0.25, 0.92, shirt)
         _capsule_visual(model, Vector3(0,0.49,0), 0.18, 0.18, trousers)
         _mesh_sphere_child(model, Vector3(0,0.72,0), 0.23, skin)
