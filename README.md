@@ -542,3 +542,8 @@ The first city-life pass adds eight named residents with different occupations, 
 ## Expanded NPC population and daily routines
 
 The city population prototype now includes 20 named residents with occupations, individual dialogue, distinct clothing palettes, skin and hair colors, accessories, face details, and articulated limbs. Citizens walk with a simple procedural walk cycle, idle motion, and facing direction. A compressed in-game daily schedule moves residents between home, work, commuting, and leisure phases. NPCs remain lightweight procedural characters rather than imported production character assets; detailed facial animation, voice acting, relationship progression, and full navigation around dynamic obstacles remain future work.
+
+
+## City crowd population pass
+
+The city now creates 100 additional ambient residents on top of the 20 named, conversational NPCs (120 NPCs total). Ambient residents use lightweight procedural character meshes with varied clothing, skin and hair palettes, patrol routes, walk cycles, and the same compressed day schedule. They are intentionally non-interactive background pedestrians to preserve clear interaction with named characters. Their AI updates are throttled to reduce mobile CPU cost. This is a population prototype, not a guarantee of performance on every Android device; final crowd density should be profiled in Godot on target hardware.
