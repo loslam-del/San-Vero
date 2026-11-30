@@ -11,23 +11,23 @@ var devices := {
     "phone": {
         "name": "Niko's smartphone",
         "storage_mb": 128000,
-        "used_mb": 3330,
-        "battery": 100,
+        "used_mb": 3600,
+        "battery": 100,\n        "notifications": 2,
         "battery_capacity": 100,
         "condition": 100,
         "parts": {"storage": "phone_128", "battery": "phone_battery"},
-        "installed": ["phone_map", "phone_messages", "phone_camera", "phone_music", "phone_market", "phone_bank"]
+        "installed": ["phone_map", "phone_messages", "phone_camera", "phone_music", "phone_market", "phone_bank", "phone_contacts", "phone_calendar", "phone_notes"]
     },
     "pc": {
         "name": "Home computer",
         "storage_mb": 512000,
-        "used_mb": 900,
+        "used_mb": 1400,
         "ram_gb": 8,
         "cpu": "cpu_basic",
         "gpu": "gpu_basic",
         "condition": 100,
         "parts": {"storage": "ssd_512", "ram": "ram_8", "cpu": "cpu_basic", "gpu": "gpu_basic"},
-        "installed": ["pc_browser"]
+        "installed": ["pc_browser", "pc_files"]
     }
 }
 
@@ -39,6 +39,13 @@ const APPS := {
     "phone_market": {"name": "Marketplace", "device": "phone", "size_mb": 520, "description": "Goods, parts and services."},
     "phone_bank": {"name": "Bank", "device": "phone", "size_mb": 120, "description": "Balance and transactions."},
     "phone_social": {"name": "Vero social", "device": "phone", "size_mb": 2300, "description": "Local posts and community."},
+    "phone_contacts": {"name": "Contacts", "device": "phone", "size_mb": 90, "description": "People you have met on the island."},
+    "phone_calendar": {"name": "Calendar", "device": "phone", "size_mb": 70, "description": "Appointments, birthdays and island events."},
+    "phone_notes": {"name": "Notes", "device": "phone", "size_mb": 110, "description": "Personal notes and clues."},
+    "phone_weather": {"name": "Vero Weather", "device": "phone", "size_mb": 160, "description": "Local weather and sea conditions."},
+    "pc_files": {"name": "File Explorer", "device": "pc", "size_mb": 500, "description": "Browse documents, photos and discovered evidence."},
+    "pc_mail": {"name": "Vero Mail", "device": "pc", "size_mb": 1200, "description": "Email from residents and local organizations."},
+    "pc_security": {"name": "Vero Security", "device": "pc", "size_mb": 3000, "description": "Device diagnostics and protection."},
     "pc_browser": {"name": "Vero Browser", "device": "pc", "size_mb": 900, "description": "Research and web pages."},
     "pc_archive": {"name": "City Archive", "device": "pc", "size_mb": 6200, "description": "Search historical records. PC only."},
     "pc_video": {"name": "Video Studio", "device": "pc", "size_mb": 48000, "description": "Edit recordings. PC only."},
@@ -99,10 +106,21 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
             if not MusicPlayer.has_tracks():
                 phone_message += "\\nДобавь аудиофайлы в res://music."
         elif app_id == "phone_messages":
-            phone_message = "СООБЩЕНИЯ\\nЗдесь будут переписки с Нико, Санни, Мику и жителями острова."
+            phone_message = "СООБЩЕНИЯ\\nВходящие: 2\\nСанни: «Не забудь купить продукты!»\\nМику: «Я нашла кое-что странное в старом архиве.»"
+        elif app_id == "phone_contacts":
+            phone_message = "КОНТАКТЫ\\nНико\\nСанни\\nМику\\nМестная мастерская\\nПортовая администрация"
+        elif app_id == "phone_calendar":
+            phone_message = "КАЛЕНДАРЬ\\nСегодня: свободный день\\nСкоро: городской фестиваль (дата уточняется по сюжету)."
+        elif app_id == "phone_notes":
+            phone_message = "ЗАМЕТКИ\\nНайденные секреты: %d\\nНе забыть проверить старую шахту." % GameData.discovered_secrets.size()
+        elif app_id == "phone_weather":
+            phone_message = "ПОГОДА SAN VERO\\nПогода пока спокойная. Прогноз меняется по мере развития погодной системы."
         return {"ok": true, "message": phone_message + "\\nБатарея: " + str(battery_percent) + "%"}
     var requirements := {
         "pc_browser": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_files": {"ram": 2, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_mail": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_security": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "pc_archive": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "pc_video": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
         "pc_game": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
@@ -116,6 +134,12 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
     var pc_message := str(APPS[app_id]["description"])
     if app_id == "pc_archive":
         pc_message = "ГОРОДСКОЙ АРХИВ\\nОбнаружено записей и зацепок: %d" % GameData.discovered_secrets.size()
+    elif app_id == "pc_files":
+        pc_message = "ПРОВОДНИК ФАЙЛОВ\\nФайлы улик и найденные материалы: %d\\nПапки: Документы / Фото / Исследования." % GameData.discovered_secrets.size()
+    elif app_id == "pc_mail":
+        pc_message = "VERO MAIL\\nВходящие: 1\\nОт: Архив города\\nТема: Запрос по истории острова\\n«В старых записях есть упоминание 1476 года.»"
+    elif app_id == "pc_security":
+        pc_message = "VERO SECURITY\\nСостояние системы: %s%%\\nПроверка накопителя завершена." % pc["condition"]
     elif app_id == "pc_forensics":
         pc_message = "EVIDENCE LAB\\nДоступно материалов для сопоставления: %d" % GameData.discovered_secrets.size()
     return {"ok": true, "message": pc_message + "\\nСистемные требования выполнены."}
