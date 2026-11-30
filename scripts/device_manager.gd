@@ -255,6 +255,39 @@ func pay_for_repair(device_id: String) -> bool:
     notice.emit("The technician repaired the device.")
     return true
 
+func charge_phone() -> bool:
+    var phone: Dictionary = devices["phone"]
+    var capacity := int(phone.get("battery_capacity", 100))
+    if int(phone["battery"]) >= capacity:
+        notice.emit("Батарея уже полностью заряжена.")
+        return false
+    if int(GameData.money) < 15:
+        notice.emit("Не хватает денег на зарядку от городской станции.")
+        return false
+    GameData.money -= 15
+    phone["battery"] = min(capacity, int(phone["battery"]) + 25)
+    save_devices()
+    device_changed.emit("phone")
+    notice.emit("Телефон заряжен на станции. Списано 15₡.")
+    return true
+
+func self_diagnose(device_id: String) -> bool:
+    if not devices.has(device_id):
+        return false
+    var current := int(devices[device_id]["condition"])
+    if current >= 100:
+        notice.emit("Устройство исправно.")
+        return false
+    if int(GameData.money) < 60:
+        notice.emit("Для самостоятельного обслуживания нужно 60₡ на расходники.")
+        return false
+    GameData.money -= 60
+    devices[device_id]["condition"] = min(100, current + 15)
+    save_devices()
+    device_changed.emit(device_id)
+    notice.emit("Самостоятельное обслуживание завершено: +15% состояния.")
+    return true
+
 func damage_device(device_id: String, amount: int) -> void:
     if devices.has(device_id):
         devices[device_id]["condition"] = max(0, int(devices[device_id]["condition"]) - amount)
