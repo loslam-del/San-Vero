@@ -4,11 +4,39 @@ An original 3D open-world single-player game for Android, set in the mysterious 
 
 ## The city
 
-San Vero is a city that mysteriously appeared in 1476. It does not belong to any country and is not part of any state. The city stands on a peninsula surrounded by the sea on three sides, connected to Eurasia by a single bridge.
+San Vero is a city that mysteriously appeared in 1476. It does not belong to any country and is not part of any state. The city is built on an island surrounded by the sea on every side. A wide waterway cuts through the island and divides the city into two major halves. Three bridges cross this waterway, connecting the halves and serving as important routes and landmarks. The island has no ordinary land border with the mainland; access is controlled through its bridges and harbor routes.
 
 San Vero is an unusually strange place, full of hidden secrets. Rumors say that an old gold-rush mine still exists somewhere in the city. It was abandoned after something appeared deep inside it. Some say it was a creature; others insist it is only a bedtime story. Who knows?
 
-The open world is planned to include multiple districts, such as a city center, residential neighborhoods, an industrial area, a port, outskirts, woodland, coastline, and the abandoned mine. Many buildings should be enterable and explorable, with interiors, objects, NPCs, clues, and secrets.
+The open world is planned as two large city halves, each with its own atmosphere, neighborhoods, landmarks, and secrets. The three bridges create important connections between them and can become locations for missions, encounters, and city events. Districts may include a city center, residential neighborhoods, an industrial area, a port, outskirts, woodland, coastline, and the abandoned mine. Many buildings should be enterable and explorable, with interiors, objects, NPCs, clues, and secrets.
+
+
+## The island and its two halves
+
+San Vero is one island, divided into two major urban halves by a broad central waterway.
+
+- **First half:** the older and more historic side, with older streets, traditional buildings, residential blocks, and hidden places tied to the city's origins.
+- **Second half:** the newer and more industrial side, with modern districts, business areas, workshops, nightlife, and locations connected to the city's criminal underworld.
+- **Three bridges:** exactly three main bridges cross the waterway and connect the two halves. Each bridge should have a distinct look and surroundings. They are major navigation landmarks and can host story missions, encounters, and shortcuts.
+- **Coast and harbor:** the rest of the island is bordered by sea, with beaches, cliffs, docks, and harbor access. There is no ordinary land connection to the mainland.
+
+The two halves should feel different but remain part of one believable, connected city. The player should be able to explore both sides, discover routes between them, and gradually learn why the island and its history are unusual.
+
+## Secret cybernetic auctions and implants
+
+San Vero has an underground market where rare fictional cybernetic implants are sold through secret auctions. These events are not advertised publicly. The player can discover them through rumors, clues, unusual contacts, and optional investigation missions.
+
+Possible auction locations include a concealed room beneath an ordinary business, a private venue in the industrial district, or a hidden space accessible through a building the player has already explored. Auction locations and available items can change as the story progresses.
+
+Implants are fictional upgrades that modify character abilities:
+
+- **Reflex accelerator** — an original implant inspired by the idea of a short burst of heightened reflexes. When activated, it briefly makes the game world appear slower while the equipped character moves and reacts faster. It has a limited duration and a cooldown, so it is useful for traversal, timed challenges, and escaping difficult situations. It is not a copy of another game's named device.
+- **Optical implant** — highlights selected clues, interactive objects, and points of interest.
+- **Neural interface** — helps interpret encrypted in-game clues and interact with certain advanced devices.
+- **Movement implant** — improves selected movement abilities, such as sprint recovery or controlled landings.
+- **Strength-assist implant** — allows the character to move certain heavy puzzle objects more easily.
+
+Implants should have clear advantages and trade-offs, such as energy use, cooldowns, limited upgrade slots, or maintenance costs. They can be rare, expensive, and offered at different auction tiers. The system should stay balanced so that implants expand the ways players explore and solve problems without making the three heroes' natural specialties irrelevant. All cybernetics are fictional game mechanics, not real-world medical or technical instructions.
 
 ## Main characters
 
@@ -73,6 +101,7 @@ The creature should be used to build suspense: distant silhouettes, strange soun
 - **Food and hunger:** food can be found, bought, stored, and prepared at home. Eating helps manage the character's hunger status.
 - **Inventory:** a system for carrying food, keys, clues, tools, quest items, clothing, and other collected objects.
 - **Equipment:** a fictional game-world equipment and weapon inventory with distinct, abstract gameplay stats and animations.
+- **Cybernetic implants:** rare fictional upgrades acquired through secret underground auctions. They can enhance reflexes, observation, movement, or strength within balanced gameplay limits.
 - **Progression:** discoveries, money, useful items, and story progress unlock new opportunities around the city.
 
 ## Physics and interaction
@@ -87,7 +116,9 @@ These systems should feel responsive and fun while remaining optimized for Andro
 
 ## Game vision
 
-- A large, explorable modern city with distinct districts
+- A large, explorable island city divided into two major halves by a central waterway
+- Exactly three main bridges connecting the two halves
+- Secret cybernetic auctions with rare fictional implants, including a short-burst reflex accelerator
 - Enterable and explorable buildings with interiors
 - Third-person character movement and interaction
 - Three selectable playable heroes with different attributes and specialties
@@ -122,7 +153,11 @@ Planned: Godot 4 (3D).
 - [x] Expanded world, enterable buildings, food, inventory, and equipment systems documented
 - [x] Gang storyline and mysterious profitable gold mine documented
 - [x] Physics-based environmental puzzles documented
+- [x] Island city divided into two halves with three connecting bridges documented
+- [x] Secret cybernetic auctions and original fictional implants documented
 - [ ] Define the exact numerical attributes for each hero
+- [ ] Design the three bridges and the distinct identity of each city half
+- [ ] Define implant prices, upgrade slots, energy limits, and auction progression
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
