@@ -356,6 +356,7 @@ func _build_player() -> void:
     player.add_child(collision)
     player_visual = Node3D.new()
     player.add_child(player_visual)
+    player_visual.position.y = -0.9
     shirt_material = StandardMaterial3D.new()
     shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
     var shirt := MeshInstance3D.new()
