@@ -63,6 +63,8 @@ var game_started := false
 var game_paused := false
 var clock := 9.0
 var money := 250
+var hero_name := "Niko"
+var shirt_material: StandardMaterial3D
 var message_timer := 0.0
 var message_label: Label
 var status_label: Label
@@ -354,7 +356,15 @@ func _build_player() -> void:
     player.add_child(collision)
     player_visual = Node3D.new()
     player.add_child(player_visual)
-    _add_box_visual(player_visual, Vector3(0, 1.02, 0), Vector3(0.72, 0.85, 0.42), Color(0.17, 0.38, 0.65))
+    shirt_material = StandardMaterial3D.new()
+    shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
+    var shirt := MeshInstance3D.new()
+    var shirt_mesh := BoxMesh.new()
+    shirt_mesh.size = Vector3(0.72, 0.85, 0.42)
+    shirt.mesh = shirt_mesh
+    shirt.material_override = shirt_material
+    shirt.position = Vector3(0, 1.02, 0)
+    player_visual.add_child(shirt)
     _mesh_sphere_child(player_visual, Vector3(0, 1.72, 0), 0.29, Color(0.82, 0.65, 0.52))
     _add_box_visual(player_visual, Vector3(-0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
     _add_box_visual(player_visual, Vector3(0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
@@ -622,6 +632,20 @@ func _build_start_menu() -> void:
     description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     description.add_theme_font_size_override("font_size", 16)
     col.add_child(description)
+    var hero_title := Label.new()
+    hero_title.text = "ВЫБЕРИ ПЕРСОНАЖА"
+    hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hero_title.add_theme_font_size_override("font_size", 13)
+    hero_title.add_theme_color_override("font_color", Color(0.6, 0.8, 0.8))
+    col.add_child(hero_title)
+    var hero_row := HBoxContainer.new()
+    hero_row.add_theme_constant_override("separation", 8)
+    col.add_child(hero_row)
+    for hero in ["Niko", "Sunny", "Miku"]:
+        var hero_button := _make_button(hero.to_upper(), Vector2.ZERO, Vector2(0, 44))
+        hero_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        hero_button.pressed.connect(_select_hero.bind(hero))
+        hero_row.add_child(hero_button)
     var start := _make_button("НОВАЯ ИГРА", Vector2.ZERO, Vector2(0, 58))
     start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     start.pressed.connect(_start_game)
@@ -637,6 +661,7 @@ func _build_start_menu() -> void:
 func _build_pause_menu() -> void:
     pause_layer = CanvasLayer.new()
     pause_layer.layer = 40
+    pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(pause_layer)
     var shade := ColorRect.new()
     shade.color = Color(0.02, 0.03, 0.045, 0.88)
@@ -669,6 +694,20 @@ func _build_pause_menu() -> void:
     exit.pressed.connect(_return_to_menu)
     col.add_child(exit)
     pause_layer.visible = false
+
+func _select_hero(hero: String) -> void:
+    hero_name = hero
+    match hero:
+        "Sunny":
+            shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
+            player_visual.scale = Vector3(0.88, 0.9, 0.88)
+        "Miku":
+            shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
+            player_visual.scale = Vector3.ONE
+        _:
+            shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
+            player_visual.scale = Vector3.ONE
+    _show_message("Выбран персонаж: " + hero)
 
 func _start_game() -> void:
     game_started = true
