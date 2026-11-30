@@ -218,25 +218,51 @@ func _update_camera_follow(delta: float) -> void:
 
 func _build_environment() -> void:
     var env_node := WorldEnvironment.new()
+    env_node.name = "WorldEnvironment"
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
+
+    # Bright, readable stylized sandbox look with soft distance haze.
     var sky := Sky.new()
     var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.12, 0.25, 0.42)
-    sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.78)
+    sky_mat.sky_top_color = Color(0.10, 0.28, 0.52)
+    sky_mat.sky_horizon_color = Color(0.78, 0.83, 0.82)
+    sky_mat.ground_bottom_color = Color(0.18, 0.24, 0.22)
+    sky_mat.ground_horizon_color = Color(0.58, 0.66, 0.62)
+    sky_mat.sun_angle_max = 18.0
+    sky_mat.sun_curve = 0.12
     sky.sky_material = sky_mat
     env.sky = sky
+
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.68, 0.73, 0.8)
-    env.ambient_light_energy = 0.75
+    env.ambient_light_color = Color(0.72, 0.78, 0.86)
+    env.ambient_light_energy = 0.82
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.0
+    env.tonemap_white = 1.15
+    env.adjustment_enabled = true
+    env.adjustment_brightness = 1.04
+    env.adjustment_contrast = 1.07
+    env.adjustment_saturation = 1.12
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.66, 0.75, 0.78)
+    env.fog_density = 0.0018
+    env.fog_sky_affect = 0.18
     env_node.environment = env
     add_child(env_node)
+
     var sun := DirectionalLight3D.new()
     sun.name = "Sun"
     sun.rotation_degrees = Vector3(-48, -32, 0)
-    sun.light_energy = 1.25
+    sun.light_color = Color(1.0, 0.91, 0.78)
+    sun.light_energy = 1.35
     sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.directional_shadow_max_distance = 150.0
+    sun.directional_shadow_blend_splits = true
+    sun.shadow_bias = 0.045
     add_child(sun)
+
     _mesh_box("Ocean", Vector3(0, -1.5, 0), Vector3(900, 1, 900), Color(0.035, 0.19, 0.29), false)
     _mesh_box("IslandBase", Vector3(0, -0.45, 0), Vector3(410, 1, 410), Color(0.26, 0.38, 0.23), true)
     _mesh_box("GrassInterior", Vector3(0, 0.08, 0), Vector3(390, 0.18, 390), Color(0.34, 0.46, 0.28), false)
