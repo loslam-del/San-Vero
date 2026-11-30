@@ -6,9 +6,13 @@ on:
     branches: [main, dtw-parity-phase1]
     paths:
       - '**.gd'
+      - '**/*.gd'
       - '**.tscn'
+      - '**/*.tscn'
       - '**.tres'
+      - '**/*.tres'
       - '**.godot'
+      - '**/*.godot'
       - 'project.godot'
       - '.github/workflows/android-apk.yml'
 
