@@ -81,24 +81,105 @@ var expansion: Node
 
 func _ready() -> void:
     rng.seed = 1476
+    _create_boot_screen()
+    await get_tree().process_frame
+
+    # Create the environment and active camera first. Android now has a real
+    # rendered frame while the rest of the city is assembled in stages.
+    _set_boot_status("Подготавливаем остров…", 0.08)
     _build_environment()
+    _build_player()
+    await get_tree().process_frame
+
+    _set_boot_status("Строим дороги и улицы…", 0.22)
     _build_island_roads()
     _build_street_details()
+    await get_tree().process_frame
+
+    _set_boot_status("Загружаем районы города…", 0.40)
     _build_city_districts()
+    await get_tree().process_frame
+
+    _set_boot_status("Добавляем окраины и побережье…", 0.56)
     _build_rural_district()
     _build_coast_and_landmarks()
-    _build_player()
+    await get_tree().process_frame
+
+    _set_boot_status("Расставляем транспорт и жителей…", 0.72)
     _build_vehicles()
     _build_npcs()
     _build_physics_props()
+    await get_tree().process_frame
+
+    _set_boot_status("Подготавливаем магазины и активности…", 0.86)
     expansion = preload("res://scripts/san_vero_expansion.gd").new()
     add_child(expansion)
     expansion.setup(self)
+    await get_tree().process_frame
+
+    _set_boot_status("Почти готово…", 0.96)
     device_menu = SanVeroDeviceMenu.new()
     add_child(device_menu)
     _build_hud()
     _build_start_menu()
     _show_message("Добро пожаловать в San Vero. Исследуй остров.")
+    if is_instance_valid(boot_layer):
+        boot_layer.queue_free()
+
+
+func _create_boot_screen() -> void:
+    boot_layer = CanvasLayer.new()
+    boot_layer.layer = 100
+    boot_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(boot_layer)
+
+    var background := ColorRect.new()
+    background.color = Color(0.035, 0.075, 0.095, 1.0)
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    boot_layer.add_child(background)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.add_child(center)
+
+    var stack := VBoxContainer.new()
+    stack.custom_minimum_size = Vector2(460, 150)
+    stack.add_theme_constant_override("separation", 18)
+    center.add_child(stack)
+
+    var title := Label.new()
+    title.text = "SAN VERO"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 42)
+    title.add_theme_color_override("font_color", Color(0.88, 0.96, 0.96))
+    stack.add_child(title)
+
+    boot_status = Label.new()
+    boot_status.text = "Запуск игры…"
+    boot_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    boot_status.add_theme_font_size_override("font_size", 17)
+    boot_status.add_theme_color_override("font_color", Color(0.48, 0.78, 0.80))
+    stack.add_child(boot_status)
+
+    var track := ColorRect.new()
+    track.custom_minimum_size = Vector2(360, 7)
+    track.color = Color(0.12, 0.20, 0.22)
+    track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    stack.add_child(track)
+
+    boot_progress = ColorRect.new()
+    boot_progress.color = Color(0.24, 0.78, 0.76)
+    boot_progress.size = Vector2(8, 7)
+    track.add_child(boot_progress)
+
+
+func _set_boot_status(message: String, progress: float) -> void:
+    if not is_instance_valid(boot_status) or not is_instance_valid(boot_progress):
+        return
+    boot_status.text = message
+    var track := boot_progress.get_parent() as Control
+    if track != null:
+        boot_progress.size = Vector2(maxf(8.0, track.custom_minimum_size.x * clampf(progress, 0.0, 1.0)), 7.0)
 
 func _process(delta: float) -> void:
     if not game_started or game_paused:
