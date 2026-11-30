@@ -41,6 +41,7 @@ var player: CharacterBody3D
 var player_visual: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
+var camera_ray: RayCast3D
 var hud: CanvasLayer
 var start_layer: CanvasLayer
 var pause_layer: CanvasLayer
@@ -66,10 +67,10 @@ var clock := 9.0
 var money := 250
 var hero_name := "Niko"
 var shirt_material: StandardMaterial3D
-var left_arm: MeshInstance3D
-var right_arm: MeshInstance3D
-var left_leg: MeshInstance3D
-var right_leg: MeshInstance3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
 var message_timer := 0.0
 var message_label: Label
 var status_label: Label
@@ -112,6 +113,7 @@ func _process(delta: float) -> void:
         message_timer -= delta
         if message_timer <= 0.0 and message_label:
             message_label.text = ""
+    _update_camera_follow(delta)
     if carried and is_instance_valid(carried):
         var target := camera.global_position + (-camera.global_basis.z) * 2.0 + Vector3.DOWN * 0.25
         carried.global_position = carried.global_position.lerp(target, minf(delta * 12.0, 1.0))
@@ -126,6 +128,7 @@ func _physics_process(delta: float) -> void:
         return
     if active_vehicle:
         _drive_vehicle(delta)
+        _update_camera_follow(delta)
         return
     var keyboard := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     var input_vec := move_axis if move_axis.length() > 0.08 else keyboard
@@ -161,7 +164,7 @@ func _physics_process(delta: float) -> void:
         right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 8.0)
         left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 8.0)
         right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 8.0)
-    camera_pivot.global_position = player.global_position + Vector3(0, 1.35, 0)
+    _update_camera_follow(delta)
     if interact_requested or Input.is_action_just_pressed("interact"):
         _interact()
     interact_requested = false
@@ -190,8 +193,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _rotate_camera(delta_pos: Vector2) -> void:
     camera_yaw -= delta_pos.x * 0.006
-    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.10, -32.0, 12.0)
+    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.10, -28.0, 18.0)
     camera_pivot.rotation = Vector3(deg_to_rad(camera_pitch), camera_yaw, 0.0)
+
+func _update_camera_follow(delta: float) -> void:
+    if not is_instance_valid(camera_pivot):
+        return
+    var target_position: Vector3
+    if is_instance_valid(active_vehicle):
+        target_position = active_vehicle.global_position + Vector3(0.0, 1.65, 0.0)
+    elif is_instance_valid(player):
+        target_position = player.global_position + Vector3(0.0, 1.35, 0.0)
+    else:
+        return
+    camera_pivot.global_position = camera_pivot.global_position.lerp(target_position, minf(delta * 16.0, 1.0))
+    if is_instance_valid(camera_ray):
+        camera_ray.force_raycast_update()
+        var camera_distance: float = 5.8
+        if camera_ray.is_colliding():
+            camera_distance = maxf(0.9, camera_pivot.global_position.distance_to(camera_ray.get_collision_point()) - 0.28)
+        camera.position = Vector3(0.0, 0.0, camera_distance)
 
 func _build_environment() -> void:
     var env_node := WorldEnvironment.new()
@@ -371,16 +392,16 @@ func _tree(pos: Vector3, scale_value: float) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(-102, 1.2, 74)
+    player.position = Vector3(-102, 1.1, 74)
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
     capsule.radius = 0.38
-    capsule.height = 1.8
+    capsule.height = 2.2
     collision.shape = capsule
     player.add_child(collision)
     player_visual = Node3D.new()
     player.add_child(player_visual)
-    player_visual.position.y = -0.9
+    player_visual.position.y = -1.1
     shirt_material = StandardMaterial3D.new()
     shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
     shirt_material.roughness = 0.82
@@ -437,10 +458,17 @@ func _build_player() -> void:
     camera_pivot.position = player.position + Vector3(0, 1.35, 0)
     add_child(camera_pivot)
     camera = Camera3D.new()
-    camera.position = Vector3(0, 0.95, 5.3)
-    camera.fov = 68.0
+    camera.position = Vector3(0.0, 0.0, 5.8)
+    camera.fov = 62.0
     camera.current = true
     camera_pivot.add_child(camera)
+    camera_ray = RayCast3D.new()
+    camera_ray.name = "CameraCollisionRay"
+    camera_ray.target_position = Vector3(0.0, 0.0, 5.8)
+    camera_ray.collision_mask = 1
+    camera_ray.add_exception(player)
+    camera_ray.enabled = true
+    camera_pivot.add_child(camera_ray)
     camera_pivot.rotation_degrees.x = camera_pitch
 
 func _build_vehicles() -> void:
