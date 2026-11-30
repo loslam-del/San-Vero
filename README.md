@@ -201,6 +201,41 @@ Optional romance routes and a marriage ending may be available with adult charac
 
 The relationship system should also apply to other important residents through friendship, trust, rivalry, and reputation, even when romance is not possible.
 
+
+## Abandoned metro and the hidden route to the mine
+
+San Vero will have one abandoned metro system beneath the city. It is an explorable location with old platforms, closed stations, maintenance rooms, forgotten signs, and environmental clues about the island's past.
+
+A concealed passage inside the abandoned metro leads toward the old gold mine. The entrance should be difficult to notice and discovered through exploration: for example, a maintenance door behind a movable panel, an unusual symbol, or a mechanism revealed by solving a small environmental puzzle. The metro route becomes a memorable connection between the city and the mine, while still allowing the mine to feel remote and dangerous.
+
+The metro should contain its own small mysteries and optional discoveries, but it should not grow into a separate oversized underground city. Its main narrative purpose is to connect the island's forgotten infrastructure with the mine's history.
+
+## Home life simulation and full character animations
+
+The shared house should feel alive even when the player is not directly controlling every resident. When at home, characters can perform contextual daily activities instead of standing still or teleporting between positions.
+
+Examples of home activities:
+- Cooking at the kitchen counter, preparing ingredients, using the stove, and serving food.
+- Sitting on the sofa, relaxing, watching television, reading, or chatting.
+- Walking between rooms, opening doors, sitting down, standing up, and interacting with furniture.
+- Cleaning, tidying clutter, carrying objects, and putting items away.
+- Taking a break, using a phone, listening to music, or doing hobbies.
+- Having spontaneous conversations and reacting to what other characters are doing.
+
+These activities should use complete, blended character animations: walking and turning, reaching, picking up and placing objects, cooking motions, sitting and standing transitions, gestures, facial expressions, and natural idle animations. Characters should align with furniture and objects so they do not appear to float, slide, or pass through the environment.
+
+NPC routines should be context-aware. A character chooses an available activity, moves to the correct location, performs the animation, and can be interrupted naturally when the player starts a conversation or a story event occurs. If an interaction is unavailable, the character should choose another suitable activity rather than getting stuck.
+
+The house should have small social moments: characters may eat together, talk in the kitchen, relax on the sofa, or react to a messy room. These moments make the home feel lived-in and give the player reasons to return between missions.
+
+## Confirmed relationship story directions
+
+- **Niko and Miku:** their relationship is a planned central character storyline. It develops gradually through conversations, trust, shared activities, and personal story moments.
+- **Sunny and one of the four sisters:** Sunny will have a relationship storyline with one sister, but which sister it will be is intentionally undecided until the four original characters have been designed.
+- **The other sisters:** their personalities, names, designs, and individual stories are still to be created. They should remain important characters in their own right, not just romance options.
+
+All romance routes are intended for adult characters and remain non-explicit, focusing on emotional development, mutual respect, dialogue, and shared experiences.
+
 ## Physics and interaction
 
 - **Ragdoll physics:** characters can react physically to falls, impacts, and collisions.
@@ -221,12 +256,12 @@ These systems should feel responsive and fun while remaining optimized for Andro
 - Three selectable playable heroes with different attributes and specialties
 - Character-specific puzzles that encourage switching between heroes
 - NPCs, vehicles, shops, activities, a detailed quest journal, and island-wide secrets
-- A relationship system with dialogue choices, gifts, friendship, trust, personal quests, optional adult romance routes, and marriage story endings
-- A complete story involving a criminal gang, the city's mysteries, and the abandoned gold mine
+- A relationship system with dialogue choices, gifts, friendship, trust, and personal quests; Niko's story develops with Miku, while Sunny's partner among the four sisters remains undecided
+- A complete story involving a criminal gang, the city's mysteries, the abandoned metro, and the gold mine reached through a concealed metro passage
 - A valuable gold mine guarded by an unknown creature
 - Touch-friendly Android controls and adjustable graphics
 - Exploration, driving, food, a categorized inventory menu, implant management, and progression systems
-- A shared home that can be cleaned and upgraded as the story progresses
+- A shared home that can be cleaned and upgraded as the story progresses, with autonomous character routines and full contextual animations for cooking, relaxing on the sofa, cleaning, and socializing
 - Ragdoll reactions and physics-based object interaction and puzzles
 
 ## Development approach
@@ -255,6 +290,9 @@ Planned: Godot 4 (3D).
 - [x] Categorized inventory menu and cybernetic implant management interface documented
 - [x] Quest journal, mystery archive, and island-wide hidden secrets documented
 - [x] Relationship system with dialogue, gifts, personal quests, and optional story outcomes documented
+- [x] Abandoned metro with a concealed passage leading to the gold mine documented
+- [x] Home life simulation with autonomous routines and full contextual character animations documented
+- [x] Niko and Miku relationship direction and Sunny's undecided sister storyline documented
 - [x] Secret cybernetic auctions and original fictional implants documented
 - [ ] Define the exact numerical attributes for each hero
 - [ ] Design the three bridges and the distinct identity of each city half
@@ -264,6 +302,9 @@ Planned: Godot 4 (3D).
 - [ ] Create the four sisters as original adult NPCs with distinct personalities and personal questlines
 - [ ] Design relationship values, gift preferences, dialogue branches, and milestone rewards
 - [ ] Plan secret locations and mystery chains across both halves of the island
+- [ ] Design the abandoned metro stations and concealed mine entrance puzzle
+- [ ] Create home activity state logic, furniture interactions, and animation transitions
+- [ ] Finalize the four sisters' identities and decide which sister's storyline connects with Sunny
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
