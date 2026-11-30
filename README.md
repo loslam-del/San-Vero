@@ -552,3 +552,8 @@ The city now creates 100 additional ambient residents on top of the 20 named, co
 ## Stylized blood effect system
 
 Added a restrained, non-graphic blood visual effect for character damage events: a few small red ground splashes that fade away over time. The player now exposes a health/damage interface, and damage calls the world effect hook. No dismemberment, exposed injuries, or graphic body damage. The current prototype does not yet include combat or an enemy attack source, so the damage hook is ready for future gameplay systems rather than being triggered by an existing weapon.
+
+
+## Gameplay HUD, pause menu and beta test panel
+
+Added a redesigned landscape HUD with a dark translucent status panel, clearer hero/day/status information, touch controls, and quick access to devices, music and the game menu. The pause menu includes overview, three save/load slots, basic control/audio notes, and a beta-test page. The beta page labels implemented prototypes separately from partial or unfinished systems and can copy a diagnostic feedback report to the device clipboard. It is an in-game local report only; it does not upload feedback to a server. The game menu pauses gameplay while open. The layout is authored for the 1280×720 landscape target and still needs an on-device visual/input test.
