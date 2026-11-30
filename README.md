@@ -408,7 +408,8 @@ The repository now contains the first code foundation rather than documentation 
 - A controllable player capsule and a basic follow camera.
 - Hunger and thirst values that gradually decrease during play, with a movement penalty when either becomes critically low.
 - Food and water pickups that restore the corresponding survival meter.
-- A basic drivable car and a controllable boat with simple water-level floating.
+- Four placeholder cars and three controllable boats with simple water-level floating.
+- Hidden discovery zones aboard two boats, plus island secrets.
 - A central water channel and three placeholder bridges connecting the two sides of the test island.
 - Secret discovery trigger zones with on-screen notifications.
 - On-screen touch buttons for movement and entering/exiting vehicles, alongside keyboard controls.
