@@ -467,3 +467,15 @@ The device system now has a touch-friendly in-game management window, opened fro
 - Device state persists locally, including installed applications, used storage, battery, condition, and installed components.
 
 **Current prototype boundary:** app launch currently opens an app-specific information panel and checks device requirements; it does not yet implement full interactive content inside every app (for example, live messaging conversations, a navigable map app, or a full PC desktop operating system). The computer is currently accessed through the device interface rather than a finished 3D desk interaction. Godot runtime validation and Android APK export have not yet been performed.
+
+
+### Additional device features
+
+- **More phone apps:** Contacts, Calendar, Notes, and Vero Weather expand the smartphone beyond the original essentials. The contacts and calendar currently show prototype information; notes display the current discovered-secret count.
+- **More PC apps:** File Explorer, Vero Mail, and Vero Security add a basic file/evidence overview, a story email, and a system-status screen.
+- **Story-linked content:** the phone inbox includes messages from Sunny and Miku; the city archive, evidence lab, notes, and file explorer display counts based on discovered secrets.
+- **Phone charging station:** restore up to 25 battery points for 15 in-game credits from the device interface.
+- **Self-service maintenance:** spend 60 credits on supplies to restore 15 device-condition points. The technician workshop remains available for a full repair at 180 credits.
+- **The phone and PC start with useful apps already installed**, and their initial storage totals account for those installations.
+
+These additions remain prototype app screens and simple game-economy interactions, not fully simulated messaging, weather forecasting, file editing, or a real operating system.
