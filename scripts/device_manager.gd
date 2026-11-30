@@ -16,6 +16,9 @@ var devices := {
         "notifications": 2,
         "model_id": "vero_core",
         "owned_models": ["vero_core"],
+        "owned_styles": ["case_clear", "wallpaper_default"],
+        "active_case": "case_clear",
+        "active_wallpaper": "wallpaper_default",
         "battery_capacity": 100,
         "condition": 100,
         "parts": {"storage": "phone_128", "battery": "phone_battery"},
@@ -48,6 +51,19 @@ const PHONE_MODELS := {
     "terra_x": {"name": "Terra X", "family": "Защищённый", "storage_mb": 256000, "battery": 150, "camera_mp": 50, "performance": 6, "price": 1150, "design": "Ударопрочный корпус, защита от воды и большая батарея."},
     "vero_lite": {"name": "Vero Lite 8", "family": "Бюджетный", "storage_mb": 128000, "battery": 110, "camera_mp": 50, "performance": 5, "price": 550, "design": "Недорогая модель с хорошей автономностью."},
     "vero_mini": {"name": "Vero Mini", "family": "Компактный", "storage_mb": 128000, "battery": 90, "camera_mp": 48, "performance": 7, "price": 850, "design": "Небольшой корпус, которым удобно пользоваться одной рукой."}
+}
+
+const PHONE_STYLES := {
+    "case_clear": {"name": "Прозрачный чехол", "kind": "case", "price": 0, "description": "Показывает оригинальный цвет корпуса."},
+    "case_midnight": {"name": "Midnight", "kind": "case", "price": 90, "description": "Матовый тёмный чехол."},
+    "case_ocean": {"name": "Ocean Glass", "kind": "case", "price": 140, "description": "Сине-голубой перелив."},
+    "case_pixel": {"name": "Pixel Pop", "kind": "case", "price": 160, "description": "Яркий геометрический рисунок."},
+    "case_retro": {"name": "Retro 1476", "kind": "case", "price": 220, "description": "Старинная карта острова San Vero."},
+    "wallpaper_default": {"name": "Стандартные обои", "kind": "wallpaper", "price": 0, "description": "Спокойный фирменный экран Vero."},
+    "wallpaper_neon": {"name": "Neon Night", "kind": "wallpaper", "price": 100, "description": "Неоновые огни ночного города."},
+    "wallpaper_coast": {"name": "Coastline", "kind": "wallpaper", "price": 120, "description": "Побережье San Vero на закате."},
+    "wallpaper_forest": {"name": "Misty Forest", "kind": "wallpaper", "price": 150, "description": "Туманный лес и силуэты деревьев."},
+    "wallpaper_archive": {"name": "Archive 1476", "kind": "wallpaper", "price": 240, "description": "Секретный архивный чертёж острова."}
 }
 
 const APPS := {
@@ -138,6 +154,45 @@ func equip_phone_model(model_id: String) -> bool:
     save_devices()
     device_changed.emit("phone")
     notice.emit("Активный смартфон: " + str(model["name"]))
+    return true
+
+func get_phone_style_catalog() -> Array:
+    var result: Array = []
+    for style_id in PHONE_STYLES:
+        result.append({"id": style_id, "data": PHONE_STYLES[style_id]})
+    return result
+
+func buy_phone_style(style_id: String) -> bool:
+    if not PHONE_STYLES.has(style_id):
+        return false
+    var phone: Dictionary = devices["phone"]
+    if phone.get("owned_styles", ["case_clear", "wallpaper_default"]).has(style_id):
+        notice.emit("Этот предмет оформления уже куплен.")
+        return false
+    var style: Dictionary = PHONE_STYLES[style_id]
+    if int(GameData.money) < int(style["price"]):
+        notice.emit("Не хватает денег на оформление.")
+        return false
+    GameData.money -= int(style["price"])
+    phone["owned_styles"].append(style_id)
+    save_devices()
+    device_changed.emit("phone")
+    notice.emit("Куплено: " + str(style["name"]))
+    return true
+
+func equip_phone_style(style_id: String) -> bool:
+    var phone: Dictionary = devices["phone"]
+    if not PHONE_STYLES.has(style_id) or not phone.get("owned_styles", ["case_clear", "wallpaper_default"]).has(style_id):
+        notice.emit("Сначала купи этот предмет оформления.")
+        return false
+    var style: Dictionary = PHONE_STYLES[style_id]
+    if style["kind"] == "case":
+        phone["active_case"] = style_id
+    else:
+        phone["active_wallpaper"] = style_id
+    save_devices()
+    device_changed.emit("phone")
+    notice.emit("Оформление смартфона обновлено.")
     return true
 
 func get_part_catalog(device_id: String) -> Array:
@@ -378,6 +433,12 @@ func load_devices() -> void:
         phone["model_id"] = "vero_core"
     if not phone.has("owned_models"):
         phone["owned_models"] = ["vero_core"]
+    if not phone.has("owned_styles"):
+        phone["owned_styles"] = ["case_clear", "wallpaper_default"]
+    if not phone.has("active_case"):
+        phone["active_case"] = "case_clear"
+    if not phone.has("active_wallpaper"):
+        phone["active_wallpaper"] = "wallpaper_default"
     if not phone["owned_models"].has(str(phone["model_id"])):
         phone["owned_models"].append(str(phone["model_id"]))
     if PHONE_MODELS.has(str(phone["model_id"])):
