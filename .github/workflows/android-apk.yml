@@ -118,6 +118,9 @@ jobs:
           permissions/internet=true
           EOF
 
+      - name: Validate GDScript before export
+        run: godot --headless --editor --path . --quit --check-only
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
