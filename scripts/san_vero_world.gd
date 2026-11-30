@@ -42,6 +42,7 @@ var player_visual: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
 var camera_ray: RayCast3D
+var player_external_model: Node3D
 var hud: CanvasLayer
 var start_layer: CanvasLayer
 var pause_layer: CanvasLayer
@@ -465,8 +466,10 @@ func _build_player() -> void:
         Color(0.075, 0.055, 0.045),
         Color(0.10, 0.13, 0.19),
         true,
-        shirt_material
+        shirt_material,
+        "res://assets/characters/male-a.glb"
     )
+    player_external_model = player_visual.get_meta("external_character") as Node3D
     left_arm = limbs[0]
     right_arm = limbs[1]
     left_leg = limbs[2]
@@ -496,8 +499,12 @@ func _build_humanoid_model(
     hair_color: Color,
     pants_color: Color,
     add_backpack: bool = false,
-    shared_shirt_material: StandardMaterial3D = null
+    shared_shirt_material: StandardMaterial3D = null,
+    character_asset_path: String = ""
 ) -> Array[Node3D]:
+    var fallback_root := Node3D.new()
+    fallback_root.name = "ProceduralCharacterFallback"
+    parent.add_child(fallback_root)
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
         shirt_mat = StandardMaterial3D.new()
@@ -514,41 +521,41 @@ func _build_humanoid_model(
     hair_mat.roughness = 0.9
 
     # Proportioned torso, waist and layered clothing.
-    var torso := _capsule_visual(parent, Vector3(0.0, 1.34, 0.0), 0.29, 0.88, shirt_color)
+    var torso := _capsule_visual(fallback_root, Vector3(0.0, 1.34, 0.0), 0.29, 0.88, shirt_color)
     torso.material_override = shirt_mat
-    _capsule_visual(parent, Vector3(0.0, 0.87, 0.0), 0.235, 0.38, pants_color).material_override = pants_mat
-    _capsule_visual(parent, Vector3(0.0, 1.79, 0.0), 0.125, 0.24, skin_color).material_override = skin_mat
-    _add_box_visual(parent, Vector3(0.0, 0.91, -0.225), Vector3(0.48, 0.075, 0.035), Color(0.08, 0.09, 0.11))
-    _add_box_visual(parent, Vector3(0.0, 0.92, -0.25), Vector3(0.10, 0.11, 0.035), Color(0.72, 0.58, 0.28))
-    _add_box_visual(parent, Vector3(0.0, 1.38, -0.278), Vector3(0.035, 0.55, 0.025), shirt_color.darkened(0.16))
-    _add_box_visual(parent, Vector3(-0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
-    _add_box_visual(parent, Vector3(0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
+    _capsule_visual(fallback_root, Vector3(0.0, 0.87, 0.0), 0.235, 0.38, pants_color).material_override = pants_mat
+    _capsule_visual(fallback_root, Vector3(0.0, 1.79, 0.0), 0.125, 0.24, skin_color).material_override = skin_mat
+    _add_box_visual(fallback_root, Vector3(0.0, 0.91, -0.225), Vector3(0.48, 0.075, 0.035), Color(0.08, 0.09, 0.11))
+    _add_box_visual(fallback_root, Vector3(0.0, 0.92, -0.25), Vector3(0.10, 0.11, 0.035), Color(0.72, 0.58, 0.28))
+    _add_box_visual(fallback_root, Vector3(0.0, 1.38, -0.278), Vector3(0.035, 0.55, 0.025), shirt_color.darkened(0.16))
+    _add_box_visual(fallback_root, Vector3(-0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
+    _add_box_visual(fallback_root, Vector3(0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
     if add_backpack:
-        _add_box_visual(parent, Vector3(0.0, 1.30, 0.30), Vector3(0.48, 0.68, 0.25), Color(0.075, 0.12, 0.16))
-        _add_box_visual(parent, Vector3(0.0, 1.32, 0.44), Vector3(0.34, 0.32, 0.045), Color(0.12, 0.19, 0.23))
+        _add_box_visual(fallback_root, Vector3(0.0, 1.30, 0.30), Vector3(0.48, 0.68, 0.25), Color(0.075, 0.12, 0.16))
+        _add_box_visual(fallback_root, Vector3(0.0, 1.32, 0.44), Vector3(0.34, 0.32, 0.045), Color(0.12, 0.19, 0.23))
 
     # Head with a shaped hair cap and restrained facial details.
-    var head := _mesh_sphere_node(parent, Vector3(0.0, 2.02, 0.0), 0.235, skin_color)
+    var head := _mesh_sphere_node(fallback_root, Vector3(0.0, 2.02, 0.0), 0.235, skin_color)
     head.scale = Vector3(0.92, 1.08, 0.92)
-    var hair_cap := _mesh_sphere_node(parent, Vector3(0.0, 2.17, 0.025), 0.245, hair_color)
+    var hair_cap := _mesh_sphere_node(fallback_root, Vector3(0.0, 2.17, 0.025), 0.245, hair_color)
     hair_cap.scale = Vector3(1.0, 0.62, 1.0)
-    _mesh_sphere_child(parent, Vector3(-0.19, 2.06, 0.005), 0.09, hair_color)
-    _mesh_sphere_child(parent, Vector3(0.19, 2.06, 0.005), 0.09, hair_color)
-    _mesh_sphere_child(parent, Vector3(-0.24, 2.00, 0.0), 0.045, skin_color)
-    _mesh_sphere_child(parent, Vector3(0.24, 2.00, 0.0), 0.045, skin_color)
+    _mesh_sphere_child(fallback_root, Vector3(-0.19, 2.06, 0.005), 0.09, hair_color)
+    _mesh_sphere_child(fallback_root, Vector3(0.19, 2.06, 0.005), 0.09, hair_color)
+    _mesh_sphere_child(fallback_root, Vector3(-0.24, 2.00, 0.0), 0.045, skin_color)
+    _mesh_sphere_child(fallback_root, Vector3(0.24, 2.00, 0.0), 0.045, skin_color)
     for eye_x in [-0.085, 0.085]:
-        _mesh_sphere_child(parent, Vector3(eye_x, 2.035, -0.205), 0.025, Color(0.96, 0.94, 0.87))
-        _mesh_sphere_child(parent, Vector3(eye_x, 2.035, -0.227), 0.012, Color(0.08, 0.10, 0.13))
-        _add_box_visual(parent, Vector3(eye_x, 2.085, -0.205), Vector3(0.075, 0.018, 0.025), hair_color)
-    _mesh_sphere_child(parent, Vector3(0.0, 1.985, -0.225), 0.027, skin_color.darkened(0.08))
-    _add_box_visual(parent, Vector3(0.0, 1.925, -0.218), Vector3(0.075, 0.012, 0.018), Color(0.34, 0.15, 0.14))
+        _mesh_sphere_child(fallback_root, Vector3(eye_x, 2.035, -0.205), 0.025, Color(0.96, 0.94, 0.87))
+        _mesh_sphere_child(fallback_root, Vector3(eye_x, 2.035, -0.227), 0.012, Color(0.08, 0.10, 0.13))
+        _add_box_visual(fallback_root, Vector3(eye_x, 2.085, -0.205), Vector3(0.075, 0.018, 0.025), hair_color)
+    _mesh_sphere_child(fallback_root, Vector3(0.0, 1.985, -0.225), 0.027, skin_color.darkened(0.08))
+    _add_box_visual(fallback_root, Vector3(0.0, 1.925, -0.218), Vector3(0.075, 0.012, 0.018), Color(0.34, 0.15, 0.14))
 
     # Arms are attached at the shoulders, so the walk cycle rotates at the joints.
     var arm_pivots: Array[Node3D] = []
     for side in [-1.0, 1.0]:
         var shoulder := Node3D.new()
         shoulder.position = Vector3(side * 0.365, 1.60, 0.0)
-        parent.add_child(shoulder)
+        fallback_root.add_child(shoulder)
         var sleeve := _capsule_visual(shoulder, Vector3(0.0, -0.17, 0.0), 0.12, 0.43, shirt_color)
         sleeve.material_override = shirt_mat
         var forearm_pivot := Node3D.new()
@@ -563,7 +570,7 @@ func _build_humanoid_model(
     for side in [-1.0, 1.0]:
         var hip := Node3D.new()
         hip.position = Vector3(side * 0.155, 0.91, 0.0)
-        parent.add_child(hip)
+        fallback_root.add_child(hip)
         _capsule_visual(hip, Vector3(0.0, -0.18, 0.0), 0.135, 0.48, pants_color).material_override = pants_mat
         _mesh_sphere_child(hip, Vector3(0.0, -0.405, -0.005), 0.125, pants_color)
         _capsule_visual(hip, Vector3(0.0, -0.625, 0.0), 0.105, 0.48, pants_color).material_override = pants_mat
@@ -571,7 +578,102 @@ func _build_humanoid_model(
         _add_box_visual(hip, Vector3(0.0, -0.74, -0.10), Vector3(0.27, 0.035, 0.31), Color(0.72, 0.70, 0.63))
         leg_pivots.append(hip)
 
+    if not character_asset_path.is_empty():
+        var imported_character := _instantiate_character_asset(character_asset_path, parent, 2.2)
+        if imported_character != null:
+            fallback_root.visible = false
+            parent.set_meta("external_character", imported_character)
     return [arm_pivots[0], arm_pivots[1], leg_pivots[0], leg_pivots[1]]
+
+func _get_model_bounds(root: Node3D) -> AABB:
+    var result := AABB()
+    var has_bounds := false
+    var mesh_nodes := root.find_children("*", "MeshInstance3D", true, false)
+    for child in mesh_nodes:
+        var mesh_node := child as MeshInstance3D
+        if mesh_node == null or mesh_node.mesh == null:
+            continue
+        var relative_transform: Transform3D = root.global_transform.affine_inverse() * mesh_node.global_transform
+        var mesh_bounds: AABB = mesh_node.get_aabb().transformed(relative_transform)
+        if has_bounds:
+            result = result.merge(mesh_bounds)
+        else:
+            result = mesh_bounds
+            has_bounds = true
+    return result
+
+func _instantiate_asset(path: String, parent: Node3D, target_size: Vector3, bottom_y: float) -> Node3D:
+    if not ResourceLoader.exists(path):
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        return null
+    parent.add_child(instance)
+    instance.position = Vector3.ZERO
+    instance.scale = Vector3.ONE
+    var bounds := _get_model_bounds(instance)
+    if bounds.size.x <= 0.001 or bounds.size.y <= 0.001 or bounds.size.z <= 0.001:
+        instance.queue_free()
+        return null
+    var scale_x: float = target_size.x / bounds.size.x
+    var scale_y: float = target_size.y / bounds.size.y
+    var scale_z: float = target_size.z / bounds.size.z
+    instance.scale = Vector3(scale_x, scale_y, scale_z)
+    instance.position = Vector3(
+        -bounds.position.x * scale_x,
+        bottom_y - bounds.position.y * scale_y,
+        -bounds.position.z * scale_z
+    )
+    return instance
+
+func _instantiate_character_asset(path: String, parent: Node3D, target_height: float) -> Node3D:
+    if not ResourceLoader.exists(path):
+        return null
+    var packed := load(path) as PackedScene
+    if packed == null:
+        return null
+    var instance := packed.instantiate() as Node3D
+    if instance == null:
+        return null
+    parent.add_child(instance)
+    instance.position = Vector3.ZERO
+    instance.scale = Vector3.ONE
+    var bounds := _get_model_bounds(instance)
+    if bounds.size.y <= 0.001:
+        instance.queue_free()
+        return null
+    var factor: float = target_height / bounds.size.y
+    instance.scale = Vector3.ONE * factor
+    instance.position = Vector3(
+        -bounds.position.x * factor,
+        -bounds.position.y * factor,
+        -bounds.position.z * factor
+    )
+    return instance
+
+func _set_external_character_animation(root: Node3D, walking: bool) -> void:
+    if not is_instance_valid(root):
+        return
+    var players := root.find_children("*", "AnimationPlayer", true, false)
+    for child in players:
+        var animation_player := child as AnimationPlayer
+        if animation_player == null:
+            continue
+        var chosen := ""
+        for animation_name in animation_player.get_animation_list():
+            var lowered: String = String(animation_name).to_lower()
+            if walking and (lowered.contains("walk") or lowered.contains("run")):
+                chosen = String(animation_name)
+                break
+            if not walking and (lowered.contains("idle") or lowered.contains("stand")):
+                chosen = String(animation_name)
+                break
+        if not chosen.is_empty():
+            if animation_player.current_animation != chosen or not animation_player.is_playing():
+                animation_player.play(chosen)
 
 func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -699,8 +801,19 @@ func _build_npcs() -> void:
         var skin: Color = skin_colors[i % skin_colors.size()]
         var trousers := Color(0.13,0.16,0.2) if i % 2 == 0 else Color(0.27,0.23,0.19)
         var hair: Color = [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
-        var limbs := _build_humanoid_model(model, shirt, skin, hair, trousers, false)
+        var character_paths := [
+            "res://assets/characters/male-a.glb",
+            "res://assets/characters/female-a.glb",
+            "res://assets/characters/male-b.glb",
+            "res://assets/characters/female-b.glb",
+            "res://assets/characters/male-c.glb",
+            "res://assets/characters/female-c.glb"
+        ]
+        var character_path: String = character_paths[i % character_paths.size()]
+        var limbs := _build_humanoid_model(model, shirt, skin, hair, trousers, false, null, character_path)
         npc.set_meta("limbs", limbs)
+        if model.has_meta("external_character"):
+            npc.set_meta("external_character", model.get_meta("external_character"))
         npc.set_meta("walk_phase", float(i) * 0.71)
         var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
         npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
@@ -1010,13 +1123,24 @@ func _select_hero(hero: String) -> void:
     match hero:
         "Sunny":
             shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
-            player_visual.scale = Vector3(0.88, 0.9, 0.88)
         "Miku":
             shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
-            player_visual.scale = Vector3.ONE
         _:
             shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
-            player_visual.scale = Vector3.ONE
+    player_visual.scale = Vector3.ONE
+    _replace_player_character_asset(hero)
+
+func _replace_player_character_asset(hero: String) -> void:
+    if is_instance_valid(player_external_model):
+        player_external_model.queue_free()
+    var path := "res://assets/characters/male-a.glb"
+    if hero == "Sunny":
+        path = "res://assets/characters/male-b.glb"
+    elif hero == "Miku":
+        path = "res://assets/characters/female-a.glb"
+    player_external_model = _instantiate_character_asset(path, player_visual, 2.2)
+    if is_instance_valid(player_external_model):
+        _set_external_character_animation(player_external_model, false)
     _show_message("Выбран персонаж: " + hero)
 
 func _start_game() -> void:
