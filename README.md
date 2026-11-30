@@ -10,15 +10,15 @@ San Vero is an unusually strange place, full of hidden secrets. Rumors say that 
 
 ## Main characters
 
-- **Niko** — the main protagonist.
-- **Sunny** — the second main character.
-- **Miku** — the third main character; she is a girl.
-
 Niko, Sunny, and Miku are friends who live together in the same house. The player can choose which of the three characters to control.
+
+- **Niko** — the main protagonist. He has balanced gameplay attributes without one extreme specialty. His personality is more melancholic, reserved, and gloomy.
+- **Sunny** — cheerful and energetic. He is smaller in build than the other two, which lets him squeeze through narrow passages and reach certain hidden places that the others cannot access.
+- **Miku** — observant and attentive to details. Her special gameplay trait is noticing clues, traces, and unusual objects that the other characters might overlook, making her especially useful when investigating the city's mysteries.
 
 ## Character selection and attributes
 
-Each of the three playable heroes will have their own distinct attributes. Choosing a character will affect how they handle different activities and situations.
+Each of the three playable heroes has a distinct play style. Choosing a character affects how the player explores and interacts with the world.
 
 Planned attribute categories include:
 
@@ -27,8 +27,9 @@ Planned attribute categories include:
 - **Stamina** — how long the character can keep running or exerting themselves.
 - **Agility** — handling jumps and obstacles.
 - **Driving** — vehicle handling skill.
+- **Observation** — ability to notice clues and hidden details (Miku's specialty).
 
-The exact values and each character's strengths and weaknesses are not decided yet. They will be designed so that all three characters are useful and offer different play styles.
+The exact numerical values are not decided yet. All three characters should remain useful, with their own advantages and situations where they are the best choice.
 
 ## The friends' house
 
@@ -54,7 +55,7 @@ These systems should feel responsive and fun while remaining optimized for Andro
 
 - A large, explorable modern city with distinct districts
 - Third-person character movement and interaction
-- Three selectable playable heroes with different attributes
+- Three selectable playable heroes with different attributes and specialties
 - NPCs, vehicles, shops, and activities
 - A complete story with missions, dialogue, mysteries, and an ending
 - Touch-friendly Android controls and adjustable graphics
@@ -75,10 +76,11 @@ Planned: Godot 4 (3D).
 - [x] Repository created
 - [x] Initial game vision documented
 - [x] City lore and main characters documented
+- [x] Character personalities and gameplay specialties documented
 - [x] Friends' shared house and its clean-up / upgrade progression documented
 - [x] Ragdoll physics and physics-based object interaction documented
 - [x] Three selectable heroes with distinct attributes documented
-- [ ] Define the exact attributes and values for each hero
+- [ ] Define the exact numerical attributes for each hero
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
