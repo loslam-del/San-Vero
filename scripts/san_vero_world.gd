@@ -459,7 +459,7 @@ func _build_npcs() -> void:
         if names[i] == "Мара":
             npc.position = Vector3(-76, 1.0, 55)
         elif names[i] == "Виктор":
-            npc.position = Vector3(63, 1.0, 142)
+            npc.position = Vector3(78, 1.0, 162)
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
         shape.radius = 0.32
