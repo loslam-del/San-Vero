@@ -66,6 +66,46 @@ const PARTS := {
 func _ready() -> void:
     load_devices()
 
+func get_part_catalog(device_id: String) -> Array:
+    var result: Array = []
+    for part_id in PARTS:
+        if PARTS[part_id]["device"] == device_id and int(PARTS[part_id].get("price", 0)) > 0:
+            result.append(part_id)
+    return result
+
+func launch_app(device_id: String, app_id: String) -> Dictionary:
+    if not devices.has(device_id) or not APPS.has(app_id):
+        return {"ok": false, "message": "Приложение не найдено."}
+    if not devices[device_id]["installed"].has(app_id):
+        return {"ok": false, "message": "Сначала установи приложение."}
+    if int(devices[device_id]["condition"]) <= 0:
+        return {"ok": false, "message": "Устройство сломано. Отнеси его в ремонт."}
+    if device_id == "phone":
+        if int(devices[device_id]["battery"]) <= 0:
+            return {"ok": false, "message": "Телефон разряжен."}
+        devices[device_id]["battery"] = max(0, int(devices[device_id]["battery"]) - 2)
+        save_devices()
+        return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nБатарея: " + str(devices[device_id]["battery"]) + "%"}
+    var requirements := {
+        "pc_browser": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_archive": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_video": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
+        "pc_game": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
+        "pc_forensics": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"}
+    }
+    var req: Dictionary = requirements.get(app_id, {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"})
+    var pc: Dictionary = devices["pc"]
+    if int(pc["ram_gb"]) < int(req["ram"]) or _tier(str(pc["parts"]["cpu"])) < _tier(str(req["cpu"])) or _tier(str(pc["parts"]["gpu"])) < _tier(str(req["gpu"])):
+        return {"ok": false, "message": "Не хватает мощности. Требуется RAM %s ГБ, CPU %s, GPU %s." % [req["ram"], PARTS[req["cpu"]]["name"], PARTS[req["gpu"]]["name"]]}
+    return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nСистемные требования выполнены."}
+
+func _tier(part_id: String) -> int:
+    if part_id in ["cpu_fast", "gpu_mid"]:
+        return 2
+    if part_id == "gpu_pro":
+        return 3
+    return 1
+
 func get_app_catalog(device_id: String) -> Array:
     var result: Array = []
     for app_id in APPS:
@@ -129,6 +169,10 @@ func replace_part(device_id: String, part_id: String) -> bool:
         devices[device_id]["storage_mb"] = new_capacity
     elif slot == "ram":
         devices[device_id]["ram_gb"] = int(part["ram_gb"])
+    elif slot == "cpu":
+        devices[device_id]["cpu"] = part_id
+    elif slot == "gpu":
+        devices[device_id]["gpu"] = part_id
     devices[device_id]["parts"][slot] = part_id
     GameData.money -= price
     save_devices()
