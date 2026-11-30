@@ -9,6 +9,7 @@ var hero_label: Label
 var music_label: Label
 var event_director: SanVeroEventDirector
 var device_menu: SanVeroDeviceMenu
+var phone_flashlight: SpotLight3D
 
 func _ready() -> void:
     _create_environment()
@@ -35,6 +36,7 @@ func _ready() -> void:
     player.stats_changed.connect(_update_stats)
     player.hero_changed.connect(_update_hero_label)
     MusicPlayer.track_changed.connect(_update_music_label)
+    DeviceManager.flashlight_changed.connect(_set_phone_flashlight)
     GameData.day_changed.connect(_update_day_label)
     _update_hero_label(player.active_hero)
     _update_day_label(GameData.current_day)
@@ -144,6 +146,17 @@ func _create_player() -> void:
     camera.rotation_degrees = Vector3(-25, 0, 0)
     camera.current = true
     player.add_child(camera)
+
+    phone_flashlight = SpotLight3D.new()
+    phone_flashlight.name = "PhoneFlashlight"
+    phone_flashlight.position = Vector3(0, 0.45, -0.3)
+    phone_flashlight.rotation_degrees = Vector3(-12, 0, 0)
+    phone_flashlight.spot_range = 18.0
+    phone_flashlight.spot_angle = 34.0
+    phone_flashlight.light_energy = 2.2
+    phone_flashlight.shadow_enabled = true
+    phone_flashlight.visible = false
+    player.add_child(phone_flashlight)
     add_child(player)
 
 func _create_vehicle(pos: Vector3, kind: String, display_name: String) -> void:
@@ -364,3 +377,8 @@ func _load_slot(slot:int)->void:
     _update_day_label(GameData.current_day)
     _update_stats(player.hunger,player.thirst)
     _show_message("Загружено сохранение "+str(slot)+". День "+str(GameData.current_day))
+
+func _set_phone_flashlight(enabled: bool) -> void:
+    if is_instance_valid(phone_flashlight):
+        phone_flashlight.visible = enabled
+    _show_message("Фонарик смартфона включён." if enabled else "Фонарик смартфона выключен.")
