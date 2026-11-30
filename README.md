@@ -398,3 +398,19 @@ Planned: Godot 4 (3D).
 ## Original content
 
 San Vero will use original characters, locations, story, and assets. It can take inspiration from open-world sandbox gameplay and use visual references without copying another game's protected character designs, story, or assets.
+
+
+## First playable prototype (Godot 4)
+
+The repository now contains the first code foundation rather than documentation alone:
+
+- A Godot 4 project entry point and a generated 3D test island.
+- A controllable player capsule and a basic follow camera.
+- Hunger and thirst values that gradually decrease during play, with a movement penalty when either becomes critically low.
+- Food and water pickups that restore the corresponding survival meter.
+- A basic drivable car and a controllable boat with simple water-level floating.
+- A central water channel and three placeholder bridges connecting the two sides of the test island.
+- Secret discovery trigger zones with on-screen notifications.
+- On-screen touch buttons for movement and entering/exiting vehicles, alongside keyboard controls.
+
+**Prototype limitations:** this is a graybox test scene made from primitive shapes. It is not yet the finished island, a large vehicle roster, a polished mobile control scheme, or the full story. Vehicle models, boat variants, swimming, proper water physics, save/load, character switching, NPC routines, buildings, and the planned secret chains remain development tasks.

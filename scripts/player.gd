@@ -33,8 +33,11 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 1.0:
         direction = direction.normalized()
 
-    velocity.x = move_toward(velocity.x, direction.x * walk_speed, acceleration * delta)
-    velocity.z = move_toward(velocity.z, direction.z * walk_speed, acceleration * delta)
+    var current_speed := walk_speed
+    if hunger < 20.0 or thirst < 20.0:
+        current_speed *= 0.65
+    velocity.x = move_toward(velocity.x, direction.x * current_speed, acceleration * delta)
+    velocity.z = move_toward(velocity.z, direction.z * current_speed, acceleration * delta)
     if not is_on_floor():
         velocity.y -= gravity * delta
     else:
@@ -47,6 +50,10 @@ func _physics_process(delta: float) -> void:
         hunger = maxf(0.0, hunger - hunger_loss_per_minute / 60.0)
         thirst = maxf(0.0, thirst - thirst_loss_per_minute / 60.0)
         stats_changed.emit(hunger, thirst)
+        if hunger <= 0.0 or thirst <= 0.0:
+            walk_speed = 3.2
+        else:
+            walk_speed = 5.5
 
     if Input.is_action_just_pressed("interact") and _nearby_vehicle != null:
         enter_vehicle(_nearby_vehicle)

@@ -12,6 +12,8 @@ func _ready() -> void:
     _create_vehicle(Vector3(-8, 0.25, -5), "boat", "Лодка")
     _create_secret(Vector3(15, 1, -12), "Тайник у берега")
     _create_secret(Vector3(-18, 1, 16), "Старая отметка шахты")
+    _create_pickup(Vector3(4, 1, 6), "food", "Перекус")
+    _create_pickup(Vector3(-5, 1, 10), "water", "Бутылка воды")
     _create_hud()
     player.stats_changed.connect(_update_stats)
     player.discovered_secret.connect(_on_secret_found)
@@ -168,6 +170,41 @@ func _create_secret(pos: Vector3, title: String) -> void:
     collision.shape = sphere
     secret.add_child(collision)
     add_child(secret)
+
+func _create_pickup(pos: Vector3, kind: String, display_name: String) -> void:
+    var pickup := Area3D.new()
+    pickup.position = pos
+    pickup.name = display_name
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 1.0
+    collision.shape = sphere
+    pickup.add_child(collision)
+
+    var visual := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.35
+    mesh.height = 0.7
+    visual.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.9, 0.55, 0.12) if kind == "food" else Color(0.1, 0.65, 0.95)
+    material.emission_enabled = true
+    material.emission = material.albedo_color * 0.25
+    visual.material_override = material
+    pickup.add_child(visual)
+    add_child(pickup)
+
+    pickup.body_entered.connect(func(body: Node3D):
+        if body != player:
+            return
+        if kind == "food":
+            player.consume_food(35.0)
+            _show_message("Ты перекусил. Голод уменьшился.")
+        else:
+            player.drink_water(40.0)
+            _show_message("Ты выпил воду. Жажда уменьшилась.")
+        pickup.queue_free()
+    )
 
 func _create_hud() -> void:
     var layer := CanvasLayer.new()
