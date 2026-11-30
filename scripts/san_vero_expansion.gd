@@ -10,6 +10,7 @@ var shop_layer: CanvasLayer
 var return_position := Vector3.ZERO
 var inventory := {"snack": 0, "drink": 0, "meal": 0, "coffee": 0, "fuel_can": 0}
 var quest_stage := 0
+var quest_package: RigidBody3D
 var quest_label: Label
 var vehicle_label: Label
 var rng := RandomNumberGenerator.new()
@@ -27,6 +28,7 @@ func setup(world_node: Node) -> void:
     _build_city_services()
     _build_interiors()
     _build_breakables()
+    _build_quest_package()
     _build_hud()
 
 func _process(_delta: float) -> void:
@@ -116,6 +118,20 @@ func _build_breakables() -> void:
         prop.set_meta("break_hits", 0)
         world.add_child(prop)
 
+func _build_quest_package() -> void:
+    quest_package = RigidBody3D.new()
+    quest_package.name = "StoryParcel"
+    quest_package.position = Vector3(-112, 0.55, -45)
+    quest_package.mass = 2.0
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(0.85, 0.7, 0.85)
+    collision.shape = shape
+    quest_package.add_child(collision)
+    _visual_box(quest_package, Vector3.ZERO, Vector3(0.85, 0.7, 0.85), Color(0.78, 0.58, 0.22))
+    world.add_child(quest_package)
+    _world_label("ПОСЫЛКА", Vector3(-112, 2.0, -45), 18)
+
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
     layer.layer = 7
@@ -144,6 +160,13 @@ func try_interact() -> bool:
             _leave_shop()
             return true
         return false
+    if quest_stage == 1 and is_instance_valid(quest_package) and player.global_position.distance_to(quest_package.global_position) < 3.2:
+        quest_package.queue_free()
+        quest_package = null
+        quest_stage = 2
+        _set_quest("Отнеси посылку Маре в жилом районе")
+        _message("Посылка найдена. Теперь отнеси её Маре.")
+        return true
     for i in range(shops.size()):
         var pos: Vector3 = shops[i]["position"]
         if player.global_position.distance_to(pos) < 10.0:
@@ -323,20 +346,20 @@ func _nearest_vehicle() -> CharacterBody3D:
 func handle_npc_interaction(npc: Node3D) -> bool:
     if quest_stage == 0 and npc.name == "Элиас":
         quest_stage = 1
-        _set_quest("Доставь посылку Маре в жилом районе")
-        _message("Элиас: Отнеси посылку Маре. Она ждёт возле домов.")
+        _set_quest("Найди посылку возле склада у старого города")
+        _message("Элиас: Забери мою посылку у склада и отнеси её Маре.")
         return true
-    if quest_stage == 1 and npc.name == "Мара":
-        quest_stage = 2
-        world.set("money", int(world.get("money")) + 300)
-        _set_quest("Поговори с механиком в AUTO WORKS")
-        _message("Мара: Спасибо за доставку! Вот ₡300. Механику Виктору нужна помощь.")
-        return true
-    if quest_stage == 2 and npc.name == "Виктор":
+    if quest_stage == 2 and npc.name == "Мара":
         quest_stage = 3
-        _set_quest("Задание выполнено • Исследуй San Vero")
+        world.set("money", int(world.get("money")) + 300)
+        _set_quest("Поговори с механиком Виктором у AUTO WORKS")
+        _message("Мара: Спасибо за доставку! Вот ₡300. Виктору нужна помощь.")
+        return true
+    if quest_stage == 3 and npc.name == "Виктор":
+        quest_stage = 4
         world.set("money", int(world.get("money")) + 250)
-        _message("Виктор: Отличная работа. Держи ₡250 и заглядывай в мастерскую.")
+        _set_quest("Цепочка заданий завершена • Исследуй San Vero")
+        _message("Виктор: Отличная работа. Держи ₡250!")
         return true
     _message("%s: Привет! В городе открылись магазины и автосалон." % npc.name)
     return true
