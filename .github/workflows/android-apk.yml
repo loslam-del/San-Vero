@@ -18,24 +18,48 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3.0
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare Android signing key
-        shell: bash
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
         run: |
-          mkdir -p .ci
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653"
+
+      - name: Prepare Android signing key
+        run: |
+          mkdir -p .ci build
           keytool -genkeypair -v \
             -keystore "$PWD/.ci/sanvero-debug.keystore" \
             -storepass android -alias androiddebugkey -keypass android \
             -dname "CN=San Vero Debug,O=San Vero,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Install Godot Android export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.0.stable"
+          curl -L --fail --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz \
+            -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/4.3.0.stable/"
+
       - name: Create Android export preset
-        shell: bash
         run: |
           cat > export_presets.cfg <<EOF
           [preset.0]
@@ -61,13 +85,10 @@ jobs:
           package/name="San Vero"
           package/signed=true
           package/app_category=2
-          package/最低_sdk=目
           version/code=1
           version/name="0.1.0"
           screen/immersive_mode=true
           screen/orientation=1
-          icons/adaptive_foreground=""
-          icons/adaptive_background=""
           keystore/debug="$PWD/.ci/sanvero-debug.keystore"
           keystore/debug_user="androiddebugkey"
           keystore/debug_password="android"
@@ -80,14 +101,18 @@ jobs:
           architectures/x86_64=false
           permissions/internet=true
           EOF
-          sed -i '/package\/最低_sdk/d' export_presets.cfg
-          mkdir -p build
 
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
       - name: Export debug APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: godot --headless --path . --export-debug Android build/SanVero.apk
+
+      - name: Verify APK
+        run: test -s build/SanVero.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
