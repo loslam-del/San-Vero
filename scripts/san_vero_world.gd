@@ -539,37 +539,82 @@ func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color)
 
 func _build_vehicles() -> void:
     var specs := [
-        [Vector3(-88, 0.8, 78), Color(0.72, 0.15, 0.12), "Sedan"],
-        [Vector3(78, 0.8, 72), Color(0.12, 0.35, 0.65), "Hatchback"],
-        [Vector3(128, 0.8, -44), Color(0.75, 0.62, 0.18), "Pickup"],
-        [Vector3(-145, 0.8, 135), Color(0.22, 0.42, 0.25), "Jeep"],
-        [Vector3(166, 0.8, 142), Color(0.68, 0.68, 0.65), "Farm Truck"]
+        [Vector3(-88, 0.0, 78), Color(0.72, 0.15, 0.12), "Sedan"],
+        [Vector3(78, 0.0, 72), Color(0.12, 0.35, 0.65), "Hatchback"],
+        [Vector3(128, 0.0, -44), Color(0.75, 0.62, 0.18), "Pickup"],
+        [Vector3(-145, 0.0, 135), Color(0.22, 0.42, 0.25), "Jeep"],
+        [Vector3(166, 0.0, 142), Color(0.68, 0.68, 0.65), "Farm Truck"]
     ]
     for spec in specs:
+        var paint: Color = spec[1]
         var vehicle := CharacterBody3D.new()
         vehicle.name = str(spec[2])
         vehicle.position = spec[0]
         var body_shape := CollisionShape3D.new()
         var box_shape := BoxShape3D.new()
-        box_shape.size = Vector3(2.0, 1.0, 4.0)
+        box_shape.size = Vector3(2.05, 1.12, 4.25)
         body_shape.shape = box_shape
+        body_shape.position.y = 0.56
         vehicle.add_child(body_shape)
-        _add_box_visual(vehicle, Vector3(0, 0.35, 0), Vector3(2.0, 0.75, 4.0), spec[1])
-        _add_box_visual(vehicle, Vector3(0, 1.0, -0.2), Vector3(1.65, 0.75, 1.9), Color(0.13, 0.22, 0.28))
-        for x in [-0.95, 0.95]:
-            for z in [-1.25, 1.25]:
+
+        # Main body, hood, rear deck and a distinct raised passenger cabin.
+        _add_box_visual(vehicle, Vector3(0.0, 0.54, 0.0), Vector3(1.98, 0.62, 4.22), paint)
+        _add_box_visual(vehicle, Vector3(0.0, 0.84, -1.43), Vector3(1.90, 0.20, 1.20), paint.lightened(0.035))
+        _add_box_visual(vehicle, Vector3(0.0, 0.83, 1.52), Vector3(1.88, 0.22, 0.78), paint.darkened(0.025))
+        _add_box_visual(vehicle, Vector3(0.0, 1.18, -0.15), Vector3(1.60, 0.66, 2.12), paint.darkened(0.06))
+        _add_box_visual(vehicle, Vector3(0.0, 1.53, -0.12), Vector3(1.48, 0.12, 1.42), paint.lightened(0.045))
+
+        # Glass surfaces, divided side windows and windshield trim.
+        var glass := Color(0.055, 0.13, 0.17)
+        _add_box_visual(vehicle, Vector3(0.0, 1.20, -1.245), Vector3(1.34, 0.43, 0.055), glass)
+        _add_box_visual(vehicle, Vector3(0.0, 1.20, 0.945), Vector3(1.32, 0.42, 0.055), glass)
+        for side in [-1.0, 1.0]:
+            _add_box_visual(vehicle, Vector3(side * 0.815, 1.20, -0.62), Vector3(0.045, 0.42, 0.78), glass)
+            _add_box_visual(vehicle, Vector3(side * 0.815, 1.20, 0.35), Vector3(0.045, 0.42, 0.72), glass)
+            _add_box_visual(vehicle, Vector3(side * 0.84, 0.86, -0.05), Vector3(0.035, 0.42, 1.42), paint.darkened(0.20))
+            _add_box_visual(vehicle, Vector3(side * 0.92, 1.12, -0.72), Vector3(0.20, 0.10, 0.25), paint.darkened(0.12))
+
+        # Four detailed wheels with rubber, hubs and small metallic centres.
+        for side in [-1.0, 1.0]:
+            for z in [-1.30, 1.28]:
                 var wheel := MeshInstance3D.new()
                 var wheel_mesh := CylinderMesh.new()
-                wheel_mesh.top_radius = 0.38
-                wheel_mesh.bottom_radius = 0.38
-                wheel_mesh.height = 0.22
+                wheel_mesh.top_radius = 0.37
+                wheel_mesh.bottom_radius = 0.37
+                wheel_mesh.height = 0.24
+                wheel_mesh.radial_segments = 20
                 wheel.mesh = wheel_mesh
-                wheel.position = Vector3(x, -0.12, z)
-                wheel.rotation_degrees.z = 90
+                wheel.position = Vector3(side * 0.99, 0.37, z)
+                wheel.rotation_degrees.z = 90.0
                 var wheel_mat := StandardMaterial3D.new()
-                wheel_mat.albedo_color = Color(0.035, 0.04, 0.045)
+                wheel_mat.albedo_color = Color(0.025, 0.03, 0.035)
+                wheel_mat.roughness = 0.98
                 wheel.material_override = wheel_mat
                 vehicle.add_child(wheel)
+                var hub := MeshInstance3D.new()
+                var hub_mesh := CylinderMesh.new()
+                hub_mesh.top_radius = 0.19
+                hub_mesh.bottom_radius = 0.19
+                hub_mesh.height = 0.035
+                hub_mesh.radial_segments = 16
+                hub.mesh = hub_mesh
+                hub.position = Vector3(side * 1.125, 0.37, z)
+                hub.rotation_degrees.z = 90.0
+                var hub_mat := StandardMaterial3D.new()
+                hub_mat.albedo_color = Color(0.48, 0.51, 0.53)
+                hub_mat.metallic = 0.72
+                hub_mat.roughness = 0.36
+                hub.material_override = hub_mat
+                vehicle.add_child(hub)
+
+        # Front and rear identity details.
+        _add_box_visual(vehicle, Vector3(0.0, 0.40, -2.13), Vector3(1.82, 0.18, 0.16), Color(0.16, 0.18, 0.19))
+        _add_box_visual(vehicle, Vector3(0.0, 0.40, 2.13), Vector3(1.82, 0.18, 0.16), Color(0.16, 0.18, 0.19))
+        _add_box_visual(vehicle, Vector3(0.0, 0.59, -2.13), Vector3(0.58, 0.20, 0.035), Color(0.08, 0.09, 0.10))
+        for side in [-1.0, 1.0]:
+            _add_box_visual(vehicle, Vector3(side * 0.67, 0.72, -2.14), Vector3(0.38, 0.18, 0.05), Color(0.96, 0.82, 0.54))
+            _add_box_visual(vehicle, Vector3(side * 0.67, 0.72, 2.14), Vector3(0.38, 0.18, 0.05), Color(0.68, 0.055, 0.035))
+            _add_box_visual(vehicle, Vector3(side * 0.48, 0.48, -2.145), Vector3(0.16, 0.055, 0.035), Color(0.7, 0.72, 0.72))
         add_child(vehicle)
         vehicle_list.append(vehicle)
 
