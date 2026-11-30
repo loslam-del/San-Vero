@@ -456,6 +456,10 @@ func _build_npcs() -> void:
         var npc := CharacterBody3D.new()
         npc.name = names[i]
         npc.position = Vector3(-125 + float(i % 6) * 49, 1.0, -55 + float(i / 6) * 110)
+        if names[i] == "Мара":
+            npc.position = Vector3(-76, 1.0, 55)
+        elif names[i] == "Виктор":
+            npc.position = Vector3(63, 1.0, 142)
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
         shape.radius = 0.32
