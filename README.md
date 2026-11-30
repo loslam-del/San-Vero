@@ -437,3 +437,17 @@ These are prototype implementations using simple placeholder visuals and timing.
 - A local playlist system with play/pause, previous/next, and automatic track advance. Add your own audio files to `music/` to populate it.
 - Original random anomaly events that appear around the island and can be investigated. Miku's higher observation value increases the discovery radius.
 - Expanded keyboard and Android touch controls.
+
+
+## Smartphone and home computer: apps, storage, hardware and repairs
+
+The prototype now has a device-management data system for two separate devices:
+
+- **Smartphone:** starts with 128 GB of storage. Its app catalog includes the island map, messages, camera/gallery, music, marketplace, bank, and a social app.
+- **Home PC:** starts with a 512 GB SSD, 8 GB RAM, a basic CPU, and a basic graphics card. PC-only programs include the City Archive, Video Studio, Island Simulator, and Evidence Lab.
+- **Different app sizes:** each app has its own storage footprint. The player cannot install an app if it exceeds the remaining capacity; uninstalling apps or upgrading storage frees or adds space.
+- **Replaceable components:** the phone supports storage and battery upgrades. The PC supports SSD, RAM, CPU, and GPU replacements. Incompatible parts and upgrades that would leave too little room for installed apps are rejected.
+- **Repair service:** devices have a condition value. A repair shop can restore a device for an in-game service fee; the system also exposes a method for device wear/damage.
+- **Persistence:** installed apps, storage use, components, and device condition are stored locally in `user://devices.cfg`.
+
+The device manager is registered as the `DeviceManager` autoload. Its functions provide the underlying install/uninstall, upgrade, repair, and save logic. **A finished clickable phone/PC interface, in-world computer interaction, and technician NPC are not implemented yet**; those are the next integration stage. The current hardware catalog and prices are prototype balancing values.
