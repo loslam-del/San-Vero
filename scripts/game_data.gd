@@ -8,8 +8,8 @@ var money:int=100
 var discovered_secrets:Array=[]
 const HERO_STATS={
 "Niko":{"strength":5,"speed":5,"endurance":5,"agility":5,"driving":5,"observation":5},
-"Sunny":{"strength":3,"speed":8,"endurance":6,"agility":9,"driving":5,"observation":4},
-"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":5,"observation":10}
+"Sunny":{"strength":3,"speed":8,"endurance":6,"agility":9,"driving":4,"observation":4},
+"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":7,"observation":10}
 }
 func advance_time(delta:float)->void:
     elapsed_day_seconds+=delta
