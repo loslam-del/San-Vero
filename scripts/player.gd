@@ -3,6 +3,7 @@ class_name SanVeroPlayer
 signal stats_changed(hunger:float,thirst:float)
 signal discovered_secret(secret_name:String)
 signal hero_changed(hero_name:String)
+signal interact_pressed
 @export var acceleration:float=18.0
 @export var gravity:float=18.0
 @export var hunger_loss_per_minute:float=1.8
@@ -24,6 +25,7 @@ func _physics_process(delta:float)->void:
         if Input.is_action_just_pressed("interact"):exit_vehicle()
         return
     if Input.is_action_just_pressed("switch_character"):switch_hero()
+    if Input.is_action_just_pressed("interact"):interact_pressed.emit()
     var input_vector:=Input.get_vector("move_left","move_right","move_forward","move_back")
     var direction:=Vector3(input_vector.x,0.0,input_vector.y)
     if direction.length()>1.0:direction=direction.normalized()
