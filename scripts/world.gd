@@ -13,6 +13,7 @@ var phone_flashlight: SpotLight3D
 
 func _ready() -> void:
     _create_environment()
+    _create_city_streets()
     _create_player()
     _create_vehicle(Vector3(8, 0.8, 1), "car", "Красный седан")
     _create_vehicle(Vector3(-14, 0.8, 8), "car", "Городской хэтчбек")
@@ -118,6 +119,119 @@ func _create_environment() -> void:
         bridge.material_override = bridge_material
         bridge.position = Vector3(0, 0.45, bridge_z)
         add_child(bridge)
+
+
+func _create_city_streets() -> void:
+    # Main roads run along both banks; the three existing bridges remain the only main crossings.
+    for road_x in [-22.0, 22.0]:
+        _city_box("MainRoad", Vector3(road_x, 0.015, 0), Vector3(8.0, 0.06, 94.0), Color(0.12, 0.13, 0.15), false)
+        _city_box("Sidewalk", Vector3(road_x - 5.2, 0.08, 0), Vector3(2.2, 0.16, 94.0), Color(0.55, 0.54, 0.49), false)
+        _city_box("Sidewalk", Vector3(road_x + 5.2, 0.08, 0), Vector3(2.2, 0.16, 94.0), Color(0.55, 0.54, 0.49), false)
+        for z in range(-42, 44, 8):
+            _city_box("LaneMarking", Vector3(road_x, 0.055, float(z)), Vector3(0.16, 0.025, 3.2), Color(0.92, 0.88, 0.68), false)
+
+    # A small plaza on the older bank.
+    _city_box("OldTownSquare", Vector3(-10.5, 0.07, 8.0), Vector3(8.0, 0.14, 11.0), Color(0.62, 0.57, 0.46), false)
+    _city_box("FountainBase", Vector3(-10.5, 0.24, 8.0), Vector3(2.4, 0.45, 2.4), Color(0.35, 0.48, 0.52), false)
+    _city_box("FountainWater", Vector3(-10.5, 0.49, 8.0), Vector3(1.8, 0.06, 1.8), Color(0.12, 0.55, 0.72), false)
+    _city_label("ПЛОЩАДЬ СТАРОГО ГОРОДА", Vector3(-10.5, 2.0, 14.0), 30.0)
+
+    # Distinct landmarks on the two halves of the island.
+    _city_building(Vector3(-36, 0, -30), Vector3(10, 8, 12), Color(0.58, 0.42, 0.31), "АРХИВ")
+    _city_building(Vector3(-36, 0, -8), Vector3(10, 6, 12), Color(0.72, 0.62, 0.46), "КАФЕ")
+    _city_building(Vector3(-36, 0, 20), Vector3(10, 9, 14), Color(0.49, 0.52, 0.57), "ЖИЛОЙ ДОМ")
+    _city_building(Vector3(36, 0, -30), Vector3(10, 10, 12), Color(0.42, 0.49, 0.55), "МАСТЕРСКАЯ")
+    _city_building(Vector3(36, 0, -8), Vector3(10, 7, 12), Color(0.56, 0.58, 0.52), "МАРКЕТ")
+    _city_building(Vector3(36, 0, 20), Vector3(10, 11, 14), Color(0.38, 0.42, 0.48), "ОФИСЫ")
+
+    # Street lamps, trees, benches and bus stops make the streets feel inhabited.
+    for z in [-38.0, -18.0, 4.0, 26.0, 42.0]:
+        for side in [-1.0, 1.0]:
+            var lamp_x := side * 16.0
+            _city_cylinder("StreetLampPole", Vector3(lamp_x, 2.0, z), 0.09, 4.0, Color(0.16, 0.17, 0.19))
+            _city_box("StreetLampHead", Vector3(lamp_x, 4.05, z), Vector3(0.65, 0.18, 0.35), Color(0.95, 0.83, 0.55), false)
+            var lamp_light := OmniLight3D.new()
+            lamp_light.position = Vector3(lamp_x, 3.8, z)
+            lamp_light.light_color = Color(1.0, 0.78, 0.48)
+            lamp_light.light_energy = 0.35
+            lamp_light.omni_range = 6.0
+            add_child(lamp_light)
+
+    for tree_pos in [Vector3(-29, 0, -18), Vector3(-29, 0, 12), Vector3(-29, 0, 36), Vector3(29, 0, -18), Vector3(29, 0, 12), Vector3(29, 0, 36)]:
+        _city_cylinder("TreeTrunk", tree_pos + Vector3(0, 1.1, 0), 0.28, 2.2, Color(0.28, 0.17, 0.1))
+        _city_sphere("TreeCanopy", tree_pos + Vector3(0, 2.7, 0), 1.35, Color(0.16, 0.38, 0.2))
+
+    _city_box("BusStopBench", Vector3(13.0, 0.55, -12.0), Vector3(2.4, 0.18, 0.55), Color(0.34, 0.23, 0.15), false)
+    _city_box("BusStopRoof", Vector3(13.0, 2.5, -12.0), Vector3(3.0, 0.18, 1.6), Color(0.22, 0.3, 0.36), false)
+    _city_box("BusStopPostA", Vector3(11.8, 1.3, -12.0), Vector3(0.12, 2.5, 0.12), Color(0.2, 0.22, 0.24), false)
+    _city_box("BusStopPostB", Vector3(14.2, 1.3, -12.0), Vector3(0.12, 2.5, 0.12), Color(0.2, 0.22, 0.24), false)
+    _city_label("АВТОБУСНАЯ ОСТАНОВКА", Vector3(13.0, 3.2, -13.0), 24.0)
+
+    _city_box("NoticeBoard", Vector3(-13.0, 1.4, -18.0), Vector3(1.8, 1.8, 0.18), Color(0.28, 0.19, 0.12), false)
+    _city_label("ОБЪЯВЛЕНИЯ", Vector3(-13.0, 2.6, -18.0), 22.0)
+    _city_label("ПОРТ  →", Vector3(22.0, 2.3, 44.0), 26.0)
+    _city_label("СТАРЫЙ ГОРОД  →", Vector3(-22.0, 2.3, -44.0), 26.0)
+
+func _city_box(object_name: String, pos: Vector3, dimensions: Vector3, tint: Color, solid: bool = true) -> void:
+    var node: Node3D = StaticBody3D.new() if solid else MeshInstance3D.new()
+    node.name = object_name
+    node.position = pos
+    var mesh_instance := MeshInstance3D.new()
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    mesh_instance.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    mesh_instance.material_override = material
+    node.add_child(mesh_instance)
+    if solid:
+        var collision := CollisionShape3D.new()
+        var shape := BoxShape3D.new()
+        shape.size = dimensions
+        collision.shape = shape
+        node.add_child(collision)
+    add_child(node)
+
+func _city_building(pos: Vector3, dimensions: Vector3, tint: Color, sign_text: String) -> void:
+    _city_box("CityBuilding", pos + Vector3(0, dimensions.y * 0.5, 0), dimensions, tint, true)
+    _city_box("Shopfront", pos + Vector3(0, 1.3, dimensions.z * 0.5 + 0.08), Vector3(3.2, 1.8, 0.12), Color(0.12, 0.2, 0.24), false)
+    _city_label(sign_text, pos + Vector3(0, dimensions.y + 1.0, dimensions.z * 0.5 + 0.25), 28.0)
+
+func _city_cylinder(object_name: String, pos: Vector3, radius: float, height: float, tint: Color) -> void:
+    var visual := MeshInstance3D.new()
+    visual.name = object_name
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    visual.mesh = mesh
+    visual.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    visual.material_override = material
+    add_child(visual)
+
+func _city_sphere(object_name: String, pos: Vector3, radius: float, tint: Color) -> void:
+    var visual := MeshInstance3D.new()
+    visual.name = object_name
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    visual.mesh = mesh
+    visual.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    visual.material_override = material
+    add_child(visual)
+
+func _city_label(text_value: String, pos: Vector3, size: float) -> void:
+    var label := Label3D.new()
+    label.text = text_value
+    label.position = pos
+    label.font_size = int(size)
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    label.modulate = Color(0.95, 0.91, 0.78)
+    add_child(label)
 
 func _create_player() -> void:
     player = SanVeroPlayer.new()
