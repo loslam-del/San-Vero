@@ -310,17 +310,35 @@ func _make_building(pos: Vector3, dims: Vector3, tint: Color, district: String, 
     body.position = pos + Vector3(0.0, dims.y * 0.5 + 0.2, 0.0)
     add_child(body)
 
-    # Main shell, stone foundation and layered roofline.
-    _add_box_visual(body, Vector3.ZERO, dims, tint)
-    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 0.18, 0.0), Vector3(dims.x + 0.28, 0.36, dims.z + 0.28), tint.darkened(0.24))
-    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.12, 0.0), Vector3(dims.x + 0.7, 0.24, dims.z + 0.7), tint.darkened(0.20))
-    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.27, 0.0), Vector3(dims.x + 0.35, 0.08, dims.z + 0.35), tint.lightened(0.12))
-
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = dims
     collision.shape = shape
     body.add_child(collision)
+
+    var asset_paths: Array[String]
+    if district.to_upper().contains("RESIDENTIAL") or district.to_upper().contains("HOUSE"):
+        asset_paths = [
+            "res://assets/buildings/suburban-a.glb",
+            "res://assets/buildings/suburban-b.glb"
+        ]
+    else:
+        asset_paths = [
+            "res://assets/buildings/commercial-a.glb",
+            "res://assets/buildings/commercial-b.glb",
+            "res://assets/buildings/commercial-c.glb",
+            "res://assets/buildings/commercial-d.glb"
+        ]
+    var asset_index: int = int(absf(pos.x * 0.17 + pos.z * 0.13 + float(index))) % asset_paths.size()
+    var imported_building := _instantiate_asset(asset_paths[asset_index], body, dims, -dims.y * 0.5)
+    if imported_building != null:
+        return
+
+    # Main shell, stone foundation and layered roofline.
+    _add_box_visual(body, Vector3.ZERO, dims, tint)
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 0.18, 0.0), Vector3(dims.x + 0.28, 0.36, dims.z + 0.28), tint.darkened(0.24))
+    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.12, 0.0), Vector3(dims.x + 0.7, 0.24, dims.z + 0.7), tint.darkened(0.20))
+    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.27, 0.0), Vector3(dims.x + 0.35, 0.08, dims.z + 0.35), tint.lightened(0.12))
 
     # Corner pilasters give the facade depth and a readable silhouette.
     var pilaster_color := tint.darkened(0.18)
