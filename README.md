@@ -236,6 +236,83 @@ The house should have small social moments: characters may eat together, talk in
 
 All romance routes are intended for adult characters and remain non-explicit, focusing on emotional development, mutual respect, dialogue, and shared experiences.
 
+
+## Expanded island activities and secrets
+
+The island will include a wide range of optional locations, activities, and discoveries. These are planned as optional content around the main story:
+
+### Exploration locations
+- **Abandoned hotel:** closed floors, hidden rooms, and the mystery of former guests.
+- **Secret bunker:** an old shelter containing documents about San Vero's appearance in 1476.
+- **Forest cabin:** an isolated resident who knows fragments of the mine's history.
+- **Underground lake:** a hidden cavern with rare discoveries and unusual sounds.
+- **Abandoned amusement park:** forgotten rides, closed attractions, and the story of its former owner.
+- **Secret club:** a hidden venue unlocked through an optional mission.
+- **Lighthouse mystery:** its light sometimes reveals a location not shown on the ordinary map.
+- **Old laboratory:** a place that may hold clues about earlier research into the mine creature.
+- **Hidden beach:** a secluded shore reached through a narrow opening in the cliffs.
+- **Underground ruins:** traces of something that may have existed on the island before 1476.
+- **Ancient vault:** a sealed chamber that requires objects and clues found in different parts of the island.
+- **Secret archive:** a hidden collection of newspapers, diaries, and records about the island.
+- **Strange island events:** unusual occurrences that appear under certain conditions and can be investigated.
+- **Family mystery:** a local family holds a secret connected to the island's origin.
+- **Hidden ending:** collecting enough rare evidence and solving major mysteries can unlock an additional ending.
+
+### Activities and everyday life
+- **Home computer:** play small games, read messages, research places, and receive optional jobs.
+- **Expanded cooking:** choose ingredients, prepare meals, and cook for the household.
+- **Room customization:** buy furniture, rearrange rooms, and decorate the shared home.
+- **Street races:** optional vehicle competitions around the island with rewards and reputation.
+- **Fishing:** different fish, rare catches, and hidden fishing spots.
+- **Festivals:** seasonal or story-based events with minigames, social scenes, and special rewards.
+- **Part-time jobs:** optional work at a café, shop, workshop, or harbor.
+- **Pets:** adopt a cat or dog, feed it, play with it, and care for it.
+- **House parties:** invite friends for films, karaoke, and social activities.
+- **Photo mode:** take and save pictures of characters and scenic places in an in-game album.
+- **Messaging:** characters can send messages, photographs, and start conversations through the phone.
+- **Sleep and daily rhythm:** sleeping restores energy, and selected events are available only at certain times.
+
+### Investigation, technology, and vehicles
+- **Investigation board:** connect collected clues and photographs to form theories about mysteries.
+- **Underground cybernetic clinic:** install, upgrade, and maintain fictional implants.
+- **Personal garage:** own vehicles, customize their appearance, and store them.
+- **Environmental storytelling:** collectibles and locations tell optional stories without requiring long exposition.
+
+All these activities are optional side content and should be introduced gradually. The world should reward curiosity without forcing the player to complete every activity.
+
+## Main story length and structure
+
+The main story is planned for approximately **four hours** on a first playthrough, excluding optional side quests, exploration, relationship scenes, and secrets. Actual playtime may vary depending on how much the player explores and how quickly they solve puzzles.
+
+The story should be divided into clear chapters with a satisfying ending:
+
+1. **A strange city:** introduce Niko, Sunny, Miku, their shared home, and the unusual history of San Vero. The player learns the basics of exploration and character switching.
+2. **Rumors beneath the streets:** the heroes encounter clues about the criminal gang and discover that old parts of the city hide more than abandoned buildings.
+3. **The forgotten line:** an investigation leads to the abandoned metro. The player explores its stations, solves environmental puzzles, and discovers the concealed route toward the gold mine.
+4. **The gold below:** the heroes enter the mine, uncover evidence about its wealth and abandonment, and encounter signs of the unknown creature.
+5. **The island's secret:** the main clues come together. The heroes face a major decision, resolve the central mystery for this chapter, and reach the main ending.
+
+The four-hour target is a pacing goal, not a hard timer. Chapters should include gameplay, exploration, dialogue, and cinematic moments rather than relying on long unskippable cutscenes. Optional discoveries can hint at a larger mystery beyond the first ending and provide reasons to revisit the island.
+
+## In-game smartphone
+
+Each playable hero can access a smartphone interface. It should feel like a believable modern phone adapted to the game's world, with a touch-friendly layout and short animations when opening, closing, and switching apps.
+
+Planned phone apps:
+
+- **Contacts:** people the hero has met, with call and message options where appropriate.
+- **Messages:** conversations with friends, residents, and quest characters; messages can contain hints, photos, and invitations.
+- **Map:** the island map, discovered landmarks, player markers, and optional custom pins. Important secrets should not automatically appear before they are discovered.
+- **Journal:** quick access to active quests, mysteries, evidence, and character stories.
+- **Camera and gallery:** take pictures of clues, locations, and friends, then review them in an album.
+- **Calendar:** upcoming festivals, appointments, character invitations, and selected story events.
+- **Music player:** listen to unlocked in-game tracks while exploring, with playback controls.
+- **Bank and wallet:** check available money and selected transaction history; purchases and rewards update the balance.
+- **Marketplace:** browse ordinary in-game listings and services, while secret implant auctions remain discoverable through the story rather than openly advertised.
+- **Settings:** phone brightness, notification preferences, and interface options.
+
+Phone notifications should be contextual and not overwhelm the player. Important quest messages can be saved in the journal so the player does not lose essential information. Some characters may message first, and replying with different choices can affect relationships or unlock activities.
+
 ## Physics and interaction
 
 - **Ragdoll physics:** characters can react physically to falls, impacts, and collisions.
@@ -255,12 +332,12 @@ These systems should feel responsive and fun while remaining optimized for Andro
 - Third-person character movement and interaction
 - Three selectable playable heroes with different attributes and specialties
 - Character-specific puzzles that encourage switching between heroes
-- NPCs, vehicles, shops, activities, a detailed quest journal, and island-wide secrets
+- NPCs, vehicles, shops, activities, a detailed quest journal, island-wide secrets, and a fully featured in-game smartphone
 - A relationship system with dialogue choices, gifts, friendship, trust, and personal quests; Niko's story develops with Miku, while Sunny's partner among the four sisters remains undecided
 - A complete story involving a criminal gang, the city's mysteries, the abandoned metro, and the gold mine reached through a concealed metro passage
 - A valuable gold mine guarded by an unknown creature
 - Touch-friendly Android controls and adjustable graphics
-- Exploration, driving, food, a categorized inventory menu, implant management, and progression systems
+- Exploration, driving, food, a categorized inventory menu, implant management, smartphone apps, optional activities, and progression systems
 - A shared home that can be cleaned and upgraded as the story progresses, with autonomous character routines and full contextual animations for cooking, relaxing on the sofa, cleaning, and socializing
 - Ragdoll reactions and physics-based object interaction and puzzles
 
@@ -293,6 +370,9 @@ Planned: Godot 4 (3D).
 - [x] Abandoned metro with a concealed passage leading to the gold mine documented
 - [x] Home life simulation with autonomous routines and full contextual character animations documented
 - [x] Niko and Miku relationship direction and Sunny's undecided sister storyline documented
+- [x] Thirty optional island locations, activities, secrets, and systems documented
+- [x] Approximately four-hour main story structure documented
+- [x] In-game smartphone with messages, map, journal, camera, calendar, music, wallet, and settings documented
 - [x] Secret cybernetic auctions and original fictional implants documented
 - [ ] Define the exact numerical attributes for each hero
 - [ ] Design the three bridges and the distinct identity of each city half
@@ -305,6 +385,9 @@ Planned: Godot 4 (3D).
 - [ ] Design the abandoned metro stations and concealed mine entrance puzzle
 - [ ] Create home activity state logic, furniture interactions, and animation transitions
 - [ ] Finalize the four sisters' identities and decide which sister's storyline connects with Sunny
+- [ ] Prioritize the thirty optional activities for development stages
+- [ ] Write the full dialogue and mission flow for the four-hour main story
+- [ ] Design the smartphone UI and implement its apps in stages
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
