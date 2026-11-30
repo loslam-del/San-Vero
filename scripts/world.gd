@@ -19,6 +19,7 @@ func _ready() -> void:
     _create_city_streets()
     _create_player()
     _create_city_citizens()
+    _create_ambient_crowd()
     _create_vehicle(Vector3(8, 0.8, 1), "car", "Красный седан")
     _create_vehicle(Vector3(-14, 0.8, 8), "car", "Городской хэтчбек")
     _create_vehicle(Vector3(22, 0.8, -18), "car", "Спортивное купе")
@@ -287,6 +288,64 @@ func _create_city_citizens() -> void:
         ["Я приехала на один день, но никак не могу найти дорогу к пристани.",
          "Этот город выглядит знакомым, хотя я здесь впервые.",
          "Ты тоже заметил, что на старых фотографиях улицы немного другие?"])
+
+
+
+func _create_ambient_crowd() -> void:
+    # 100 low-cost background residents; named story NPCs remain individually interactive.
+    var outfits: Array[Color] = [
+        Color(0.22, 0.34, 0.48), Color(0.68, 0.31, 0.25), Color(0.28, 0.48, 0.38),
+        Color(0.72, 0.58, 0.32), Color(0.43, 0.34, 0.58), Color(0.68, 0.68, 0.64),
+        Color(0.24, 0.48, 0.58), Color(0.58, 0.38, 0.3), Color(0.72, 0.42, 0.55),
+        Color(0.34, 0.38, 0.42)
+    ]
+    var skins: Array[Color] = [
+        Color(0.95, 0.76, 0.62), Color(0.72, 0.49, 0.36), Color(0.84, 0.64, 0.48),
+        Color(0.55, 0.37, 0.29), Color(0.96, 0.81, 0.69), Color(0.65, 0.45, 0.34)
+    ]
+    var hairs: Array[Color] = [
+        Color(0.1, 0.08, 0.07), Color(0.3, 0.17, 0.1), Color(0.76, 0.55, 0.22),
+        Color(0.16, 0.2, 0.28), Color(0.62, 0.29, 0.18), Color(0.7, 0.68, 0.62)
+    ]
+    var jobs: Array[String] = ["Житель", "Покупатель", "Студент", "Работник", "Турист", "Горожанин", "Посетитель кафе", "Пассажир"]
+    var first_names: Array[String] = ["Алекс", "Мия", "Даня", "Ева", "Леон", "Кира", "Сэм", "Алиса", "Рэй", "Нора", "Илья", "Мила", "Тим", "Эли", "Лев", "Саша"]
+    var lanes: Array[float] = [-27.0, -16.8, 16.8, 27.0]
+    var rng := RandomNumberGenerator.new()
+    rng.seed = 14762026
+    for i in range(100):
+        var lane := lanes[i % lanes.size()]
+        var shift := rng.randf_range(-1.0, 1.0)
+        var start_z := rng.randf_range(-40.0, 40.0)
+        var route: Array[Vector3] = [
+            Vector3(lane + shift, 0, -40.0),
+            Vector3(lane + shift, 0, -12.0),
+            Vector3(lane + shift, 0, 16.0),
+            Vector3(lane + shift, 0, 40.0)
+        ]
+        if i % 5 == 0:
+            route = [
+                Vector3(-14.0, 0, 7.0 + shift),
+                Vector3(-8.0, 0, 7.0 + shift),
+                Vector3(-8.0, 0, 14.0 + shift),
+                Vector3(-14.0, 0, 14.0 + shift)
+            ]
+        elif i % 5 == 1:
+            route = [
+                Vector3(14.0, 0, -14.0 + shift),
+                Vector3(8.0, 0, -14.0 + shift),
+                Vector3(8.0, 0, -7.0 + shift),
+                Vector3(14.0, 0, -7.0 + shift)
+            ]
+        var tint: Color = outfits[rng.randi_range(0, outfits.size() - 1)]
+        var skin: Color = skins[rng.randi_range(0, skins.size() - 1)]
+        var hair: Color = hairs[rng.randi_range(0, hairs.size() - 1)]
+        var person_name: String = first_names[rng.randi_range(0, first_names.size() - 1)] + " " + str(100 + i)
+        var job: String = jobs[rng.randi_range(0, jobs.size() - 1)]
+        var citizen := SanVeroCitizen.new()
+        citizen.name = "AmbientCitizen_%03d" % i
+        citizen.configure(person_name, job, tint, route, [], skin, hair, "none", true)
+        citizen.position = Vector3(route[0].x, 0, start_z)
+        add_child(citizen)
 
 
 func _spawn_citizen(person_name: String, occupation: String, tint: Color, route: Array[Vector3], lines: Array[String]) -> void:
