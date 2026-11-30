@@ -451,3 +451,19 @@ The prototype now has a device-management data system for two separate devices:
 - **Persistence:** installed apps, storage use, components, and device condition are stored locally in `user://devices.cfg`.
 
 The device manager is registered as the `DeviceManager` autoload. Its functions provide the underlying install/uninstall, upgrade, repair, and save logic. **A finished clickable phone/PC interface, in-world computer interaction, and technician NPC are not implemented yet**; those are the next integration stage. The current hardware catalog and prices are prototype balancing values.
+
+
+## Interactive device interfaces
+
+The device system now has a touch-friendly in-game management window, opened from the gameplay HUD:
+
+- Separate **Smartphone** and **Computer** tabs show storage, battery / RAM, hardware, device condition, and the app catalog.
+- Essential smartphone apps (map, messages, camera/gallery, music, marketplace, and bank) are preinstalled. The PC starts with its browser installed.
+- Each app row offers install, launch, or uninstall depending on its state. Apps have different storage sizes and PC-only applications stay on the PC catalog.
+- Launching a PC app checks RAM, CPU, and GPU requirements. If the machine is underpowered, the app explains which specifications are missing.
+- The **Components** tab lists compatible upgrades for the selected device. The player can buy and install a part personally or pay an additional technician labor fee.
+- Phone storage and battery can be upgraded; the PC supports SSD, RAM, CPU, and GPU upgrades.
+- The **Repair** tab lets the player pay an in-game workshop fee to restore device condition.
+- Device state persists locally, including installed applications, used storage, battery, condition, and installed components.
+
+**Current prototype boundary:** app launch currently opens an app-specific information panel and checks device requirements; it does not yet implement full interactive content inside every app (for example, live messaging conversations, a navigable map app, or a full PC desktop operating system). The computer is currently accessed through the device interface rather than a finished 3D desk interaction. Godot runtime validation and Android APK export have not yet been performed.
