@@ -97,7 +97,8 @@ func _process(delta: float) -> void:
     if not game_started or game_paused:
         return
     clock = fposmod(clock + delta * 0.08, 24.0)
-    if Input.is_action_just_pressed("music_toggle"):\n        MusicPlayer.play_pause()
+    if Input.is_action_just_pressed("music_toggle"):
+        MusicPlayer.play_pause()
     _update_daylight()
     _npc_clock += delta
     if _npc_clock > 0.08:
