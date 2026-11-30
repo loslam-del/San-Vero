@@ -11,6 +11,7 @@ signal interact_pressed
 var hunger:float=100.0
 var thirst:float=100.0
 var stamina:float=100.0
+var health:float=100.0
 var active_vehicle:SanVeroVehicle=null
 var active_hero:String="Niko"
 var _stats_clock:float=0.0
@@ -87,6 +88,17 @@ func consume_food(amount:float=30.0)->void:
 func drink_water(amount:float=35.0)->void:
     thirst=minf(100.0,thirst+amount)
     stats_changed.emit(hunger,thirst)
+func take_damage(amount: float) -> void:
+    if amount <= 0.0 or health <= 0.0:
+        return
+    health = maxf(0.0, health - amount)
+    var world := get_parent()
+    if world != null and world.has_method("spawn_blood_effect"):
+        world.spawn_blood_effect(global_position + Vector3.UP * 0.05, clampf(amount / 25.0, 0.2, 1.0))
+
+func heal(amount: float) -> void:
+    health = minf(100.0, health + maxf(0.0, amount))
+
 func discover_secret(secret_name:String)->void:
     discovered_secret.emit(secret_name)
     GameData.add_secret(secret_name)
