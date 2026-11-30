@@ -499,3 +499,19 @@ The catalog includes:
 Each model has its own in-game price, storage capacity, battery capacity, camera specification, performance rating, and short design description. Players can buy models with in-game credits, keep purchased models in their collection, and switch between owned phones without paying again. The active model changes the phone's name, storage limit, and battery capacity; installed apps are retained, and switching is blocked if the new phone does not have enough storage for them. Camera and performance ratings are catalog stats intended for later camera/gameplay integration.
 
 The phone shop and model switching are implemented in the device UI. The catalog is fictional and does not imply real Samsung, Apple, or OPPO products are included.
+
+
+## More smartphone features: personalization and utility apps
+
+The phone menu now includes a customization section with unlockable cases and wallpapers. Cosmetic ownership and equipped choices are stored in the device save data. The initial phone starts with a clear case and standard wallpaper; other styles can be purchased with in-game credits and equipped later.
+
+Added cosmetic options:
+- Cases: Clear, Midnight, Ocean Glass, Pixel Pop, Retro 1476.
+- Wallpapers: Standard, Neon Night, Coastline, Misty Forest, Archive 1476.
+
+Three additional phone apps are available in the app catalog:
+- **Vero Flashlight** — toggles a real spotlight attached to the controlled character in the current prototype.
+- **Island Compass** — a placeholder interface for orientation.
+- **Voice Memo** — a placeholder for future audio notes and observation recordings.
+
+The flashlight signal is connected to the world scene. The compass and voice memo screens are currently prototype content; they do not yet provide a live compass UI or record actual audio.
