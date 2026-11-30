@@ -57,6 +57,7 @@ func _build_ui() -> void:
     tabs.add_child(_make_device_tab("phone"))
     tabs.add_child(_make_device_tab("pc"))
     tabs.add_child(_make_parts_tab())
+    tabs.add_child(_make_phone_shop_tab())
     tabs.add_child(_make_repair_tab())
 
     status_label = Label.new()
@@ -104,6 +105,21 @@ func _make_parts_tab() -> Control:
     page.add_child(scroll)
     var list := VBoxContainer.new()
     list.name = "PartsList"
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(list)
+    return page
+
+func _make_phone_shop_tab() -> Control:
+    var page := VBoxContainer.new()
+    page.name = "Магазин телефонов"
+    var note := Label.new()
+    note.text = "Коллекция смартфонов San Vero. Купленные модели можно переключать без повторной оплаты."
+    page.add_child(note)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_child(scroll)
+    var list := VBoxContainer.new()
+    list.name = "PhoneShopList"
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     scroll.add_child(list)
     return page
@@ -192,6 +208,34 @@ func _refresh(_device_id: String = "") -> void:
                 technician.custom_minimum_size.x = 150
                 technician.pressed.connect(_replace_by_master.bind(active_device, part_id))
                 row.add_child(technician)
+        elif page.name == "Магазин телефонов":
+            var list: VBoxContainer = page.get_node("ScrollContainer/PhoneShopList")
+            _clear(list)
+            var phone: Dictionary = DeviceManager.devices["phone"]
+            var owned: Array = phone.get("owned_models", ["vero_core"])
+            var current_id := str(phone.get("model_id", "vero_core"))
+            for entry in DeviceManager.get_phone_model_catalog():
+                var model_id: String = entry["id"]
+                var model: Dictionary = entry["data"]
+                var row := HBoxContainer.new()
+                list.add_child(row)
+                var label := Label.new()
+                label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+                label.text = "%s · %s · %d ГБ · камера %d МП · батарея %d · мощность %d · %d₡\n%s" % [model["name"], model["family"], int(model["storage_mb"]) / 1000, model["camera_mp"], model["battery"], model["performance"], model["price"], model["design"]]
+                label.custom_minimum_size.y = 58
+                row.add_child(label)
+                var action := Button.new()
+                action.custom_minimum_size = Vector2(160, 48)
+                if current_id == model_id:
+                    action.text = "ИСПОЛЬЗУЕТСЯ"
+                    action.disabled = true
+                elif owned.has(model_id):
+                    action.text = "ИСПОЛЬЗОВАТЬ"
+                    action.pressed.connect(_equip_phone.bind(model_id))
+                else:
+                    action.text = "КУПИТЬ"
+                    action.pressed.connect(_buy_phone.bind(model_id))
+                row.add_child(action)
         elif page.name == "Ремонт":
             for device_id in ["phone", "pc"]:
                 var row: HBoxContainer = page.get_node("Repair_" + device_id)
@@ -243,6 +287,14 @@ func _replace_part(device_id: String, part_id: String) -> void:
 
 func _replace_by_master(device_id: String, part_id: String) -> void:
     DeviceManager.replace_part_by_master(device_id, part_id)
+    _refresh()
+
+func _buy_phone(model_id: String) -> void:
+    DeviceManager.buy_phone_model(model_id)
+    _refresh()
+
+func _equip_phone(model_id: String) -> void:
+    DeviceManager.equip_phone_model(model_id)
     _refresh()
 
 func _charge_phone() -> void:
