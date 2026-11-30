@@ -44,6 +44,7 @@ var camera: Camera3D
 var hud: CanvasLayer
 var start_layer: CanvasLayer
 var pause_layer: CanvasLayer
+var device_menu: SanVeroDeviceMenu
 var stick: MobileStick
 var vehicle_list: Array[CharacterBody3D] = []
 var npcs: Array[CharacterBody3D] = []
@@ -86,6 +87,8 @@ func _ready() -> void:
     _build_vehicles()
     _build_npcs()
     _build_physics_props()
+    device_menu = SanVeroDeviceMenu.new()
+    add_child(device_menu)
     _build_hud()
     _build_start_menu()
     _show_message("Добро пожаловать в San Vero. Исследуй остров.")
@@ -591,6 +594,15 @@ func _build_hud() -> void:
     pause_btn.offset_right = -18
     pause_btn.pressed.connect(_toggle_pause)
     hud.add_child(pause_btn)
+    var phone_btn := _make_button("ТЕЛЕФОН / ПК", Vector2.ZERO, Vector2(150, 48))
+    phone_btn.anchor_left = 1.0
+    phone_btn.anchor_right = 1.0
+    phone_btn.offset_left = -250
+    phone_btn.offset_right = -94
+    phone_btn.offset_top = 18
+    phone_btn.offset_bottom = 66
+    phone_btn.pressed.connect(func(): device_menu.open_menu())
+    hud.add_child(phone_btn)
 
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
     var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
