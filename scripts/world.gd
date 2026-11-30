@@ -266,10 +266,11 @@ func _create_hud() -> void:
     layer.add_child(music_label)
     _add_ui_button(layer, "♫ Play/Pause", Vector2(-210, -185), Callable(self, "_toggle_music"))
     _add_ui_button(layer, "Следующий трек", Vector2(-210, -245), Callable(self, "_next_track"))
+    _add_ui_button(layer, "Предыдущий трек", Vector2(-210, -305), Callable(self, "_previous_track"))
     for slot in range(1, 4):
         var y := 18.0 + float(slot - 1) * 58.0
-        _add_ui_button(layer, "Сохранить " + str(slot), Vector2(-180, y), Callable(self, "_save_slot").bind(slot))
-        _add_ui_button(layer, "Загрузить " + str(slot), Vector2(-90, y), Callable(self, "_load_slot").bind(slot))
+        _add_ui_button(layer, "Сохранить " + str(slot), Vector2(-310, y), Callable(self, "_save_slot").bind(slot))
+        _add_ui_button(layer, "Загрузить " + str(slot), Vector2(-160, y), Callable(self, "_load_slot").bind(slot))
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -286,7 +287,7 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
 
 func _update_stats(hunger: float, thirst: float) -> void:
     if hud_label:
-        hud_label.text = "Голод: %d%%   Жажда: %d%%" % [roundi(hunger), roundi(thirst)]
+        hud_label.text = "Голод: %d%%   Жажда: %d%%   Выносливость: %d%%" % [roundi(hunger), roundi(thirst), roundi(player.stamina)]
 
 func _on_secret_found(secret_name: String) -> void:
     _show_message("Найден секрет: " + secret_name)
@@ -315,6 +316,9 @@ func _toggle_music()->void:
 
 func _next_track()->void:
     MusicPlayer.play_next()
+
+func _previous_track()->void:
+    MusicPlayer.play_previous()
 
 func _update_music_label(track_name:String)->void:
     if music_label:

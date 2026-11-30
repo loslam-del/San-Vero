@@ -5,7 +5,7 @@ var elapsed_day_seconds:float=0.0
 var day_length_seconds:float=600.0
 var active_hero:String="Niko"
 var money:int=100
-var discovered_secrets:Array[String]=[]
+var discovered_secrets:Array=[]
 const HERO_STATS={
 "Niko":{"strength":5,"speed":5,"endurance":5,"agility":5,"driving":5,"observation":5},
 "Sunny":{"strength":3,"speed":8,"endurance":6,"agility":9,"driving":5,"observation":4},
