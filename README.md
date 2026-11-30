@@ -116,7 +116,7 @@ The game will have a dedicated inventory menu with a clean futuristic interface 
 - **Equipment:** currently equipped game gear and other equipment.
 - **Weapons:** the character's fictional game-world equipment, with simple stats and condition indicators.
 - **Food:** snacks, ingredients, prepared meals, and hunger-related information.
-- **Evidence:** photographs, documents, clues, and other discoveries connected to investigations.
+- **Evidence:** photographs, documents, clues, and other discoveries connected to investigations. The journal keeps a searchable archive of mysteries, side quests, character stories, and discoveries.
 - **Quest items:** important objects associated with active story missions.
 - **Clothing:** outfits and cosmetic accessories for the three heroes.
 
@@ -145,6 +145,62 @@ Selecting an implant opens its details: name, description, gameplay effect, rari
 
 The inventory should avoid unnecessary micromanagement. Important quest evidence should be kept safely, and the interface should remain responsive and readable on Android.
 
+
+## Quest journal and island secrets
+
+The player will have a dedicated journal that makes the island feel full of stories and discoveries, not just map markers.
+
+### Journal sections
+
+- **Main story:** the central plot, major characters, and important decisions.
+- **Side quests:** optional missions from residents, shopkeepers, and unusual contacts.
+- **Mysteries:** unsolved rumors, strange events, hidden places, and long investigation chains.
+- **Evidence archive:** photographs, documents, symbols, recordings, and clues collected by the heroes.
+- **Character stories:** personal quests for Niko, Sunny, and Miku, plus stories involving important island residents.
+- **Completed entries:** a record of finished missions and discoveries.
+
+Journal entries should update when the player finds new clues. Some mysteries should remain incomplete until the player connects several clues or returns to a location at a different time.
+
+### Secrets scattered across the island
+
+The island should contain many secrets, including some that are not marked on the map at all. Examples:
+
+- Hidden rooms behind movable shelves, false walls, or unusual building features.
+- Abandoned underground tunnels connecting parts of the old city.
+- Locked apartments and buildings whose keys are found far away.
+- Secret rooftops, maintenance passages, caves, sea grottos, and small hidden beaches.
+- Shipwrecks and submerged ruins that can be explored at suitable story stages.
+- Strange symbols and old records that reveal parts of San Vero's history since 1476.
+- Hidden rooms beneath businesses and secret cybernetic auction venues.
+- Rare collectibles, unusual outfits, old photographs, and objects that tell small environmental stories.
+- Optional treasure hunts that require reading maps, comparing landmarks, and solving environmental puzzles.
+- Character-specific secrets that only Sunny can reach or Miku can notice.
+- Rare events that happen only at certain times, in certain weather, or after specific story decisions.
+- Secrets beneath or around each of the three bridges, with different clues tied to each bridge.
+- A chain of clues leading to the truth about the abandoned gold mine and the creature inside it.
+
+Discoveries should reward curiosity. Some secrets can unlock useful items, money, rare implants, new locations, character scenes, or additional journal entries. Others can simply reveal strange or funny stories about the island.
+
+## Relationships and the four sisters
+
+San Vero will include a relationship system with important original adult NPC characters, including a family of four sisters. Their family dynamic can take inspiration from the idea of the Nakano sisters, but the sisters in San Vero will have their own names, personalities, appearance, histories, and storylines rather than copying the anime characters.
+
+The player can gradually get to know each sister through conversations, choices, shared activities, and optional personal quests. Each sister should have a distinct personality, interests, schedule, and opinion of the three heroes.
+
+### Relationship features
+
+- **Dialogue choices:** conversations can affect friendship, trust, and how an NPC responds later.
+- **Gifts:** characters have individual likes and dislikes. Thoughtful gifts can improve a relationship, while unsuitable gifts may have little effect.
+- **Personal quests:** help each sister with her own goals, problems, hobbies, and family stories.
+- **Shared activities:** invite characters to appropriate activities around the island, such as visiting a festival, exploring a landmark, or going to a café.
+- **Relationship milestones:** new dialogue, invitations, scenes, and optional story moments unlock as trust grows.
+- **Relationship journal:** the journal records what the player has learned about each character, important conversations, and current relationship milestones.
+- **Boundaries and choices:** relationships should develop at the player's pace; characters can disagree, decline invitations, or need time.
+
+Optional romance routes and a marriage ending may be available with adult characters after completing their personal storylines and reaching the required relationship milestones. Marriage is a narrative choice, not a requirement for completing the main story. Keep romance non-explicit and focused on dialogue, trust, shared experiences, and character development.
+
+The relationship system should also apply to other important residents through friendship, trust, rivalry, and reputation, even when romance is not possible.
+
 ## Physics and interaction
 
 - **Ragdoll physics:** characters can react physically to falls, impacts, and collisions.
@@ -164,7 +220,8 @@ These systems should feel responsive and fun while remaining optimized for Andro
 - Third-person character movement and interaction
 - Three selectable playable heroes with different attributes and specialties
 - Character-specific puzzles that encourage switching between heroes
-- NPCs, vehicles, shops, and activities
+- NPCs, vehicles, shops, activities, a detailed quest journal, and island-wide secrets
+- A relationship system with dialogue choices, gifts, friendship, trust, personal quests, optional adult romance routes, and marriage story endings
 - A complete story involving a criminal gang, the city's mysteries, and the abandoned gold mine
 - A valuable gold mine guarded by an unknown creature
 - Touch-friendly Android controls and adjustable graphics
@@ -196,12 +253,17 @@ Planned: Godot 4 (3D).
 - [x] Physics-based environmental puzzles documented
 - [x] Island city divided into two halves with three connecting bridges documented
 - [x] Categorized inventory menu and cybernetic implant management interface documented
+- [x] Quest journal, mystery archive, and island-wide hidden secrets documented
+- [x] Relationship system with dialogue, gifts, personal quests, and optional story outcomes documented
 - [x] Secret cybernetic auctions and original fictional implants documented
 - [ ] Define the exact numerical attributes for each hero
 - [ ] Design the three bridges and the distinct identity of each city half
 - [ ] Define implant prices, upgrade slots, energy limits, and auction progression
 - [ ] Design the Android inventory layout and quick-access bar
 - [ ] Define carried inventory capacity and home storage rules
+- [ ] Create the four sisters as original adult NPCs with distinct personalities and personal questlines
+- [ ] Design relationship values, gift preferences, dialogue branches, and milestone rewards
+- [ ] Plan secret locations and mystery chains across both halves of the island
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
