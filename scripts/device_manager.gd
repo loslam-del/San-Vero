@@ -11,23 +11,23 @@ var devices := {
     "phone": {
         "name": "Niko's smartphone",
         "storage_mb": 128000,
-        "used_mb": 0,
+        "used_mb": 3330,
         "battery": 100,
         "battery_capacity": 100,
         "condition": 100,
         "parts": {"storage": "phone_128", "battery": "phone_battery"},
-        "installed": []
+        "installed": ["phone_map", "phone_messages", "phone_camera", "phone_music", "phone_market", "phone_bank"]
     },
     "pc": {
         "name": "Home computer",
         "storage_mb": 512000,
-        "used_mb": 0,
+        "used_mb": 900,
         "ram_gb": 8,
         "cpu": "cpu_basic",
         "gpu": "gpu_basic",
         "condition": 100,
         "parts": {"storage": "ssd_512", "ram": "ram_8", "cpu": "cpu_basic", "gpu": "gpu_basic"},
-        "installed": []
+        "installed": ["pc_browser"]
     }
 }
 
