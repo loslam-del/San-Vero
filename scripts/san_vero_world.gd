@@ -65,6 +65,10 @@ var clock := 9.0
 var money := 250
 var hero_name := "Niko"
 var shirt_material: StandardMaterial3D
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
 var message_timer := 0.0
 var message_label: Label
 var status_label: Label
@@ -134,9 +138,18 @@ func _physics_process(delta: float) -> void:
     player.move_and_slide()
     if direction.length() > 0.1:
         player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
-        player_visual.position.y = absf(sin(Time.get_ticks_msec() * 0.012)) * 0.055 if speed > 5.0 else absf(sin(Time.get_ticks_msec() * 0.008)) * 0.025
+        var gait := sin(Time.get_ticks_msec() * (0.012 if speed > 5.0 else 0.008)) * (0.62 if speed > 5.0 else 0.28)
+        player_visual.position.y = -0.9 + absf(gait) * 0.055
+        left_arm.rotation.x = gait
+        right_arm.rotation.x = -gait
+        left_leg.rotation.x = -gait * 0.8
+        right_leg.rotation.x = gait * 0.8
     else:
-        player_visual.position.y = move_toward(player_visual.position.y, 0.0, delta * 0.2)
+        player_visual.position.y = move_toward(player_visual.position.y, -0.9, delta * 0.2)
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 8.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 8.0)
+        left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 8.0)
+        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 8.0)
     camera_pivot.global_position = player.global_position + Vector3(0, 1.35, 0)
     if interact_requested or Input.is_action_just_pressed("interact"):
         _interact()
@@ -360,17 +373,24 @@ func _build_player() -> void:
     shirt_material = StandardMaterial3D.new()
     shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
     var shirt := MeshInstance3D.new()
-    var shirt_mesh := BoxMesh.new()
-    shirt_mesh.size = Vector3(0.72, 0.85, 0.42)
+    var shirt_mesh := CapsuleMesh.new()
+    shirt_mesh.radius = 0.36
+    shirt_mesh.height = 1.0
     shirt.mesh = shirt_mesh
     shirt.material_override = shirt_material
     shirt.position = Vector3(0, 1.02, 0)
     player_visual.add_child(shirt)
-    _mesh_sphere_child(player_visual, Vector3(0, 1.72, 0), 0.29, Color(0.82, 0.65, 0.52))
-    _add_box_visual(player_visual, Vector3(-0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
-    _add_box_visual(player_visual, Vector3(0.43, 1.02, 0), Vector3(0.2, 0.75, 0.22), Color(0.82, 0.65, 0.52))
-    _add_box_visual(player_visual, Vector3(-0.19, 0.32, 0), Vector3(0.24, 0.62, 0.27), Color(0.12, 0.14, 0.19))
-    _add_box_visual(player_visual, Vector3(0.19, 0.32, 0), Vector3(0.24, 0.62, 0.27), Color(0.12, 0.14, 0.19))
+    var skin := Color(0.82, 0.65, 0.52)
+    _mesh_sphere_child(player_visual, Vector3(0, 1.72, 0), 0.29, skin)
+    _mesh_sphere_child(player_visual, Vector3(0, 1.94, 0.015), 0.30, Color(0.13, 0.105, 0.09))
+    _mesh_sphere_child(player_visual, Vector3(-0.105, 1.75, -0.255), 0.035, Color(0.07, 0.065, 0.06))
+    _mesh_sphere_child(player_visual, Vector3(0.105, 1.75, -0.255), 0.035, Color(0.07, 0.065, 0.06))
+    left_arm = _capsule_visual(player_visual, Vector3(-0.43, 1.02, 0), 0.12, 0.78, skin)
+    right_arm = _capsule_visual(player_visual, Vector3(0.43, 1.02, 0), 0.12, 0.78, skin)
+    left_leg = _capsule_visual(player_visual, Vector3(-0.19, 0.34, 0), 0.14, 0.72, Color(0.12, 0.14, 0.19))
+    right_leg = _capsule_visual(player_visual, Vector3(0.19, 0.34, 0), 0.14, 0.72, Color(0.12, 0.14, 0.19))
+    _add_box_visual(player_visual, Vector3(-0.19, -0.04, -0.08), Vector3(0.28, 0.15, 0.42), Color(0.08, 0.09, 0.11))
+    _add_box_visual(player_visual, Vector3(0.19, -0.04, -0.08), Vector3(0.28, 0.15, 0.42), Color(0.08, 0.09, 0.11))
     add_child(player)
     camera_pivot = Node3D.new()
     camera_pivot.position = player.position + Vector3(0, 1.35, 0)
@@ -875,6 +895,19 @@ func _mesh_sphere(node_name: String, pos: Vector3, radius: float, tint: Color, s
     mat.albedo_color = tint
     node.material_override = mat
     add_child(node)
+
+func _capsule_visual(parent: Node3D, pos: Vector3, radius: float, height: float, tint: Color) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    node.mesh = mesh
+    node.position = pos
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = tint
+    node.material_override = mat
+    parent.add_child(node)
+    return node
 
 func _mesh_sphere_child(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> void:
     var node := MeshInstance3D.new()
