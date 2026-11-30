@@ -60,6 +60,15 @@ func _process(delta: float) -> void:
         if _message_time <= 0.0 and message_label:
             message_label.text = ""
 
+
+func spawn_blood_effect(world_position: Vector3, intensity: float = 1.0) -> void:
+    # Stylized, non-graphic ground splashes; called by character damage events.
+    var effect := SanVeroBloodEffect.new()
+    effect.configure(clampf(intensity, 0.2, 1.0))
+    effect.global_position = world_position
+    add_child(effect)
+
+
 func _create_environment() -> void:
     var world_env := WorldEnvironment.new()
     var env := Environment.new()
