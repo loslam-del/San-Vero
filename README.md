@@ -99,10 +99,51 @@ The creature should be used to build suspense: distant silhouettes, strange soun
 - **Enterable buildings:** many homes, shops, public buildings, and industrial locations can be entered and explored.
 - **Map and districts:** a broad city map with distinct neighborhoods, landmarks, roads, hidden locations, and the surrounding coastline.
 - **Food and hunger:** food can be found, bought, stored, and prepared at home. Eating helps manage the character's hunger status.
-- **Inventory:** a system for carrying food, keys, clues, tools, quest items, clothing, and other collected objects.
+- **Inventory:** a touch-friendly menu with separate sections for items, implants, equipment, weapons, food, evidence, quest items, and clothing. It includes implant management, quick-access slots, filters, sorting, and personal storage.
 - **Equipment:** a fictional game-world equipment and weapon inventory with distinct, abstract gameplay stats and animations.
-- **Cybernetic implants:** rare fictional upgrades acquired through secret underground auctions. They can enhance reflexes, observation, movement, or strength within balanced gameplay limits.
+- **Cybernetic implants:** rare fictional upgrades acquired through secret underground auctions. They can enhance reflexes, observation, movement, or strength within balanced gameplay limits. A dedicated inventory tab shows installed and stored implants, upgrade details, and character-specific slots.
 - **Progression:** discoveries, money, useful items, and story progress unlock new opportunities around the city.
+
+
+## Inventory menu and cybernetic interface
+
+The game will have a dedicated inventory menu with a clean futuristic interface that fits San Vero. It should be easy to use on a phone, with large touch-friendly tabs, readable item icons, and a clear item-details panel.
+
+### Main inventory sections
+
+- **Items:** everyday objects, tools, keys, collectibles, and objects picked up during exploration.
+- **Implants:** installed cybernetics, spare implants, upgrade information, and available implant slots.
+- **Equipment:** currently equipped game gear and other equipment.
+- **Weapons:** the character's fictional game-world equipment, with simple stats and condition indicators.
+- **Food:** snacks, ingredients, prepared meals, and hunger-related information.
+- **Evidence:** photographs, documents, clues, and other discoveries connected to investigations.
+- **Quest items:** important objects associated with active story missions.
+- **Clothing:** outfits and cosmetic accessories for the three heroes.
+
+### Implant management screen
+
+The implants tab will show a simple cybernetic body layout for the currently selected character. Implant slots can be grouped by fictional system, for example:
+
+- **Reflex system** — reflex accelerator and related upgrades.
+- **Optical system** — clue detection and visual scanning upgrades.
+- **Neural system** — interfaces used with selected devices and puzzles.
+- **Movement system** — movement and traversal enhancements.
+- **Strength system** — assistance with selected heavy-object interactions.
+
+Selecting an implant opens its details: name, description, gameplay effect, rarity, upgrade level, energy cost, cooldown (if applicable), and whether it is installed or stored. The player can compare an owned implant with an installed one before changing equipment. Installing or removing an implant should happen at a suitable clinic or workbench, or at another clearly designated safe location, rather than from anywhere in the world.
+
+### Inventory quality-of-life features
+
+- A quick-access bar for a small number of useful items.
+- Search and category filters for larger collections.
+- Sorting by item type, rarity, or most recently collected.
+- Clear labels for equipped, installed, stored, quest-related, and unusable items.
+- Item descriptions that explain where an item is useful.
+- A personal storage chest at the friends' house, so important items do not have to stay in the carried inventory.
+- Optional favorite marking for frequently used items.
+- Character-specific equipment view when switching between Niko, Sunny, and Miku.
+
+The inventory should avoid unnecessary micromanagement. Important quest evidence should be kept safely, and the interface should remain responsive and readable on Android.
 
 ## Physics and interaction
 
@@ -127,7 +168,7 @@ These systems should feel responsive and fun while remaining optimized for Andro
 - A complete story involving a criminal gang, the city's mysteries, and the abandoned gold mine
 - A valuable gold mine guarded by an unknown creature
 - Touch-friendly Android controls and adjustable graphics
-- Exploration, driving, food, inventory, and progression systems
+- Exploration, driving, food, a categorized inventory menu, implant management, and progression systems
 - A shared home that can be cleaned and upgraded as the story progresses
 - Ragdoll reactions and physics-based object interaction and puzzles
 
@@ -154,10 +195,13 @@ Planned: Godot 4 (3D).
 - [x] Gang storyline and mysterious profitable gold mine documented
 - [x] Physics-based environmental puzzles documented
 - [x] Island city divided into two halves with three connecting bridges documented
+- [x] Categorized inventory menu and cybernetic implant management interface documented
 - [x] Secret cybernetic auctions and original fictional implants documented
 - [ ] Define the exact numerical attributes for each hero
 - [ ] Design the three bridges and the distinct identity of each city half
 - [ ] Define implant prices, upgrade slots, energy limits, and auction progression
+- [ ] Design the Android inventory layout and quick-access bar
+- [ ] Define carried inventory capacity and home storage rules
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
