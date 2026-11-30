@@ -118,7 +118,26 @@ func _build_map_points() -> void:
     _add_map_point("RACE CIRCUIT", "Гоночный круг", Vector3(88, 0, -178), Color(0.32, 0.34, 0.36), "Короткая трасса для тестирования машин")
     _add_map_point("OLD BUNKER", "Старый бункер", Vector3(-188, 0, 8), Color(0.32, 0.36, 0.37), "Закрытый военный склад времён старого порта")
     _add_map_point("FISHERMAN CAMP", "Лагерь рыбаков", Vector3(-174, 0, 178), Color(0.56, 0.42, 0.29), "Небольшой лагерь на краю гавани")
+    _register_map_point("OLD TOWN", "Старый город", Vector3(-105,0,-105), "Исторический квартал Сан Веро")
+    _register_map_point("RESIDENTIAL", "Жилой район", Vector3(-105,0,63), "Дома и тихие улицы")
+    _register_map_point("CITY CENTER", "Центр города", Vector3(105,0,-105), "Высотки и главные улицы")
+    _register_map_point("INDUSTRIAL", "Промзона", Vector3(105,0,63), "Склады и автомастерские")
+    _register_map_point("CITY HALL", "Мэрия", Vector3(-63,0,-147), "Городская администрация")
+    _register_map_point("HOTEL AURELIA", "Отель Аурелия", Vector3(63,0,-147), "Отель в северной части центра")
+    _register_map_point("AUTO WORKS", "Автомастерская", Vector3(63,0,147), "Ремонт и обслуживание автомобилей")
+    _register_map_point("FRIENDS HOUSE", "Дом друзей", Vector3(-63,0,147), "Небольшой дом на юге города")
+    _register_map_point("TOWN PLAZA", "Центральная площадь", Vector3(-105,0,-21), "Фонтан и место встреч")
+    _register_map_point("PORT", "Порт Сан Веро", Vector3(-174,0,152), "Причалы, контейнеры и кран")
+    _register_map_point("MINE STATION", "Старая шахта", Vector3(-150,0,-150), "Закрытая шахтная станция")
+    _register_map_point("VILLAGE", "Сельский район", Vector3(178,0,0), "Деревенские дома и поля")
+    _register_map_point("MINI MARKET", "Мини-маркет", Vector3(-63,0,105), "Покупка еды и напитков")
+    _register_map_point("SUNSET DINER", "Кафе Сансет", Vector3(63,0,105), "Кафе и горячая еда")
+    _register_map_point("GAS STATION", "Заправка", Vector3(145,0,-20), "Топливо для автомобилей")
+    _register_map_point("SAN VERO MOTORS", "Автосалон", Vector3(147,0,21), "Покупка новых машин")
     _build_scenic_routes()
+
+func _register_map_point(code: String, label: String, pos: Vector3, description: String) -> void:
+    map_points.append({"code":code, "label":label, "position":pos, "description":description})
 
 func _add_map_point(code: String, label: String, pos: Vector3, tint: Color, description: String) -> void:
     map_points.append({"code":code, "label":label, "position":pos, "description":description})
@@ -127,7 +146,7 @@ func _add_map_point(code: String, label: String, pos: Vector3, tint: Color, desc
     base.position = pos
     var collision := CollisionShape3D.new()
     var shape := CylinderShape3D.new()
-    shape.radius = 3.2
+    shape.radius = 1.3
     shape.height = 0.5
     collision.shape = shape
     collision.position.y = 0.25
@@ -241,7 +260,7 @@ func _update_nearby_map_points() -> void:
             near_count += 1
             if not discovered_points.has(point["code"]):
                 discovered_points[point["code"]] = true
-                _message("Открыта локация: %s" % str(point["label"]))
+                _message("Открыта локация: %s — %s" % [str(point["label"]), str(point["description"])])
     var secret_count := 0
     for secret in secrets:
         var marker = secret["marker"]
