@@ -537,3 +537,8 @@ Completed errands are stored with the existing save slot data, and the rewards a
 ## First living-city prototype
 
 The first city-life pass adds eight named residents with different occupations, colors, walking routes, and short dialogue sets. Residents patrol sidewalks around both sides of the central channel. The player can approach a resident and press the interact action to hear the next line. This is a lightweight prototype: residents do not yet have full daily schedules, relationship systems, voice acting, or detailed animated character models.
+
+
+## Expanded NPC population and daily routines
+
+The city population prototype now includes 20 named residents with occupations, individual dialogue, distinct clothing palettes, skin and hair colors, accessories, face details, and articulated limbs. Citizens walk with a simple procedural walk cycle, idle motion, and facing direction. A compressed in-game daily schedule moves residents between home, work, commuting, and leisure phases. NPCs remain lightweight procedural characters rather than imported production character assets; detailed facial animation, voice acting, relationship progression, and full navigation around dynamic obstacles remain future work.
