@@ -4,6 +4,10 @@ var player: SanVeroPlayer
 var hud_label: Label
 var message_label: Label
 var _message_time: float = 0.0
+var day_label: Label
+var hero_label: Label
+var music_label: Label
+var event_director: SanVeroEventDirector
 
 func _ready() -> void:
     _create_environment()
@@ -21,12 +25,24 @@ func _ready() -> void:
     _create_secret(Vector3(0, 1, 25), "Записка, спрятанная на катере")
     _create_pickup(Vector3(4, 1, 6), "food", "Перекус")
     _create_pickup(Vector3(-5, 1, 10), "water", "Бутылка воды")
+    event_director = SanVeroEventDirector.new()
+    add_child(event_director)
+    event_director.event_message.connect(_show_message)
     _create_hud()
     player.stats_changed.connect(_update_stats)
+    player.hero_changed.connect(_update_hero_label)
+    MusicPlayer.track_changed.connect(_update_music_label)
+    GameData.day_changed.connect(_update_day_label)
+    _update_hero_label(player.active_hero)
+    _update_day_label(GameData.current_day)
+    _update_music_label(MusicPlayer.current_track_name())
     player.discovered_secret.connect(_on_secret_found)
     _show_message("Добро пожаловать в San Vero. Найди транспорт и исследуй остров.")
 
 func _process(delta: float) -> void:
+    GameData.advance_time(delta)
+    if Input.is_action_just_pressed("music_toggle"):
+        _toggle_music()
     if _message_time > 0.0:
         _message_time -= delta
         if _message_time <= 0.0 and message_label:
@@ -234,7 +250,26 @@ func _create_hud() -> void:
     _add_touch_button(layer, "↓", Vector2(-1200, -95), "move_back")
     _add_touch_button(layer, "←", Vector2(-1272, -95), "move_left")
     _add_touch_button(layer, "→", Vector2(-1128, -95), "move_right")
-    _add_touch_button(layer, "Сесть / выйти", Vector2(-210, -110), "interact")
+    _add_touch_button(layer, "Прыжок", Vector2(-300, -110), "jump")
+    _add_touch_button(layer, "Бег", Vector2(-390, -110), "sprint")
+    _add_touch_button(layer, "Сесть / E", Vector2(-210, -110), "interact")
+    day_label = Label.new()
+    day_label.position = Vector2(18, 120)
+    layer.add_child(day_label)
+    hero_label = Label.new()
+    hero_label.position = Vector2(18, 145)
+    hero_label.size = Vector2(350, 48)
+    layer.add_child(hero_label)
+    music_label = Label.new()
+    music_label.position = Vector2(18, 175)
+    music_label.size = Vector2(360, 28)
+    layer.add_child(music_label)
+    _add_ui_button(layer, "♫ Play/Pause", Vector2(-210, -185), Callable(self, "_toggle_music"))
+    _add_ui_button(layer, "Следующий трек", Vector2(-210, -245), Callable(self, "_next_track"))
+    for slot in range(1, 4):
+        var y := 18.0 + float(slot - 1) * 58.0
+        _add_ui_button(layer, "Сохранить " + str(slot), Vector2(-180, y), Callable(self, "_save_slot").bind(slot))
+        _add_ui_button(layer, "Загрузить " + str(slot), Vector2(-90, y), Callable(self, "_load_slot").bind(slot))
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -260,3 +295,60 @@ func _show_message(message: String) -> void:
     if message_label:
         message_label.text = message
         _message_time = 4.0
+
+func _add_ui_button(layer:CanvasLayer, caption:String, offset:Vector2, callback:Callable)->void:
+    var button:=Button.new()
+    button.text=caption
+    button.custom_minimum_size=Vector2(145,48)
+    button.anchor_left=1.0
+    button.anchor_right=1.0
+    button.anchor_top=0.0
+    button.anchor_bottom=0.0
+    button.position=offset
+    layer.add_child(button)
+    button.pressed.connect(callback)
+
+func _toggle_music()->void:
+    MusicPlayer.play_pause()
+    if not MusicPlayer.has_tracks():
+        _show_message("Добавь музыку в папку res://music (.ogg, .mp3 или .wav).")
+
+func _next_track()->void:
+    MusicPlayer.play_next()
+
+func _update_music_label(track_name:String)->void:
+    if music_label:
+        music_label.text="Музыка: "+track_name
+
+func _update_day_label(day:int)->void:
+    if day_label:
+        day_label.text="День "+str(day)
+
+func _update_hero_label(hero_name:String)->void:
+    if hero_label==null:return
+    var s:=GameData.get_hero_stats(hero_name)
+    hero_label.text=hero_name+" | СИЛ "+str(s["strength"])+" СКР "+str(s["speed"])+" ВЫН "+str(s["endurance"])+" ЛОВ "+str(s["agility"])+" ВОЖ "+str(s["driving"])+" НАБЛ "+str(s["observation"])
+
+func _save_slot(slot:int)->void:
+    var state={"hero":player.active_hero,"position":player.global_position,"hunger":player.hunger,"thirst":player.thirst,"stamina":player.stamina}
+    if GameData.save_slot(slot,state):
+        _show_message("Сохранение "+str(slot)+" записано. День "+str(GameData.current_day))
+    else:
+        _show_message("Не удалось сохранить слот "+str(slot))
+
+func _load_slot(slot:int)->void:
+    var state:=GameData.load_slot(slot)
+    if state.is_empty():
+        _show_message("Слот "+str(slot)+" пуст.")
+        return
+    player.active_hero=state["hero"]
+    GameData.active_hero=player.active_hero
+    player.global_position=state["position"]
+    player.hunger=state["hunger"]
+    player.thirst=state["thirst"]
+    player.stamina=state["stamina"]
+    player._apply_hero_appearance()
+    _update_hero_label(player.active_hero)
+    _update_day_label(GameData.current_day)
+    _update_stats(player.hunger,player.thirst)
+    _show_message("Загружено сохранение "+str(slot)+". День "+str(GameData.current_day))

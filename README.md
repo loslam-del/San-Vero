@@ -415,3 +415,15 @@ The repository now contains the first code foundation rather than documentation 
 - On-screen touch buttons for movement and entering/exiting vehicles, alongside keyboard controls.
 
 **Prototype limitations:** this is a graybox test scene made from primitive shapes. It is not yet the finished island, a large vehicle roster, a polished mobile control scheme, or the full story. Vehicle models, boat variants, swimming, proper water physics, save/load, character switching, NPC routines, buildings, and the planned secret chains remain development tasks.
+
+
+## New gameplay systems
+
+- **Character attributes:** Niko, Sunny, and Miku have distinct strength, speed, endurance, agility, driving, and observation values. The Tab key switches the active character in the prototype; speed, sprint endurance, jump and character appearance respond to selected attributes.
+- **Day counter:** the in-game day advances automatically after ten minutes of prototype play.
+- **Three save slots:** save/load buttons store the current day, time within the day, money, discovered secrets, active character, position, hunger, thirst, and stamina in three separate local files.
+- **Music player:** scans the `music` folder for OGG, MP3, and WAV files; supports play/pause, next track, and automatic track advance. Add audio files to that folder to populate the playlist.
+- **Core controls:** WASD / arrow keys to move, Shift to sprint, Space to jump, E to interact or enter/exit vehicles, Tab to switch character, and M to toggle music. Android touch buttons are included for movement, sprint, jump, interaction, music, and save slots.
+- **Unexplained events:** a procedural event director periodically creates original island anomalies, such as strange signals, distant lights, interrupted tracks, and unusual traces. The player can investigate glowing event locations before they disappear; discoveries are recorded with secrets.
+
+These are prototype implementations using simple placeholder visuals and timing. They are inspired by the broad atmosphere of mysterious investigation games, not copied characters, events, or assets.

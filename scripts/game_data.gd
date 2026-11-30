@@ -1,0 +1,50 @@
+extends Node
+signal day_changed(new_day: int)
+var current_day:int=1
+var elapsed_day_seconds:float=0.0
+var day_length_seconds:float=600.0
+var active_hero:String="Niko"
+var money:int=100
+var discovered_secrets:Array[String]=[]
+const HERO_STATS={
+"Niko":{"strength":5,"speed":5,"endurance":5,"agility":5,"driving":5,"observation":5},
+"Sunny":{"strength":3,"speed":8,"endurance":6,"agility":9,"driving":5,"observation":4},
+"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":5,"observation":10}
+}
+func advance_time(delta:float)->void:
+    elapsed_day_seconds+=delta
+    while elapsed_day_seconds>=day_length_seconds:
+        elapsed_day_seconds-=day_length_seconds
+        current_day+=1
+        day_changed.emit(current_day)
+func get_hero_stats(hero_name:String="")->Dictionary:
+    var key:=hero_name if hero_name!="" else active_hero
+    return HERO_STATS.get(key,HERO_STATS["Niko"]).duplicate(true)
+func add_secret(secret_name:String)->void:
+    if not discovered_secrets.has(secret_name):
+        discovered_secrets.append(secret_name)
+func save_slot(slot:int,state:Dictionary)->bool:
+    if slot<1 or slot>3:return false
+    var cfg:=ConfigFile.new()
+    cfg.set_value("world","day",current_day)
+    cfg.set_value("world","elapsed_day_seconds",elapsed_day_seconds)
+    cfg.set_value("world","money",money)
+    cfg.set_value("world","discovered_secrets",discovered_secrets)
+    cfg.set_value("player","hero",str(state.get("hero",active_hero)))
+    cfg.set_value("player","position",state.get("position",Vector3.ZERO))
+    cfg.set_value("player","hunger",float(state.get("hunger",100.0)))
+    cfg.set_value("player","thirst",float(state.get("thirst",100.0)))
+    cfg.set_value("player","stamina",float(state.get("stamina",100.0)))
+    return cfg.save("user://save_slot_%d.cfg"%slot)==OK
+func load_slot(slot:int)->Dictionary:
+    if slot<1 or slot>3:return {}
+    var cfg:=ConfigFile.new()
+    if cfg.load("user://save_slot_%d.cfg"%slot)!=OK:return {}
+    current_day=int(cfg.get_value("world","day",1))
+    elapsed_day_seconds=float(cfg.get_value("world","elapsed_day_seconds",0.0))
+    money=int(cfg.get_value("world","money",100))
+    discovered_secrets=cfg.get_value("world","discovered_secrets",[])
+    active_hero=str(cfg.get_value("player","hero","Niko"))
+    return {"hero":active_hero,"position":cfg.get_value("player","position",Vector3(0,1,8)),"hunger":float(cfg.get_value("player","hunger",100.0)),"thirst":float(cfg.get_value("player","thirst",100.0)),"stamina":float(cfg.get_value("player","stamina",100.0))}
+func has_save(slot:int)->bool:
+    return FileAccess.file_exists("user://save_slot_%d.cfg"%slot)
