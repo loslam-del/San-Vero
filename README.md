@@ -1,15 +1,27 @@
 # San Vero
 
-An original 3D open-world single-player game for Android, set in the fictional modern city of San Vero.
+An original 3D open-world single-player game for Android, set in the mysterious city of San Vero.
 
-## Vision
+## The city
+
+San Vero is a city that mysteriously appeared in 1476. It does not belong to any country and is not part of any state. The city stands on a peninsula surrounded by the sea on three sides, connected to Eurasia by a single bridge.
+
+San Vero is an unusually strange place, full of hidden secrets. Rumors say that an old gold-rush mine still exists somewhere in the city. It was abandoned after something appeared deep inside it. Some say it was a creature; others insist it is only a bedtime story. Who knows?
+
+## Main characters
+
+- **Niko** — the main protagonist.
+- **Sunny** — the second main character.
+- **Miku** — the third main character; she is a girl.
+
+## Game vision
 
 - A large, explorable modern city with distinct districts
 - Third-person character movement and interaction
 - NPCs, vehicles, shops, and activities
-- A complete story with missions, dialogue, and an ending
+- A complete story with missions, dialogue, mysteries, and an ending
 - Touch-friendly Android controls and adjustable graphics
-- Safe sandbox activities, exploration, driving, and minigames
+- Exploration, driving, and minigames
 
 ## Development approach
 
@@ -23,6 +35,7 @@ Planned: Godot 4 (3D).
 
 - [x] Repository created
 - [x] Initial game vision documented
+- [x] City lore and main characters documented
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
