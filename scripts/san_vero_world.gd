@@ -475,7 +475,8 @@ func _build_npcs() -> void:
         mat.albedo_color = colors[i % colors.size()]
         model.material_override = mat
         npc.add_child(model)
-        npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-14, 14), 0, rng.randf_range(-14, 14)))
+        var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
+        npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
         add_child(npc)
         npcs.append(npc)
 
@@ -485,7 +486,8 @@ func _update_npcs(delta: float) -> void:
         var direction := target - npc.global_position
         direction.y = 0.0
         if direction.length() < 1.2:
-            target = npc.global_position + Vector3(rng.randf_range(-16, 16), 0, rng.randf_range(-16, 16))
+            var roam := 4.0 if npc.name in ["Элиас", "Мара", "Виктор"] else 16.0
+            target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
             npc.set_meta("walk_target", target)
         else:
             npc.velocity.x = direction.normalized().x * 1.25
