@@ -228,10 +228,10 @@ func _build_city_districts() -> void:
     ]
     for district in districts:
         _make_district(str(district["name"]), float(district["x"]), float(district["z"]), district["color"], float(district["height"]))
-    _build_landmark(Vector3(-104, 0, -100), "SAN VERO • CITY HALL", Color(0.68, 0.58, 0.43), Vector3(22, 18, 18))
-    _build_landmark(Vector3(105, 0, -100), "HOTEL AURELIA", Color(0.37, 0.48, 0.59), Vector3(18, 30, 18))
-    _build_landmark(Vector3(105, 0, 62), "AUTO WORKS", Color(0.46, 0.49, 0.48), Vector3(24, 10, 18))
-    _build_landmark(Vector3(-105, 0, 63), "FRIENDS' HOUSE", Color(0.72, 0.58, 0.42), Vector3(14, 8, 12))
+    _build_landmark(Vector3(-63, 0, -147), "SAN VERO • CITY HALL", Color(0.68, 0.58, 0.43), Vector3(22, 18, 18))
+    _build_landmark(Vector3(63, 0, -147), "HOTEL AURELIA", Color(0.37, 0.48, 0.59), Vector3(18, 30, 18))
+    _build_landmark(Vector3(63, 0, 147), "AUTO WORKS", Color(0.46, 0.49, 0.48), Vector3(24, 10, 18))
+    _build_landmark(Vector3(-63, 0, 147), "FRIENDS' HOUSE", Color(0.72, 0.58, 0.42), Vector3(14, 8, 12))
     _build_plaza(Vector3(-105, 0, -21))
     _build_gas_station(Vector3(145, 0, -20))
     _build_shop(Vector3(-63, 0, 105), "MINI MARKET", Color(0.72, 0.55, 0.34))
@@ -239,11 +239,11 @@ func _build_city_districts() -> void:
 
 func _make_district(label: String, center_x: float, center_z: float, base_color: Color, max_height: float) -> void:
     var index := 0
-    for bx in [-21.0, 21.0]:
-        for bz in [-21.0, 21.0]:
+    for bx in [-8.0, 8.0]:
+        for bz in [-8.0, 8.0]:
             for n in range(3):
-                var px := center_x + bx + rng.randf_range(-7.0, 7.0)
-                var pz := center_z + bz + rng.randf_range(-7.0, 7.0)
+                var px := center_x + bx + rng.randf_range(-2.5, 2.5)
+                var pz := center_z + bz + rng.randf_range(-2.5, 2.5)
                 var width := rng.randf_range(9.0, 15.0)
                 var depth := rng.randf_range(9.0, 15.0)
                 var floors := rng.randi_range(1, 4)
@@ -402,7 +402,18 @@ func _build_vehicles() -> void:
         _add_box_visual(vehicle, Vector3(0, 1.0, -0.2), Vector3(1.65, 0.75, 1.9), Color(0.13, 0.22, 0.28))
         for x in [-0.95, 0.95]:
             for z in [-1.25, 1.25]:
-                _mesh_cylinder_child(vehicle, Vector3(x, -0.12, z), 0.38, 0.22, Color(0.035, 0.04, 0.045))
+                var wheel := MeshInstance3D.new()
+                var wheel_mesh := CylinderMesh.new()
+                wheel_mesh.top_radius = 0.38
+                wheel_mesh.bottom_radius = 0.38
+                wheel_mesh.height = 0.22
+                wheel.mesh = wheel_mesh
+                wheel.position = Vector3(x, -0.12, z)
+                wheel.rotation_degrees.z = 90
+                var wheel_mat := StandardMaterial3D.new()
+                wheel_mat.albedo_color = Color(0.035, 0.04, 0.045)
+                wheel.material_override = wheel_mat
+                vehicle.add_child(wheel)
         add_child(vehicle)
         vehicle_list.append(vehicle)
 
