@@ -11,6 +11,7 @@ var return_position := Vector3.ZERO
 var inventory := {"snack": 0, "drink": 0, "meal": 0, "coffee": 0, "fuel_can": 0}
 var quest_stage := 0
 var quest_package: RigidBody3D
+var quest_marker: Label3D
 var quest_label: Label
 var vehicle_label: Label
 var rng := RandomNumberGenerator.new()
@@ -130,7 +131,13 @@ func _build_quest_package() -> void:
     quest_package.add_child(collision)
     _visual_box(quest_package, Vector3.ZERO, Vector3(0.85, 0.7, 0.85), Color(0.78, 0.58, 0.22))
     world.add_child(quest_package)
-    _world_label("ПОСЫЛКА", Vector3(-112, 2.0, -45), 18)
+    quest_marker = Label3D.new()
+    quest_marker.text = "ПОСЫЛКА"
+    quest_marker.position = Vector3(-112, 2.0, -45)
+    quest_marker.font_size = 18
+    quest_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    quest_marker.modulate = Color(0.97, 0.9, 0.69)
+    world.add_child(quest_marker)
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
@@ -163,6 +170,8 @@ func try_interact() -> bool:
     if quest_stage == 1 and is_instance_valid(quest_package) and player.global_position.distance_to(quest_package.global_position) < 3.2:
         quest_package.queue_free()
         quest_package = null
+        if is_instance_valid(quest_marker):
+            quest_marker.queue_free()
         quest_stage = 2
         _set_quest("Отнеси посылку Маре в жилом районе")
         _message("Посылка найдена. Теперь отнеси её Маре.")
