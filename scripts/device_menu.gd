@@ -58,6 +58,7 @@ func _build_ui() -> void:
     tabs.add_child(_make_device_tab("pc"))
     tabs.add_child(_make_parts_tab())
     tabs.add_child(_make_phone_shop_tab())
+    tabs.add_child(_make_phone_style_tab())
     tabs.add_child(_make_repair_tab())
 
     status_label = Label.new()
@@ -120,6 +121,24 @@ func _make_phone_shop_tab() -> Control:
     page.add_child(scroll)
     var list := VBoxContainer.new()
     list.name = "PhoneShopList"
+    list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(list)
+    return page
+
+func _make_phone_style_tab() -> Control:
+    var page := VBoxContainer.new()
+    page.name = "Оформление телефона"
+    var note := Label.new()
+    note.text = "Покупай чехлы и обои, а затем устанавливай их на активный смартфон."
+    page.add_child(note)
+    var current := Label.new()
+    current.name = "CurrentStyle"
+    page.add_child(current)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_child(scroll)
+    var list := VBoxContainer.new()
+    list.name = "PhoneStyleList"
     list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     scroll.add_child(list)
     return page
@@ -236,6 +255,35 @@ func _refresh(_device_id: String = "") -> void:
                     action.text = "КУПИТЬ"
                     action.pressed.connect(_buy_phone.bind(model_id))
                 row.add_child(action)
+        elif page.name == "Оформление телефона":
+            var phone: Dictionary = DeviceManager.devices["phone"]
+            page.get_node("CurrentStyle").text = "Чехол: %s    |    Обои: %s" % [DeviceManager.PHONE_STYLES.get(str(phone.get("active_case", "case_clear")), {}).get("name", "—"), DeviceManager.PHONE_STYLES.get(str(phone.get("active_wallpaper", "wallpaper_default")), {}).get("name", "—")]
+            var list: VBoxContainer = page.get_node("ScrollContainer/PhoneStyleList")
+            _clear(list)
+            var owned: Array = phone.get("owned_styles", ["case_clear", "wallpaper_default"])
+            for entry in DeviceManager.get_phone_style_catalog():
+                var style_id: String = entry["id"]
+                var style: Dictionary = entry["data"]
+                var is_case: bool = style["kind"] == "case"
+                var active_id := str(phone.get("active_case" if is_case else "active_wallpaper", ""))
+                var row := HBoxContainer.new()
+                list.add_child(row)
+                var label := Label.new()
+                label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+                label.text = "%s · %s · %d₡\\n%s" % [("Чехол" if is_case else "Обои"), style["name"], style["price"], style["description"]]
+                row.add_child(label)
+                var action := Button.new()
+                action.custom_minimum_size = Vector2(150, 48)
+                if active_id == style_id:
+                    action.text = "УСТАНОВЛЕНО"
+                    action.disabled = true
+                elif owned.has(style_id):
+                    action.text = "НАДЕТЬ" if is_case else "УСТАНОВИТЬ"
+                    action.pressed.connect(_equip_phone_style.bind(style_id))
+                else:
+                    action.text = "КУПИТЬ"
+                    action.pressed.connect(_buy_phone_style.bind(style_id))
+                row.add_child(action)
         elif page.name == "Ремонт":
             for device_id in ["phone", "pc"]:
                 var row: HBoxContainer = page.get_node("Repair_" + device_id)
@@ -295,6 +343,14 @@ func _buy_phone(model_id: String) -> void:
 
 func _equip_phone(model_id: String) -> void:
     DeviceManager.equip_phone_model(model_id)
+    _refresh()
+
+func _buy_phone_style(style_id: String) -> void:
+    DeviceManager.buy_phone_style(style_id)
+    _refresh()
+
+func _equip_phone_style(style_id: String) -> void:
+    DeviceManager.equip_phone_style(style_id)
     _refresh()
 
 func _charge_phone() -> void:
