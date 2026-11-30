@@ -150,7 +150,7 @@ func equip_phone_model(model_id: String) -> bool:
     if int(phone["used_mb"]) > new_storage:
         notice.emit("На новом смартфоне не хватит памяти для установленных приложений.")
         return false
-    var old_capacity := max(1, int(phone.get("battery_capacity", 100)))
+    var old_capacity: int = maxi(1, int(phone.get("battery_capacity", 100)))
     var battery_ratio := float(phone["battery"]) / float(old_capacity)
     phone["model_id"] = model_id
     phone["name"] = str(model["name"])
