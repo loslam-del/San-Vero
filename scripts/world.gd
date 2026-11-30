@@ -167,7 +167,7 @@ func _create_city_streets() -> void:
     # Street lamps, trees, benches and bus stops make the streets feel inhabited.
     for z in [-38.0, -18.0, 4.0, 26.0, 42.0]:
         for side in [-1.0, 1.0]:
-            var lamp_x := side * 16.0
+            var lamp_x: float = side * 16.0
             _city_cylinder("StreetLampPole", Vector3(lamp_x, 2.0, z), 0.09, 4.0, Color(0.16, 0.17, 0.19))
             _city_box("StreetLampHead", Vector3(lamp_x, 4.05, z), Vector3(0.65, 0.18, 0.35), Color(0.95, 0.83, 0.55), false)
             var lamp_light := OmniLight3D.new()
