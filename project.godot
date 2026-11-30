@@ -9,10 +9,12 @@ run/main_scene="res://scenes/main.tscn"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/handheld/orientation=1
 
 [autoload]
 GameData="*res://scripts/game_data.gd"
 MusicPlayer="*res://scripts/music_player.gd"
+DeviceManager="*res://scripts/device_manager.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
