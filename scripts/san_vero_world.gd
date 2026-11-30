@@ -392,70 +392,36 @@ func _tree(pos: Vector3, scale_value: float) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(-102, 1.1, 74)
+    player.position = Vector3(-102.0, 1.1, 74.0)
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
-    capsule.radius = 0.38
+    capsule.radius = 0.36
     capsule.height = 2.2
     collision.shape = capsule
     player.add_child(collision)
     player_visual = Node3D.new()
-    player.add_child(player_visual)
+    player_visual.name = "HeroVisual"
     player_visual.position.y = -1.1
+    player.add_child(player_visual)
     shirt_material = StandardMaterial3D.new()
     shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
-    shirt_material.roughness = 0.82
-    var skin := Color(0.82, 0.65, 0.52)
-    var dark_hair := Color(0.105, 0.075, 0.06)
-    var pants := Color(0.105, 0.14, 0.2)
-    # Layered torso, collar, hem and a compact backpack make the silhouette readable.
-    var shirt := MeshInstance3D.new()
-    var shirt_mesh := CapsuleMesh.new()
-    shirt_mesh.radius = 0.36
-    shirt_mesh.height = 1.0
-    shirt.mesh = shirt_mesh
-    shirt.material_override = shirt_material
-    shirt.position = Vector3(0, 1.02, 0)
-    player_visual.add_child(shirt)
-    _capsule_visual(player_visual, Vector3(0,0.53,0), 0.23, 0.24, pants)
-    _add_box_visual(player_visual, Vector3(0,0.57,-0.01), Vector3(0.58,0.09,0.4), Color(0.12,0.1,0.08))
-    _add_box_visual(player_visual, Vector3(0,0.59,-0.23), Vector3(0.12,0.12,0.035), Color(0.78,0.62,0.25))
-    _add_box_visual(player_visual, Vector3(0,1.43,0.31), Vector3(0.55,0.72,0.22), Color(0.11,0.18,0.25))
-    _add_box_visual(player_visual, Vector3(0,1.48,0.43), Vector3(0.42,0.42,0.08), Color(0.18,0.25,0.31))
-    _capsule_visual(player_visual, Vector3(0,1.51,0), 0.13, 0.22, skin)
-    # Head, hair, ears and a face visible from the front.
-    _mesh_sphere_child(player_visual, Vector3(0,1.76,0), 0.29, skin)
-    _mesh_sphere_child(player_visual, Vector3(0,1.96,0.035), 0.30, dark_hair)
-    _mesh_sphere_child(player_visual, Vector3(-0.17,1.88,-0.015), 0.13, dark_hair)
-    _mesh_sphere_child(player_visual, Vector3(0.17,1.88,-0.015), 0.13, dark_hair)
-    _mesh_sphere_child(player_visual, Vector3(-0.29,1.74,0), 0.075, skin)
-    _mesh_sphere_child(player_visual, Vector3(0.29,1.74,0), 0.075, skin)
-    for x in [-0.105,0.105]:
-        _mesh_sphere_child(player_visual, Vector3(x,1.77,-0.255), 0.043, Color(0.97,0.96,0.91))
-        _mesh_sphere_child(player_visual, Vector3(x,1.77,-0.291), 0.022, Color(0.12,0.16,0.19))
-        _add_box_visual(player_visual, Vector3(x,1.835,-0.264), Vector3(0.095,0.025,0.035), dark_hair)
-    _mesh_sphere_child(player_visual, Vector3(0,1.69,-0.286), 0.035, Color(0.68,0.43,0.34))
-    _add_box_visual(player_visual, Vector3(0,1.625,-0.277), Vector3(0.105,0.018,0.025), Color(0.38,0.16,0.15))
-    # Sleeves, forearms, hands and visible fingers.
-    left_arm = _capsule_visual(player_visual, Vector3(-0.43,1.02,0), 0.12, 0.78, skin)
-    right_arm = _capsule_visual(player_visual, Vector3(0.43,1.02,0), 0.12, 0.78, skin)
-    for side in [-1.0,1.0]:
-        _capsule_visual(player_visual, Vector3(side*0.43,1.2,0), 0.145, 0.38, shirt_material.albedo_color.darkened(0.08))
-        _mesh_sphere_child(player_visual, Vector3(side*0.43,0.61,-0.015), 0.125, skin)
-        for finger in range(3):
-            _capsule_visual(player_visual, Vector3(side*0.43 + (float(finger)-1.0)*0.065,0.49,-0.055), 0.026, 0.13, skin)
-        _add_box_visual(player_visual, Vector3(side*0.43,0.73,0), Vector3(0.28,0.09,0.27), Color(0.12,0.15,0.18))
-    # Jeans with seam/pocket details and proper shoes.
-    left_leg = _capsule_visual(player_visual, Vector3(-0.19,0.34,0), 0.14, 0.72, pants)
-    right_leg = _capsule_visual(player_visual, Vector3(0.19,0.34,0), 0.14, 0.72, pants)
-    for side in [-1.0,1.0]:
-        _add_box_visual(player_visual, Vector3(side*0.19,0.35,-0.145), Vector3(0.08,0.42,0.025), Color(0.19,0.24,0.31))
-        _add_box_visual(player_visual, Vector3(side*0.19,-0.04,-0.08), Vector3(0.32,0.16,0.48), Color(0.075,0.085,0.1))
-        _add_box_visual(player_visual, Vector3(side*0.19,0.045,-0.22), Vector3(0.3,0.055,0.12), Color(0.82,0.8,0.72))
-    # Camera remains third-person, but closer so the character fills more of the view.
+    shirt_material.roughness = 0.72
+    var limbs := _build_humanoid_model(
+        player_visual,
+        shirt_material.albedo_color,
+        Color(0.78, 0.57, 0.43),
+        Color(0.075, 0.055, 0.045),
+        Color(0.10, 0.13, 0.19),
+        true,
+        shirt_material
+    )
+    left_arm = limbs[0]
+    right_arm = limbs[1]
+    left_leg = limbs[2]
+    right_leg = limbs[3]
     add_child(player)
     camera_pivot = Node3D.new()
-    camera_pivot.position = player.position + Vector3(0, 1.35, 0)
+    camera_pivot.position = player.position + Vector3(0.0, 1.35, 0.0)
     add_child(camera_pivot)
     camera = Camera3D.new()
     camera.position = Vector3(0.0, 0.0, 5.8)
@@ -470,6 +436,106 @@ func _build_player() -> void:
     camera_ray.enabled = true
     camera_pivot.add_child(camera_ray)
     camera_pivot.rotation_degrees.x = camera_pitch
+
+func _build_humanoid_model(
+    parent: Node3D,
+    shirt_color: Color,
+    skin_color: Color,
+    hair_color: Color,
+    pants_color: Color,
+    add_backpack: bool = false,
+    shared_shirt_material: StandardMaterial3D = null
+) -> Array[Node3D]:
+    var shirt_mat := shared_shirt_material
+    if shirt_mat == null:
+        shirt_mat = StandardMaterial3D.new()
+        shirt_mat.albedo_color = shirt_color
+        shirt_mat.roughness = 0.78
+    var skin_mat := StandardMaterial3D.new()
+    skin_mat.albedo_color = skin_color
+    skin_mat.roughness = 0.88
+    var pants_mat := StandardMaterial3D.new()
+    pants_mat.albedo_color = pants_color
+    pants_mat.roughness = 0.9
+    var hair_mat := StandardMaterial3D.new()
+    hair_mat.albedo_color = hair_color
+    hair_mat.roughness = 0.9
+
+    # Proportioned torso, waist and layered clothing.
+    var torso := _capsule_visual(parent, Vector3(0.0, 1.34, 0.0), 0.29, 0.88, shirt_color)
+    torso.material_override = shirt_mat
+    _capsule_visual(parent, Vector3(0.0, 0.87, 0.0), 0.235, 0.38, pants_color).material_override = pants_mat
+    _capsule_visual(parent, Vector3(0.0, 1.79, 0.0), 0.125, 0.24, skin_color).material_override = skin_mat
+    _add_box_visual(parent, Vector3(0.0, 0.91, -0.225), Vector3(0.48, 0.075, 0.035), Color(0.08, 0.09, 0.11))
+    _add_box_visual(parent, Vector3(0.0, 0.92, -0.25), Vector3(0.10, 0.11, 0.035), Color(0.72, 0.58, 0.28))
+    _add_box_visual(parent, Vector3(0.0, 1.38, -0.278), Vector3(0.035, 0.55, 0.025), shirt_color.darkened(0.16))
+    _add_box_visual(parent, Vector3(-0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
+    _add_box_visual(parent, Vector3(0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
+    if add_backpack:
+        _add_box_visual(parent, Vector3(0.0, 1.30, 0.30), Vector3(0.48, 0.68, 0.25), Color(0.075, 0.12, 0.16))
+        _add_box_visual(parent, Vector3(0.0, 1.32, 0.44), Vector3(0.34, 0.32, 0.045), Color(0.12, 0.19, 0.23))
+
+    # Head with a shaped hair cap and restrained facial details.
+    var head := _mesh_sphere_node(parent, Vector3(0.0, 2.02, 0.0), 0.235, skin_color)
+    head.scale = Vector3(0.92, 1.08, 0.92)
+    var hair_cap := _mesh_sphere_node(parent, Vector3(0.0, 2.17, 0.025), 0.245, hair_color)
+    hair_cap.scale = Vector3(1.0, 0.62, 1.0)
+    _mesh_sphere_child(parent, Vector3(-0.19, 2.06, 0.005), 0.09, hair_color)
+    _mesh_sphere_child(parent, Vector3(0.19, 2.06, 0.005), 0.09, hair_color)
+    _mesh_sphere_child(parent, Vector3(-0.24, 2.00, 0.0), 0.045, skin_color)
+    _mesh_sphere_child(parent, Vector3(0.24, 2.00, 0.0), 0.045, skin_color)
+    for eye_x in [-0.085, 0.085]:
+        _mesh_sphere_child(parent, Vector3(eye_x, 2.035, -0.205), 0.025, Color(0.96, 0.94, 0.87))
+        _mesh_sphere_child(parent, Vector3(eye_x, 2.035, -0.227), 0.012, Color(0.08, 0.10, 0.13))
+        _add_box_visual(parent, Vector3(eye_x, 2.085, -0.205), Vector3(0.075, 0.018, 0.025), hair_color)
+    _mesh_sphere_child(parent, Vector3(0.0, 1.985, -0.225), 0.027, skin_color.darkened(0.08))
+    _add_box_visual(parent, Vector3(0.0, 1.925, -0.218), Vector3(0.075, 0.012, 0.018), Color(0.34, 0.15, 0.14))
+
+    # Arms are attached at the shoulders, so the walk cycle rotates at the joints.
+    var arm_pivots: Array[Node3D] = []
+    for side in [-1.0, 1.0]:
+        var shoulder := Node3D.new()
+        shoulder.position = Vector3(side * 0.365, 1.60, 0.0)
+        parent.add_child(shoulder)
+        var sleeve := _capsule_visual(shoulder, Vector3(0.0, -0.17, 0.0), 0.12, 0.43, shirt_color)
+        sleeve.material_override = shirt_mat
+        var forearm_pivot := Node3D.new()
+        forearm_pivot.position = Vector3(0.0, -0.38, 0.0)
+        shoulder.add_child(forearm_pivot)
+        _capsule_visual(forearm_pivot, Vector3(0.0, -0.16, 0.0), 0.087, 0.38, skin_color).material_override = skin_mat
+        _mesh_sphere_child(forearm_pivot, Vector3(0.0, -0.365, -0.015), 0.082, skin_color)
+        arm_pivots.append(shoulder)
+
+    # Legs use separate hip pivots and boots; no more spinning capsules around their centres.
+    var leg_pivots: Array[Node3D] = []
+    for side in [-1.0, 1.0]:
+        var hip := Node3D.new()
+        hip.position = Vector3(side * 0.155, 0.91, 0.0)
+        parent.add_child(hip)
+        _capsule_visual(hip, Vector3(0.0, -0.18, 0.0), 0.135, 0.48, pants_color).material_override = pants_mat
+        _mesh_sphere_child(hip, Vector3(0.0, -0.405, -0.005), 0.125, pants_color)
+        _capsule_visual(hip, Vector3(0.0, -0.625, 0.0), 0.105, 0.48, pants_color).material_override = pants_mat
+        _add_box_visual(hip, Vector3(0.0, -0.825, -0.085), Vector3(0.29, 0.16, 0.43), Color(0.075, 0.085, 0.10))
+        _add_box_visual(hip, Vector3(0.0, -0.74, -0.10), Vector3(0.27, 0.035, 0.31), Color(0.72, 0.70, 0.63))
+        leg_pivots.append(hip)
+
+    return [arm_pivots[0], arm_pivots[1], leg_pivots[0], leg_pivots[1]]
+
+func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> MeshInstance3D:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    mesh.radial_segments = 16
+    mesh.rings = 10
+    node.mesh = mesh
+    node.position = pos
+    var material := StandardMaterial3D.new()
+    material.albedo_color = tint
+    material.roughness = 0.88
+    node.material_override = material
+    parent.add_child(node)
+    return node
 
 func _build_vehicles() -> void:
     var specs := [
@@ -530,35 +596,14 @@ func _build_npcs() -> void:
         npc.add_child(shape_node)
         var model := Node3D.new()
         model.name = "CitizenModel"
+        model.position.y = -1.0
         npc.add_child(model)
         var shirt: Color = colors[i % colors.size()]
         var skin: Color = skin_colors[i % skin_colors.size()]
         var trousers := Color(0.13,0.16,0.2) if i % 2 == 0 else Color(0.27,0.23,0.19)
         var hair: Color = [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
-        _capsule_visual(model, Vector3(0,0.0,0), 0.25, 0.92, shirt)
-        _capsule_visual(model, Vector3(0,0.49,0), 0.18, 0.18, trousers)
-        _mesh_sphere_child(model, Vector3(0,0.72,0), 0.23, skin)
-        _mesh_sphere_child(model, Vector3(0,0.91,0.02), 0.235, hair)
-        _mesh_sphere_child(model, Vector3(-0.13,0.88,-0.12), 0.12, hair)
-        _mesh_sphere_child(model, Vector3(0.13,0.88,-0.12), 0.12, hair)
-        _mesh_sphere_child(model, Vector3(-0.235,0.71,0), 0.05, skin)
-        _mesh_sphere_child(model, Vector3(0.235,0.71,0), 0.05, skin)
-        for eye_x in [-0.08,0.08]:
-            _mesh_sphere_child(model, Vector3(eye_x,0.73,-0.205), 0.027, Color(0.96,0.94,0.87))
-            _mesh_sphere_child(model, Vector3(eye_x,0.73,-0.229), 0.014, Color(0.1,0.12,0.14))
-        _add_box_visual(model, Vector3(0,0.64,-0.22), Vector3(0.07,0.035,0.035), Color(0.65,0.42,0.34))
-        _add_box_visual(model, Vector3(0,0.56,-0.214), Vector3(0.07,0.012,0.02), Color(0.34,0.14,0.14))
-        var left_arm_node := _capsule_visual(model, Vector3(-0.31,0.02,0), 0.105, 0.72, shirt.darkened(0.08))
-        var right_arm_node := _capsule_visual(model, Vector3(0.31,0.02,0), 0.105, 0.72, shirt.darkened(0.08))
-        _mesh_sphere_child(model, Vector3(-0.31,-0.39,-0.015), 0.09, skin)
-        _mesh_sphere_child(model, Vector3(0.31,-0.39,-0.015), 0.09, skin)
-        _add_box_visual(model, Vector3(-0.13,-0.02,-0.235), Vector3(0.13,0.18,0.025), shirt.lightened(0.12))
-        _add_box_visual(model, Vector3(0.13,-0.02,-0.235), Vector3(0.13,0.18,0.025), shirt.lightened(0.12))
-        var left_leg_node := _capsule_visual(model, Vector3(-0.14,-0.65,0), 0.12, 0.72, trousers)
-        var right_leg_node := _capsule_visual(model, Vector3(0.14,-0.65,0), 0.12, 0.72, trousers)
-        _mesh_sphere_child(model, Vector3(-0.14,-1.0,0.12), 0.14, Color(0.12,0.13,0.14))
-        _mesh_sphere_child(model, Vector3(0.14,-1.0,0.12), 0.14, Color(0.12,0.13,0.14))
-        npc.set_meta("limbs", [left_arm_node,right_arm_node,left_leg_node,right_leg_node])
+        var limbs := _build_humanoid_model(model, shirt, skin, hair, trousers, false)
+        npc.set_meta("limbs", limbs)
         npc.set_meta("walk_phase", float(i) * 0.71)
         var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
         npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
