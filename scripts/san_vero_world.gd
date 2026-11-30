@@ -306,30 +306,82 @@ func _make_district(label: String, center_x: float, center_z: float, base_color:
 func _make_building(pos: Vector3, dims: Vector3, tint: Color, district: String, index: int) -> void:
     var body := StaticBody3D.new()
     body.name = "Building_%s_%02d" % [district.replace(" ", "_"), index]
-    body.position = pos + Vector3(0, dims.y * 0.5 + 0.2, 0)
+    body.position = pos + Vector3(0.0, dims.y * 0.5 + 0.2, 0.0)
     add_child(body)
+
+    # Main shell, stone foundation and layered roofline.
     _add_box_visual(body, Vector3.ZERO, dims, tint)
-    var roof_color := tint.darkened(0.23)
-    _add_box_visual(body, Vector3(0, dims.y * 0.5 + 0.18, 0), Vector3(dims.x + 0.5, 0.35, dims.z + 0.5), roof_color)
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 0.18, 0.0), Vector3(dims.x + 0.28, 0.36, dims.z + 0.28), tint.darkened(0.24))
+    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.12, 0.0), Vector3(dims.x + 0.7, 0.24, dims.z + 0.7), tint.darkened(0.20))
+    _add_box_visual(body, Vector3(0.0, dims.y * 0.5 + 0.27, 0.0), Vector3(dims.x + 0.35, 0.08, dims.z + 0.35), tint.lightened(0.12))
+
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = dims
     collision.shape = shape
     body.add_child(collision)
-    # Recessed-looking windows on both visible facades, with a lit upper strip.
-    var floors := maxi(1, int(dims.y / 3.2))
-    var cols := maxi(1, int(dims.x / 3.4))
+
+    # Corner pilasters give the facade depth and a readable silhouette.
+    var pilaster_color := tint.darkened(0.18)
+    for x_side in [-1.0, 1.0]:
+        for z_side in [-1.0, 1.0]:
+            _add_box_visual(body, Vector3(x_side * (dims.x * 0.5 - 0.18), 0.0, z_side * (dims.z * 0.5 + 0.045)), Vector3(0.22, dims.y, 0.12), pilaster_color)
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 0.48, -dims.z * 0.5 - 0.07), Vector3(dims.x - 0.5, 0.12, 0.14), tint.lightened(0.18))
+
+    # Recessed-looking front windows with frames, mullions and sills.
+    var floors: int = maxi(1, int(dims.y / 3.2))
+    var cols: int = maxi(1, int(dims.x / 3.8))
+    var window_width: float = minf(1.28, dims.x / float(cols + 1) * 0.58)
+    var frame_color := tint.darkened(0.30)
     for floor_index in range(floors):
+        var wy: float = -dims.y * 0.5 + 1.85 + float(floor_index) * 3.05
+        if wy > dims.y * 0.5 - 0.55:
+            continue
         for col in range(cols):
-            var wx := -dims.x * 0.5 + 1.8 + float(col) * 3.2
-            var wy := -dims.y * 0.5 + 1.8 + float(floor_index) * 3.1
-            if wy > dims.y * 0.5 - 0.5:
-                continue
-            var window_color := Color(0.17, 0.28, 0.34) if rng.randf() > 0.16 else Color(0.78, 0.68, 0.42)
-            _add_box_visual(body, Vector3(wx, wy, -dims.z * 0.5 - 0.025), Vector3(1.15, 1.35, 0.07), window_color)
-            _add_box_visual(body, Vector3(wx, wy, dims.z * 0.5 + 0.025), Vector3(1.15, 1.35, 0.07), window_color)
-    _add_box_visual(body, Vector3(0, -dims.y * 0.5 + 1.1, -dims.z * 0.5 - 0.07), Vector3(2.1, 2.2, 0.12), Color(0.23, 0.18, 0.14))
-    _add_box_visual(body, Vector3(0, -dims.y * 0.5 + 2.35, -dims.z * 0.5 - 0.11), Vector3(3.0, 0.32, 0.14), tint.darkened(0.28))
+            var wx: float = -dims.x * 0.5 + dims.x * float(col + 1) / float(cols + 1)
+            var glass_color := Color(0.07, 0.16, 0.20) if rng.randf() > 0.18 else Color(0.72, 0.62, 0.40)
+            var front_z: float = -dims.z * 0.5 - 0.055
+            _add_box_visual(body, Vector3(wx, wy, front_z), Vector3(window_width + 0.18, 1.48, 0.11), frame_color)
+            _add_box_visual(body, Vector3(wx, wy, front_z - 0.07), Vector3(window_width, 1.28, 0.055), glass_color)
+            _add_box_visual(body, Vector3(wx, wy, front_z - 0.105), Vector3(0.045, 1.25, 0.025), tint.lightened(0.22))
+            _add_box_visual(body, Vector3(wx, wy, front_z - 0.11), Vector3(window_width, 0.045, 0.025), tint.lightened(0.22))
+            _add_box_visual(body, Vector3(wx, wy - 0.76, front_z - 0.08), Vector3(window_width + 0.22, 0.12, 0.20), tint.lightened(0.12))
+            if floor_index > 0 and index % 4 == 0 and col == 0:
+                _add_box_visual(body, Vector3(wx, wy - 0.88, front_z - 0.28), Vector3(window_width + 0.24, 0.10, 0.55), frame_color)
+                _add_box_visual(body, Vector3(wx, wy - 0.58, front_z - 0.52), Vector3(window_width + 0.20, 0.055, 0.055), Color(0.32, 0.37, 0.39))
+                for rail_x in [-window_width * 0.5, window_width * 0.5]:
+                    _add_box_visual(body, Vector3(wx + rail_x, wy - 0.73, front_z - 0.52), Vector3(0.045, 0.30, 0.045), Color(0.32, 0.37, 0.39))
+
+    # Side facade windows make buildings look finished from the street.
+    for floor_index in range(floors):
+        var side_y: float = -dims.y * 0.5 + 1.85 + float(floor_index) * 3.05
+        if side_y > dims.y * 0.5 - 0.55:
+            continue
+        for side in [-1.0, 1.0]:
+            var side_x: float = side * (dims.x * 0.5 + 0.055)
+            for side_z in [-1.0, 1.0]:
+                var side_glass := Color(0.08, 0.17, 0.20) if rng.randf() > 0.2 else Color(0.72, 0.63, 0.43)
+                _add_box_visual(body, Vector3(side_x, side_y, side_z * dims.z * 0.22), Vector3(0.10, 1.30, 1.05), frame_color)
+                _add_box_visual(body, Vector3(side_x + side * 0.065, side_y, side_z * dims.z * 0.22), Vector3(0.045, 1.12, 0.87), side_glass)
+
+    # Entrance: recessed door, glass panel, handle, transom and entry step.
+    var door_z: float = -dims.z * 0.5 - 0.12
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 1.12, door_z), Vector3(1.58, 2.25, 0.16), frame_color)
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 1.10, door_z - 0.10), Vector3(1.30, 2.02, 0.07), Color(0.16, 0.22, 0.25))
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 2.18, door_z - 0.15), Vector3(1.28, 0.28, 0.06), Color(0.48, 0.66, 0.69))
+    _add_box_visual(body, Vector3(0.48, -dims.y * 0.5 + 1.08, door_z - 0.16), Vector3(0.045, 0.15, 0.04), Color(0.82, 0.68, 0.38))
+    _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 - 0.02, door_z - 0.20), Vector3(2.0, 0.18, 0.65), tint.darkened(0.12))
+
+    # Storefront awnings and rooftop equipment vary the otherwise repetitive blocks.
+    if dims.y < 9.0 or index % 5 == 0:
+        var awning_color := [Color(0.72,0.28,0.20), Color(0.20,0.43,0.52), Color(0.78,0.65,0.38)][index % 3]
+        _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 2.65, -dims.z * 0.5 - 0.58), Vector3(dims.x * 0.72, 0.14, 0.95), awning_color)
+        for awning_side in [-1.0, 1.0]:
+            _add_box_visual(body, Vector3(awning_side * dims.x * 0.34, -dims.y * 0.5 + 2.25, -dims.z * 0.5 - 0.84), Vector3(0.08, 0.85, 0.08), frame_color)
+    if dims.y > 12.0:
+        for unit_index in range(2):
+            _add_box_visual(body, Vector3(-dims.x * 0.22 + float(unit_index) * dims.x * 0.42, dims.y * 0.5 + 0.48, 0.12), Vector3(1.25, 0.62, 0.95), Color(0.40, 0.44, 0.45))
+            _add_box_visual(body, Vector3(-dims.x * 0.22 + float(unit_index) * dims.x * 0.42, dims.y * 0.5 + 0.81, 0.12), Vector3(0.85, 0.08, 0.60), Color(0.27, 0.30, 0.31))
 
 func _build_landmark(pos: Vector3, sign_text: String, tint: Color, dims: Vector3) -> void:
     _make_building(pos, dims, tint, sign_text, 0)
