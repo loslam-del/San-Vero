@@ -450,31 +450,42 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    var names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна"]
-    var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58)]
+    var names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита", "Даня", "Кира", "Лев", "Мила"]
+    var positions: Array[Vector3] = [
+        Vector3(-125,1,-55),Vector3(-76,1,55),Vector3(-108,1,-16),Vector3(-90,1,-36),
+        Vector3(-55,1,-105),Vector3(-125,1,95),Vector3(78,1,162),Vector3(95,1,-95),
+        Vector3(115,1,55),Vector3(-170,1,150),Vector3(178,1,35),Vector3(65,1,90),
+        Vector3(-150,1,-120),Vector3(-20,1,-150),Vector3(-174,1,-80),Vector3(145,1,-50),
+        Vector3(-80,1,145),Vector3(90,1,145),Vector3(165,1,-145),Vector3(-160,1,30)
+    ]
+    var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58),Color(0.68,0.58,0.25),Color(0.25,0.55,0.58)]
+    var skin_colors := [Color(0.82,0.65,0.5),Color(0.55,0.38,0.28),Color(0.91,0.73,0.58)]
     for i in range(names.size()):
         var npc := CharacterBody3D.new()
         npc.name = names[i]
-        npc.position = Vector3(-125 + float(i % 6) * 49, 1.0, -55 + float(i / 6) * 110)
-        if names[i] == "Мара":
-            npc.position = Vector3(-76, 1.0, 55)
-        elif names[i] == "Виктор":
-            npc.position = Vector3(78, 1.0, 162)
+        npc.position = positions[i]
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
         shape.radius = 0.32
         shape.height = 1.7
         shape_node.shape = shape
         npc.add_child(shape_node)
-        var model := MeshInstance3D.new()
-        var mesh := CapsuleMesh.new()
-        mesh.radius = 0.33
-        mesh.height = 1.7
-        model.mesh = mesh
-        var mat := StandardMaterial3D.new()
-        mat.albedo_color = colors[i % colors.size()]
-        model.material_override = mat
+        var model := Node3D.new()
+        model.name = "CitizenModel"
         npc.add_child(model)
+        var shirt: Color = colors[i % colors.size()]
+        var skin: Color = skin_colors[i % skin_colors.size()]
+        _capsule_visual(model, Vector3(0,0.0,0), 0.25, 0.92, shirt)
+        _mesh_sphere_child(model, Vector3(0,0.72,0), 0.23, skin)
+        _mesh_sphere_child(model, Vector3(0,0.91,0.02), 0.235, shirt.darkened(0.24))
+        var left_arm_node := _capsule_visual(model, Vector3(-0.31,0.02,0), 0.105, 0.72, shirt.darkened(0.08))
+        var right_arm_node := _capsule_visual(model, Vector3(0.31,0.02,0), 0.105, 0.72, shirt.darkened(0.08))
+        var left_leg_node := _capsule_visual(model, Vector3(-0.14,-0.65,0), 0.12, 0.72, Color(0.16,0.19,0.23))
+        var right_leg_node := _capsule_visual(model, Vector3(0.14,-0.65,0), 0.12, 0.72, Color(0.16,0.19,0.23))
+        _mesh_sphere_child(model, Vector3(-0.14,-1.0,0.12), 0.14, Color(0.12,0.13,0.14))
+        _mesh_sphere_child(model, Vector3(0.14,-1.0,0.12), 0.14, Color(0.12,0.13,0.14))
+        npc.set_meta("limbs", [left_arm_node,right_arm_node,left_leg_node,right_leg_node])
+        npc.set_meta("walk_phase", float(i) * 0.71)
         var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
         npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
         add_child(npc)
@@ -485,7 +496,8 @@ func _update_npcs(delta: float) -> void:
         var target: Vector3 = npc.get_meta("walk_target")
         var direction := target - npc.global_position
         direction.y = 0.0
-        if direction.length() < 1.2:
+        var walking := direction.length() >= 1.2
+        if not walking:
             var roam := 4.0 if npc.name in ["Элиас", "Мара", "Виктор"] else 16.0
             target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
             npc.set_meta("walk_target", target)
@@ -495,6 +507,14 @@ func _update_npcs(delta: float) -> void:
             npc.velocity.y = -0.5
             npc.move_and_slide()
             npc.rotation.y = atan2(-direction.x, -direction.z)
+        var limbs: Array = npc.get_meta("limbs")
+        var phase := float(npc.get_meta("walk_phase")) + float(Time.get_ticks_msec()) * 0.008
+        var gait := sin(phase) * (0.42 if walking else 0.04)
+        for limb_index in range(limbs.size()):
+            var limb = limbs[limb_index]
+            if is_instance_valid(limb):
+                var sign := 1.0 if limb_index == 0 or limb_index == 3 else -1.0
+                limb.rotation.x = gait * sign
 
 func _build_physics_props() -> void:
     for i in range(24):
