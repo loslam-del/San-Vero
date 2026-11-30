@@ -518,6 +518,16 @@ func _interact() -> void:
         vehicle_speed = 0.0
         _show_message("Ты сел в %s. Нажми взаимодействие, чтобы выйти." % nearest_vehicle.name)
         return
+    for npc in npcs:
+        if player.global_position.distance_to(npc.global_position) < 3.2:
+            var dialogue := [
+                "Привет! В центре сегодня довольно оживлённо.",
+                "Если поедешь на восток, увидишь сельские дома и поля.",
+                "Говорят, старые тоннели под островом ещё не все исследованы.",
+                "У заправки можно встретить водителей со всего острова."
+            ]
+            _show_message("%s: %s" % [npc.name, dialogue[rng.randi_range(0, dialogue.size() - 1)]])
+            return
     var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 4.5)
     query.exclude = [player.get_rid()]
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
