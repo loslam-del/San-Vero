@@ -14,6 +14,28 @@ San Vero is an unusually strange place, full of hidden secrets. Rumors say that 
 - **Sunny** — the second main character.
 - **Miku** — the third main character; she is a girl.
 
+Niko, Sunny, and Miku are friends who live together in the same house.
+
+## The friends' house
+
+At the beginning of the game, the friends' shared house is messy and full of clutter. As the story progresses, the player will be able to:
+
+- Pick up and remove rubbish and clutter.
+- Clean and organize rooms.
+- Improve and upgrade the house over time.
+- See the house's appearance and condition change as improvements are made.
+
+The house is intended to become a personal home base that reflects the player's progress through the story.
+
+## Physics and interaction
+
+- **Ragdoll physics:** characters can react physically to falls, impacts, and collisions.
+- **Physical object interaction:** many suitable objects can be picked up and held in the character's hands.
+- **Carry and drop:** held objects can be moved, carried, and dropped.
+- **Physics simulation:** loose objects can fall, collide with the environment and other objects, and be moved through interaction.
+
+These systems should feel responsive and fun while remaining optimized for Android. Physics interactions will be implemented selectively where they add meaningful gameplay and do not overload performance.
+
 ## Game vision
 
 - A large, explorable modern city with distinct districts
@@ -22,10 +44,12 @@ San Vero is an unusually strange place, full of hidden secrets. Rumors say that 
 - A complete story with missions, dialogue, mysteries, and an ending
 - Touch-friendly Android controls and adjustable graphics
 - Exploration, driving, and minigames
+- A shared home that can be cleaned and upgraded as the story progresses
+- Ragdoll reactions and physics-based object interaction
 
 ## Development approach
 
-The project will be built in playable stages, starting with a small optimized city block and a controllable character. The world will expand as core systems become stable on Android.
+The project will be built in playable stages, starting with a small optimized city block and a controllable character. The world will expand as core systems become stable on Android. The house, object interaction, and ragdoll systems will also be prototyped before being expanded across the full game.
 
 ## Engine
 
@@ -36,9 +60,13 @@ Planned: Godot 4 (3D).
 - [x] Repository created
 - [x] Initial game vision documented
 - [x] City lore and main characters documented
+- [x] Friends' shared house and its clean-up / upgrade progression documented
+- [x] Ragdoll physics and physics-based object interaction documented
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
+- [ ] Prototype the shared house
+- [ ] Prototype object pickup and ragdoll physics
 
 ## Original content
 
