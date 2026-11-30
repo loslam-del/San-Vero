@@ -532,3 +532,8 @@ Three optional one-time city errands can be completed by walking to their glowin
 - Find a lost envelope near the offices — 65 credits.
 
 Completed errands are stored with the existing save slot data, and the rewards are added to the player's in-game credits. The buildings are currently exterior placeholder geometry; their interiors, real NPC traffic, working buses, and full city services remain future development.
+
+
+## First living-city prototype
+
+The first city-life pass adds eight named residents with different occupations, colors, walking routes, and short dialogue sets. Residents patrol sidewalks around both sides of the central channel. The player can approach a resident and press the interact action to hear the next line. This is a lightweight prototype: residents do not yet have full daily schedules, relationship systems, voice acting, or detailed animated character models.
