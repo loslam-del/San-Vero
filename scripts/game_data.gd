@@ -18,6 +18,9 @@ func advance_time(delta:float)->void:
         elapsed_day_seconds-=day_length_seconds
         current_day+=1
         day_changed.emit(current_day)
+func get_game_hour() -> int:
+    return int(floor((elapsed_day_seconds / maxf(1.0, day_length_seconds)) * 24.0)) % 24
+
 func get_hero_stats(hero_name:String="")->Dictionary:
     var key:=hero_name if hero_name!="" else active_hero
     return HERO_STATS.get(key,HERO_STATS["Niko"]).duplicate(true)
