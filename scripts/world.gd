@@ -8,6 +8,7 @@ var day_label: Label
 var hero_label: Label
 var music_label: Label
 var event_director: SanVeroEventDirector
+var device_menu: SanVeroDeviceMenu
 
 func _ready() -> void:
     _create_environment()
@@ -29,6 +30,8 @@ func _ready() -> void:
     add_child(event_director)
     event_director.event_message.connect(_show_message)
     _create_hud()
+    device_menu = SanVeroDeviceMenu.new()
+    add_child(device_menu)
     player.stats_changed.connect(_update_stats)
     player.hero_changed.connect(_update_hero_label)
     MusicPlayer.track_changed.connect(_update_music_label)
@@ -43,6 +46,9 @@ func _process(delta: float) -> void:
     GameData.advance_time(delta)
     if Input.is_action_just_pressed("music_toggle"):
         _toggle_music()
+    if Input.is_key_pressed(KEY_P) and Input.is_key_pressed(KEY_CTRL):
+        if device_menu and not device_menu.visible:
+            device_menu.open_menu()
     if _message_time > 0.0:
         _message_time -= delta
         if _message_time <= 0.0 and message_label:
@@ -264,6 +270,7 @@ func _create_hud() -> void:
     music_label.position = Vector2(18, 175)
     music_label.size = Vector2(360, 28)
     layer.add_child(music_label)
+    _add_ui_button(layer, "Устройства", Vector2(-180, 18), Callable(self, "_open_devices"))
     _add_ui_button(layer, "♫ Play/Pause", Vector2(-210, -185), Callable(self, "_toggle_music"))
     _add_ui_button(layer, "Следующий трек", Vector2(-210, -245), Callable(self, "_next_track"))
     _add_ui_button(layer, "Предыдущий трек", Vector2(-210, -305), Callable(self, "_previous_track"))
@@ -308,6 +315,10 @@ func _add_ui_button(layer:CanvasLayer, caption:String, offset:Vector2, callback:
     button.position=offset
     layer.add_child(button)
     button.pressed.connect(callback)
+
+func _open_devices()->void:
+    if device_menu:
+        device_menu.open_menu()
 
 func _toggle_music()->void:
     MusicPlayer.play_pause()
