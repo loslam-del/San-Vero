@@ -71,6 +71,9 @@ func _make_device_tab(device_id: String) -> Control:
     var summary := Label.new()
     summary.name = "Summary"
     page.add_child(summary)
+    var actions := HBoxContainer.new()
+    actions.name = "QuickActions"
+    page.add_child(actions)
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     page.add_child(scroll)
@@ -131,6 +134,14 @@ func _refresh(_device_id: String = "") -> void:
                 summary.text = "ПАМЯТЬ: %s / %s ГБ свободно     БАТАРЕЯ: %s%%     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), roundi(100.0 * float(device["battery"]) / max(1.0, float(device.get("battery_capacity", 100)))), device["condition"]]
             else:
                 summary.text = "SSD: %s / %s ГБ свободно     RAM: %s ГБ     CPU: %s     GPU: %s     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), device["ram_gb"], _part_name(str(device["parts"]["cpu"])), _part_name(str(device["parts"]["gpu"])), device["condition"]]
+            var actions: HBoxContainer = page.get_node("QuickActions")
+            _clear(actions)
+            if device_id == "phone":
+                var charge := Button.new()
+                charge.text = "ЗАРЯДИТЬ НА СТАНЦИИ — 15₡ (+25%)"
+                charge.custom_minimum_size = Vector2(280, 44)
+                charge.pressed.connect(_charge_phone)
+                actions.add_child(charge)
             var list: VBoxContainer = page.get_node("AppList")
             _clear(list)
             for entry in DeviceManager.get_app_catalog(device_id):
@@ -190,8 +201,13 @@ func _refresh(_device_id: String = "") -> void:
                 label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
                 label.text = ("Смартфон" if device_id == "phone" else "Компьютер") + " · состояние %d%%" % condition
                 row.add_child(label)
+                var self_fix := Button.new()
+                self_fix.text = "ОБСЛУЖИТЬ САМОМУ — 60₡ (+15%)"
+                self_fix.disabled = condition >= 100
+                self_fix.pressed.connect(_self_diagnose.bind(device_id))
+                row.add_child(self_fix)
                 var repair := Button.new()
-                repair.text = "В МАСТЕРСКОЙ — 180₡"
+                repair.text = "МАСТЕРСКАЯ — 180₡ (100%)"
                 repair.disabled = condition >= 100
                 repair.pressed.connect(_repair.bind(device_id))
                 row.add_child(repair)
@@ -227,6 +243,14 @@ func _replace_part(device_id: String, part_id: String) -> void:
 
 func _replace_by_master(device_id: String, part_id: String) -> void:
     DeviceManager.replace_part_by_master(device_id, part_id)
+    _refresh()
+
+func _charge_phone() -> void:
+    DeviceManager.charge_phone()
+    _refresh()
+
+func _self_diagnose(device_id: String) -> void:
+    DeviceManager.self_diagnose(device_id)
     _refresh()
 
 func _repair(device_id: String) -> void:
