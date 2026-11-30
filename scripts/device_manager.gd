@@ -13,6 +13,7 @@ var devices := {
         "storage_mb": 128000,
         "used_mb": 0,
         "battery": 100,
+        "battery_capacity": 100,
         "condition": 100,
         "parts": {"storage": "phone_128", "battery": "phone_battery"},
         "installed": []
@@ -48,8 +49,8 @@ const APPS := {
 const PARTS := {
     "phone_128": {"name": "Phone storage 128 GB", "slot": "storage", "capacity_mb": 128000, "price": 0, "device": "phone"},
     "phone_256": {"name": "Phone storage 256 GB", "slot": "storage", "capacity_mb": 256000, "price": 420, "device": "phone"},
-    "phone_battery": {"name": "Phone battery", "slot": "battery", "price": 0, "device": "phone"},
-    "phone_battery_plus": {"name": "High-capacity battery", "slot": "battery", "price": 260, "device": "phone"},
+    "phone_battery": {"name": "Phone battery 100%", "slot": "battery", "battery_capacity": 100, "price": 0, "device": "phone"},
+    "phone_battery_plus": {"name": "High-capacity battery 150%", "slot": "battery", "battery_capacity": 150, "price": 260, "device": "phone"},
     "ssd_512": {"name": "SSD 512 GB", "slot": "storage", "capacity_mb": 512000, "price": 0, "device": "pc"},
     "ssd_1tb": {"name": "SSD 1 TB", "slot": "storage", "capacity_mb": 1024000, "price": 520, "device": "pc"},
     "ssd_2tb": {"name": "SSD 2 TB", "slot": "storage", "capacity_mb": 2048000, "price": 980, "device": "pc"},
@@ -85,7 +86,8 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
             return {"ok": false, "message": "Телефон разряжен."}
         devices[device_id]["battery"] = max(0, int(devices[device_id]["battery"]) - 2)
         save_devices()
-        return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nБатарея: " + str(devices[device_id]["battery"]) + "%"}
+        var battery_percent := roundi(100.0 * float(devices[device_id]["battery"]) / max(1.0, float(devices[device_id].get("battery_capacity", 100))))
+        return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nБатарея: " + str(battery_percent) + "%"}
     var requirements := {
         "pc_browser": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "pc_archive": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
@@ -173,11 +175,28 @@ func replace_part(device_id: String, part_id: String) -> bool:
         devices[device_id]["cpu"] = part_id
     elif slot == "gpu":
         devices[device_id]["gpu"] = part_id
+    elif slot == "battery":
+        devices[device_id]["battery_capacity"] = int(part["battery_capacity"])
+        devices[device_id]["battery"] = int(part["battery_capacity"])
     devices[device_id]["parts"][slot] = part_id
     GameData.money -= price
     save_devices()
     device_changed.emit(device_id)
     notice.emit("Component replaced: " + str(part["name"]))
+    return true
+
+func replace_part_by_master(device_id: String, part_id: String) -> bool:
+    if not PARTS.has(part_id):
+        return false
+    var total_cost := int(PARTS[part_id].get("price", 0)) + 100
+    if int(GameData.money) < total_cost:
+        notice.emit("Не хватает денег на деталь и работу мастера.")
+        return false
+    if not replace_part(device_id, part_id):
+        return false
+    GameData.money -= 100
+    save_devices()
+    notice.emit("Мастер установил комплектующую. Работа: 100₡.")
     return true
 
 func pay_for_repair(device_id: String) -> bool:
