@@ -109,11 +109,15 @@ func _build_shell() -> void:
 
     var separator := VSeparator.new()
     body_row.add_child(separator)
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    body_row.add_child(scroll)
     _content = VBoxContainer.new()
     _content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    _content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    _content.add_theme_constant_override("separation", 12)
-    body_row.add_child(_content)
+    _content.add_theme_constant_override("separation", 10)
+    scroll.add_child(_content)
 
     var footer := HBoxContainer.new()
     outer.add_child(footer)
@@ -132,6 +136,7 @@ func _build_shell() -> void:
     footer.add_child(version)
 
 func _clear_content() -> void:
+    _feedback = null
     for child in _content.get_children():
         child.queue_free()
 
@@ -177,10 +182,10 @@ func _show_saves() -> void:
         slot_label.add_theme_color_override("font_color", Color(0.85, 0.9, 0.94))
         row.add_child(slot_label)
         var save_button := _button("Сохранить", true)
-        save_button.pressed.connect(func(): save_slot_requested.emit(slot))
+        save_button.pressed.connect(func(): save_slot_requested.emit(slot); _show_home())
         row.add_child(save_button)
         var load_button := _button("Загрузить", false)
-        load_button.pressed.connect(func(): load_slot_requested.emit(slot))
+        load_button.pressed.connect(func(): load_slot_requested.emit(slot); _show_home())
         row.add_child(load_button)
 
 func _show_beta() -> void:
