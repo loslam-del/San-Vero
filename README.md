@@ -389,10 +389,10 @@ Planned: Godot 4 (3D).
 - [ ] Write the full dialogue and mission flow for the four-hour main story
 - [ ] Design the smartphone UI and implement its apps in stages
 - [ ] Confirm the game's title
-- [ ] Create the Godot project structure
+- [x] Create the Godot project structure
 - [ ] Build the first playable city block
 - [ ] Prototype the shared house
-- [ ] Prototype character selection, object pickup, and ragdoll physics
+- [x] Prototype basic character switching and attribute-based movement
 - [ ] Prototype inventory, food, and an enterable building
 
 ## Original content
@@ -414,7 +414,7 @@ The repository now contains the first code foundation rather than documentation 
 - Secret discovery trigger zones with on-screen notifications.
 - On-screen touch buttons for movement and entering/exiting vehicles, alongside keyboard controls.
 
-**Prototype limitations:** this is a graybox test scene made from primitive shapes. It is not yet the finished island, a large vehicle roster, a polished mobile control scheme, or the full story. Vehicle models, boat variants, swimming, proper water physics, save/load, character switching, NPC routines, buildings, and the planned secret chains remain development tasks.
+**Prototype limitations:** this is a graybox test scene made from primitive shapes. It is not yet the finished island, a large vehicle roster, a polished mobile control scheme, or the full story. Vehicle models, boat variants, swimming, proper water physics, NPC routines, enterable buildings, and the planned secret chains remain development tasks. The current save slots and hero switching are early prototype versions.
 
 
 ## New gameplay systems
@@ -427,3 +427,13 @@ The repository now contains the first code foundation rather than documentation 
 - **Unexplained events:** a procedural event director periodically creates original island anomalies, such as strange signals, distant lights, interrupted tracks, and unusual traces. The player can investigate glowing event locations before they disappear; discoveries are recorded with secrets.
 
 These are prototype implementations using simple placeholder visuals and timing. They are inspired by the broad atmosphere of mysterious investigation games, not copied characters, events, or assets.
+
+
+### Prototype systems added in the latest update
+
+- Three local save slots (1–3) with world day, position, survival stats, selected hero, money, and discovered secrets.
+- A ten-minute in-game day cycle and visible day counter.
+- Six character attributes for all three heroes; speed, endurance, agility, driving, and observation already affect prototype gameplay. Strength is recorded as a character attribute for upcoming heavy-object interactions.
+- A local playlist system with play/pause, previous/next, and automatic track advance. Add your own audio files to `music/` to populate it.
+- Original random anomaly events that appear around the island and can be investigated. Miku's higher observation value increases the discovery radius.
+- Expanded keyboard and Android touch controls.

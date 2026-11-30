@@ -27,7 +27,9 @@ func _physics_process(delta: float) -> void:
 
     var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
     var steering := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
-    _speed = move_toward(_speed, throttle * max_speed, acceleration * delta)
+    var driver_stats := GameData.get_hero_stats(driver.active_hero)
+    var driving_factor := 0.75 + float(driver_stats["driving"]) * 0.05
+    _speed = move_toward(_speed, throttle * max_speed * driving_factor, acceleration * driving_factor * delta)
 
     if absf(_speed) > 0.15:
         rotation.y -= steering * turn_speed * delta * signf(_speed)
