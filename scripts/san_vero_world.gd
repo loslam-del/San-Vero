@@ -83,6 +83,7 @@ func _ready() -> void:
     rng.seed = 1476
     _build_environment()
     _build_island_roads()
+    _build_street_details()
     _build_city_districts()
     _build_rural_district()
     _build_coast_and_landmarks()
@@ -303,6 +304,77 @@ func _build_island_roads() -> void:
     for x in [-147.0, -105.0, -63.0, 63.0, 105.0, 147.0]:
         for z in [-147.0, -63.0, 21.0, 105.0, 147.0]:
             _mesh_box("ServiceLane", Vector3(x, 0.18, z), Vector3(5.2, 0.13, 35), Color(0.19, 0.2, 0.19), false)
+
+func _build_street_details() -> void:
+    # Street furniture gives the road network believable scale and a lived-in
+    # city silhouette; these are actual modeled props, not post-processing.
+    for road_x in [-168.0, -126.0, -84.0, -42.0, 42.0, 84.0, 126.0, 168.0]:
+        for z in range(-150, 151, 60):
+            _street_lamp(Vector3(road_x - 5.9, 0.0, float(z)))
+            _street_lamp(Vector3(road_x + 5.9, 0.0, float(z + 30)))
+    for road_z in [-168.0, -126.0, -84.0, -42.0, 42.0, 84.0, 126.0, 168.0]:
+        for x in range(-150, 151, 60):
+            _street_lamp(Vector3(float(x), 0.0, road_z - 5.9))
+    _street_bench(Vector3(-112.0, 0.0, -12.0), 0.0)
+    _street_bench(Vector3(-98.0, 0.0, -12.0), 0.0)
+    _street_bench(Vector3(-105.0, 0.0, -34.0), PI)
+    _street_bin(Vector3(-119.0, 0.0, -21.0))
+    _street_bin(Vector3(-91.0, 0.0, -21.0))
+    _street_bench(Vector3(-63.0, 0.0, 114.0), 0.0)
+    _street_bin(Vector3(-55.0, 0.0, 105.0))
+    _street_bench(Vector3(63.0, 0.0, 114.0), 0.0)
+    _street_bin(Vector3(71.0, 0.0, 105.0))
+
+
+func _street_lamp(pos: Vector3) -> void:
+    var metal := Color(0.105, 0.13, 0.15)
+    _mesh_cylinder("StreetLampBase", pos + Vector3(0.0, 0.14, 0.0), 0.23, 0.28, metal, false)
+    _mesh_cylinder("StreetLampPole", pos + Vector3(0.0, 2.62, 0.0), 0.085, 5.0, metal.lightened(0.12), false)
+    _mesh_cylinder("StreetLampCollar", pos + Vector3(0.0, 4.85, 0.0), 0.13, 0.16, Color(0.22, 0.25, 0.25), false)
+    _mesh_box("StreetLampArm", pos + Vector3(0.52, 4.92, 0.0), Vector3(1.05, 0.09, 0.09), metal, false)
+    _mesh_box("StreetLampHousing", pos + Vector3(1.02, 4.82, 0.0), Vector3(0.58, 0.18, 0.34), Color(0.16, 0.19, 0.20), false)
+    var bulb := MeshInstance3D.new()
+    var bulb_mesh := BoxMesh.new()
+    bulb_mesh.size = Vector3(0.43, 0.035, 0.23)
+    bulb.mesh = bulb_mesh
+    bulb.position = pos + Vector3(1.02, 4.715, 0.0)
+    var bulb_mat := StandardMaterial3D.new()
+    bulb_mat.albedo_color = Color(1.0, 0.78, 0.42)
+    bulb_mat.emission_enabled = true
+    bulb_mat.emission = Color(1.0, 0.62, 0.25)
+    bulb_mat.emission_energy_multiplier = 1.8
+    bulb.material_override = bulb_mat
+    add_child(bulb)
+
+
+func _street_bench(pos: Vector3, facing: float) -> void:
+    var bench := Node3D.new()
+    bench.name = "StreetBench"
+    bench.position = pos
+    bench.rotation.y = facing
+    add_child(bench)
+    var wood := Color(0.38, 0.22, 0.12)
+    var frame := Color(0.12, 0.15, 0.16)
+    for i in range(4):
+        _add_box_visual(bench, Vector3(0.0, 0.56, -0.39 + float(i) * 0.26), Vector3(2.0, 0.10, 0.22), wood.lightened(float(i) * 0.025))
+    for side in [-1.0, 1.0]:
+        _add_box_visual(bench, Vector3(side * 0.78, 0.30, 0.0), Vector3(0.12, 0.58, 0.12), frame)
+        _add_box_visual(bench, Vector3(side * 0.78, 0.91, 0.34), Vector3(0.12, 0.88, 0.12), frame)
+    for i in range(3):
+        _add_box_visual(bench, Vector3(0.0, 0.78 + float(i) * 0.22, 0.34), Vector3(2.0, 0.12, 0.10), wood)
+
+
+func _street_bin(pos: Vector3) -> void:
+    var body := Node3D.new()
+    body.name = "StreetBin"
+    body.position = pos
+    add_child(body)
+    _add_box_visual(body, Vector3(0.0, 0.52, 0.0), Vector3(0.68, 1.0, 0.62), Color(0.16, 0.25, 0.24))
+    _add_box_visual(body, Vector3(0.0, 1.05, 0.0), Vector3(0.76, 0.12, 0.70), Color(0.09, 0.14, 0.14))
+    _add_box_visual(body, Vector3(0.0, 0.78, -0.316), Vector3(0.38, 0.18, 0.025), Color(0.055, 0.075, 0.07))
+    for side in [-1.0, 1.0]:
+        _mesh_cylinder_child(body, Vector3(side * 0.27, 0.18, 0.0), 0.07, 0.08, Color(0.07, 0.08, 0.08))
+
 
 func _build_city_districts() -> void:
     var districts := [
