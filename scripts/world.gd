@@ -9,6 +9,7 @@ var hero_label: Label
 var music_label: Label
 var event_director: SanVeroEventDirector
 var device_menu: SanVeroDeviceMenu
+var game_menu: SanVeroGameMenu
 var phone_flashlight: SpotLight3D
 var nearby_city_job: Dictionary = {}
 var nearby_citizen: SanVeroCitizen = null
@@ -39,6 +40,10 @@ func _ready() -> void:
     _create_hud()
     device_menu = SanVeroDeviceMenu.new()
     add_child(device_menu)
+    game_menu = SanVeroGameMenu.new()
+    add_child(game_menu)
+    game_menu.save_slot_requested.connect(_save_slot)
+    game_menu.load_slot_requested.connect(_load_slot)
     player.stats_changed.connect(_update_stats)
     player.interact_pressed.connect(_on_player_interact)
     player.hero_changed.connect(_update_hero_label)
@@ -641,19 +646,62 @@ func _create_pickup(pos: Vector3, kind: String, display_name: String) -> void:
 
 func _create_hud() -> void:
     var layer := CanvasLayer.new()
+    layer.layer = 5
     add_child(layer)
-    var panel := PanelContainer.new()
-    panel.position = Vector2(18, 18)
-    panel.custom_minimum_size = Vector2(310, 92)
-    layer.add_child(panel)
+
+    var status_panel := PanelContainer.new()
+    status_panel.position = Vector2(18, 18)
+    status_panel.custom_minimum_size = Vector2(365, 142)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.035, 0.055, 0.075, 0.84)
+    panel_style.border_color = Color(0.24, 0.43, 0.48, 0.9)
+    panel_style.set_border_width_all(1)
+    panel_style.set_corner_radius_all(12)
+    panel_style.content_margin_left = 14
+    panel_style.content_margin_right = 14
+    panel_style.content_margin_top = 10
+    panel_style.content_margin_bottom = 10
+    status_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(status_panel)
+
+    var status_box := VBoxContainer.new()
+    status_box.add_theme_constant_override("separation", 5)
+    status_panel.add_child(status_box)
+
+    var brand_label := Label.new()
+    brand_label.text = "SAN VERO   /   ОСТРОВ"
+    brand_label.add_theme_font_size_override("font_size", 12)
+    brand_label.add_theme_color_override("font_color", Color(0.43, 0.78, 0.76))
+    status_box.add_child(brand_label)
+
     hud_label = Label.new()
-    hud_label.text = "Голод: 100%   Жажда: 100%"
-    panel.add_child(hud_label)
+    hud_label.text = "Здоровье 100   •   Голод 100   •   Жажда 100"
+    hud_label.add_theme_font_size_override("font_size", 14)
+    hud_label.add_theme_color_override("font_color", Color(0.91, 0.94, 0.95))
+    status_box.add_child(hud_label)
+
+    day_label = Label.new()
+    day_label.add_theme_font_size_override("font_size", 13)
+    day_label.add_theme_color_override("font_color", Color(0.65, 0.78, 0.83))
+    status_box.add_child(day_label)
+
+    hero_label = Label.new()
+    hero_label.add_theme_font_size_override("font_size", 12)
+    hero_label.add_theme_color_override("font_color", Color(0.77, 0.82, 0.84))
+    status_box.add_child(hero_label)
+
+    music_label = Label.new()
+    music_label.add_theme_font_size_override("font_size", 11)
+    music_label.add_theme_color_override("font_color", Color(0.54, 0.72, 0.74))
+    status_box.add_child(music_label)
 
     message_label = Label.new()
-    message_label.position = Vector2(300, 24)
-    message_label.size = Vector2(680, 70)
+    message_label.position = Vector2(390, 28)
+    message_label.size = Vector2(500, 58)
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 17)
+    message_label.add_theme_color_override("font_color", Color(0.96, 0.91, 0.76))
     layer.add_child(message_label)
 
     _add_touch_button(layer, "↑", Vector2(-1200, -190), "move_forward")
@@ -663,25 +711,12 @@ func _create_hud() -> void:
     _add_touch_button(layer, "Прыжок", Vector2(-300, -110), "jump")
     _add_touch_button(layer, "Бег", Vector2(-390, -110), "sprint")
     _add_touch_button(layer, "Сесть / E", Vector2(-210, -110), "interact")
-    day_label = Label.new()
-    day_label.position = Vector2(18, 120)
-    layer.add_child(day_label)
-    hero_label = Label.new()
-    hero_label.position = Vector2(18, 145)
-    hero_label.size = Vector2(350, 48)
-    layer.add_child(hero_label)
-    music_label = Label.new()
-    music_label.position = Vector2(18, 175)
-    music_label.size = Vector2(360, 28)
-    layer.add_child(music_label)
-    _add_ui_button(layer, "Устройства", Vector2(-180, 18), Callable(self, "_open_devices"))
-    _add_ui_button(layer, "♫ Play/Pause", Vector2(-210, -185), Callable(self, "_toggle_music"))
-    _add_ui_button(layer, "Следующий трек", Vector2(-210, -245), Callable(self, "_next_track"))
-    _add_ui_button(layer, "Предыдущий трек", Vector2(-210, -305), Callable(self, "_previous_track"))
-    for slot in range(1, 4):
-        var y := 18.0 + float(slot - 1) * 58.0
-        _add_ui_button(layer, "Сохранить " + str(slot), Vector2(-310, y), Callable(self, "_save_slot").bind(slot))
-        _add_ui_button(layer, "Загрузить " + str(slot), Vector2(-160, y), Callable(self, "_load_slot").bind(slot))
+
+    _add_ui_button(layer, "Устройства", Vector2(-345, 18), Callable(self, "_open_devices"))
+    _add_ui_button(layer, "☰  МЕНЮ", Vector2(-185, 18), Callable(self, "_open_game_menu"))
+    _add_ui_button(layer, "♫ Музыка", Vector2(-185, 76), Callable(self, "_toggle_music"))
+    _add_ui_button(layer, "Следующий трек", Vector2(-185, 134), Callable(self, "_next_track"))
+
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var button := Button.new()
@@ -697,8 +732,8 @@ func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, act
     button.button_up.connect(func(): Input.action_release(action))
 
 func _update_stats(hunger: float, thirst: float) -> void:
-    if hud_label:
-        hud_label.text = "Голод: %d%%   Жажда: %d%%   Выносливость: %d%%" % [roundi(hunger), roundi(thirst), roundi(player.stamina)]
+    if hud_label and is_instance_valid(player):
+        hud_label.text = "HP %d   •   Голод %d%%   •   Жажда %d%%   •   Выносливость %d%%" % [roundi(player.health), roundi(hunger), roundi(thirst), roundi(player.stamina)]
 
 func _on_secret_found(secret_name: String) -> void:
     _show_message("Найден секрет: " + secret_name)
@@ -724,6 +759,10 @@ func _open_devices()->void:
     if device_menu:
         device_menu.open_menu()
 
+func _open_game_menu()->void:
+    if game_menu:
+        game_menu.open_menu()
+
 func _toggle_music()->void:
     MusicPlayer.play_pause()
     if not MusicPlayer.has_tracks():
@@ -746,7 +785,7 @@ func _update_day_label(day:int)->void:
 func _update_hero_label(hero_name:String)->void:
     if hero_label==null:return
     var s:=GameData.get_hero_stats(hero_name)
-    hero_label.text=hero_name+" | СИЛ "+str(s["strength"])+" СКР "+str(s["speed"])+" ВЫН "+str(s["endurance"])+" ЛОВ "+str(s["agility"])+" ВОЖ "+str(s["driving"])+" НАБЛ "+str(s["observation"])
+    hero_label.text="ГЕРОЙ: "+hero_name+"   •   СИЛ "+str(s["strength"])+" / СКР "+str(s["speed"])+" / НАБЛ "+str(s["observation"])
 
 func _save_slot(slot:int)->void:
     var state={"hero":player.active_hero,"position":player.global_position,"hunger":player.hunger,"thirst":player.thirst,"stamina":player.stamina}
