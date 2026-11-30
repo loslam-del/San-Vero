@@ -112,8 +112,8 @@ func _build_map_points() -> void:
     _add_map_point("SKATE PARK", "Скейт-парк", Vector3(-21, 0, -178), Color(0.34, 0.52, 0.58), "Площадка для трюков и отдыха")
     _add_map_point("OBSERVATORY", "Обсерватория", Vector3(150, 0, -178), Color(0.42, 0.48, 0.62), "Старая обсерватория на северном холме")
     _add_map_point("MEMORIAL GARDEN", "Мемориальный сад", Vector3(-18, 0, 178), Color(0.43, 0.57, 0.39), "Тихий сад у южного берега")
-    _add_map_point("SCRAPYARD", "Авторазборка", Vector3(176, 0, 76), Color(0.52, 0.42, 0.3), "Старая площадка списанных машин")
-    _add_map_point("CLIFF LOOKOUT", "Смотровая площадка", Vector3(185, 0, -112), Color(0.52, 0.62, 0.65), "Вид на океан и мосты")
+    _add_map_point("SCRAPYARD", "Авторазборка", Vector3(50, 0, 175), Color(0.52, 0.42, 0.3), "Старая площадка списанных машин")
+    _add_map_point("CLIFF LOOKOUT", "Смотровая площадка", Vector3(-185, 0, -118), Color(0.52, 0.62, 0.65), "Вид на океан и мосты")
     _add_map_point("WEST BEACH", "Западный пляж", Vector3(-183, 0, 92), Color(0.72, 0.64, 0.46), "Песчаная бухта с видом на порт")
     _add_map_point("RACE CIRCUIT", "Гоночный круг", Vector3(88, 0, -178), Color(0.32, 0.34, 0.36), "Короткая трасса для тестирования машин")
     _add_map_point("OLD BUNKER", "Старый бункер", Vector3(-188, 0, 8), Color(0.32, 0.36, 0.37), "Закрытый военный склад времён старого порта")
@@ -183,8 +183,8 @@ func _build_scenic_routes() -> void:
     _path_strip(Vector3(-21, 0.24, -173), Vector3(18, 0.14, 4.0))
     _path_strip(Vector3(150, 0.24, -173), Vector3(4.0, 0.14, 18))
     _path_strip(Vector3(-18, 0.24, 173), Vector3(18, 0.14, 4.0))
-    _path_strip(Vector3(172, 0.24, 76), Vector3(8, 0.14, 4.0))
-    _path_strip(Vector3(176.5, 0.24, -112), Vector3(17, 0.14, 4.0))
+    _path_strip(Vector3(46, 0.24, 171.5), Vector3(4.0, 0.14, 7.0))
+    _path_strip(Vector3(-176.5, 0.24, -118), Vector3(17, 0.14, 4.0))
     _path_strip(Vector3(-175.5, 0.24, 92), Vector3(15, 0.14, 4.0))
     _path_strip(Vector3(88, 0.24, -173), Vector3(4.0, 0.14, 18))
     _path_strip(Vector3(-178, 0.24, 8), Vector3(20, 0.14, 4.0))
@@ -208,7 +208,7 @@ func _path_strip(pos: Vector3, dims: Vector3) -> void:
 func _build_secret_caches() -> void:
     var positions := [
         Vector3(-184, 0, -58), Vector3(-21, 0, -178), Vector3(150, 0, -178),
-        Vector3(-18, 0, 178), Vector3(176, 0, 76), Vector3(185, 0, -112),
+        Vector3(-18, 0, 178), Vector3(50, 0, 175), Vector3(-185, 0, -118),
         Vector3(-183, 0, 92), Vector3(-188, 0, 8), Vector3(-174, 0, 178)
     ]
     var names := ["Маячный тайник", "Под рампой", "Звёздная заметка", "Садовый жетон", "Старый номер", "Монета смотрителя", "Бутылка с запиской", "Бункерный жетон", "Рыбацкий компас"]
