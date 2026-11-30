@@ -547,3 +547,8 @@ The city population prototype now includes 20 named residents with occupations, 
 ## City crowd population pass
 
 The city now creates 100 additional ambient residents on top of the 20 named, conversational NPCs (120 NPCs total). Ambient residents use lightweight procedural character meshes with varied clothing, skin and hair palettes, patrol routes, walk cycles, and the same compressed day schedule. They are intentionally non-interactive background pedestrians to preserve clear interaction with named characters. Their AI updates are throttled to reduce mobile CPU cost. This is a population prototype, not a guarantee of performance on every Android device; final crowd density should be profiled in Godot on target hardware.
+
+
+## Stylized blood effect system
+
+Added a restrained, non-graphic blood visual effect for character damage events: a few small red ground splashes that fade away over time. The player now exposes a health/damage interface, and damage calls the world effect hook. No dismemberment, exposed injuries, or graphic body damage. The current prototype does not yet include combat or an enemy attack source, so the damage hook is ready for future gameplay systems rather than being triggered by an existing weapon.
