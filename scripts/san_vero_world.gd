@@ -97,6 +97,7 @@ func _process(delta: float) -> void:
     if not game_started or game_paused:
         return
     clock = fposmod(clock + delta * 0.08, 24.0)
+    if Input.is_action_just_pressed("music_toggle"):\n        MusicPlayer.play_pause()
     _update_daylight()
     _npc_clock += delta
     if _npc_clock > 0.08:
@@ -603,6 +604,15 @@ func _build_hud() -> void:
     phone_btn.offset_bottom = 66
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
+    var music_btn := _make_button("МУЗЫКА", Vector2.ZERO, Vector2(112, 48))
+    music_btn.anchor_left = 1.0
+    music_btn.anchor_right = 1.0
+    music_btn.offset_left = -382
+    music_btn.offset_right = -264
+    music_btn.offset_top = 18
+    music_btn.offset_bottom = 66
+    music_btn.pressed.connect(MusicPlayer.play_pause)
+    hud.add_child(music_btn)
 
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
     var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
