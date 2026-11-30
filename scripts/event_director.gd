@@ -33,7 +33,11 @@ func _start_random_event()->void:
     _active_area.position=center+Vector3(randf_range(-24,24),0.8,randf_range(-24,24))
     var collision:=CollisionShape3D.new()
     var sphere:=SphereShape3D.new()
-    sphere.radius=2.8
+    var observation:=5.0
+    if player is SanVeroPlayer:
+        var hero_player:=player as SanVeroPlayer
+        observation=float(GameData.get_hero_stats(hero_player.active_hero)["observation"])
+    sphere.radius=2.8+observation*0.35
     collision.shape=sphere
     _active_area.add_child(collision)
     var orb:=MeshInstance3D.new()
