@@ -8,8 +8,13 @@ var _message_time: float = 0.0
 func _ready() -> void:
     _create_environment()
     _create_player()
-    _create_vehicle(Vector3(8, 0.8, 1), "car", "Машина")
-    _create_vehicle(Vector3(-8, 0.25, -5), "boat", "Лодка")
+    _create_vehicle(Vector3(8, 0.8, 1), "car", "Красный седан")
+    _create_vehicle(Vector3(-14, 0.8, 8), "car", "Городской хэтчбек")
+    _create_vehicle(Vector3(22, 0.8, -18), "car", "Спортивное купе")
+    _create_vehicle(Vector3(-25, 0.8, -20), "car", "Старый внедорожник")
+    _create_vehicle(Vector3(0, 0.25, -25), "boat", "Моторная лодка")
+    _create_vehicle(Vector3(0, 0.25, 0), "boat", "Рыбацкая лодка")
+    _create_vehicle(Vector3(0, 0.25, 25), "boat", "Скоростной катер")
     _create_secret(Vector3(15, 1, -12), "Тайник у берега")
     _create_secret(Vector3(-18, 1, 16), "Старая отметка шахты")
     _create_pickup(Vector3(4, 1, 6), "food", "Перекус")
@@ -223,10 +228,10 @@ func _create_hud() -> void:
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     layer.add_child(message_label)
 
-    _add_touch_button(layer, "↑", Vector2(90, -190), "move_forward")
-    _add_touch_button(layer, "↓", Vector2(90, -95), "move_back")
-    _add_touch_button(layer, "←", Vector2(18, -95), "move_left")
-    _add_touch_button(layer, "→", Vector2(162, -95), "move_right")
+    _add_touch_button(layer, "↑", Vector2(-1200, -190), "move_forward")
+    _add_touch_button(layer, "↓", Vector2(-1200, -95), "move_back")
+    _add_touch_button(layer, "←", Vector2(-1272, -95), "move_left")
+    _add_touch_button(layer, "→", Vector2(-1128, -95), "move_right")
     _add_touch_button(layer, "Сесть / выйти", Vector2(-210, -110), "interact")
 
 func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
