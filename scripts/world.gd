@@ -46,9 +46,6 @@ func _process(delta: float) -> void:
     GameData.advance_time(delta)
     if Input.is_action_just_pressed("music_toggle"):
         _toggle_music()
-    if Input.is_key_pressed(KEY_P) and Input.is_key_pressed(KEY_CTRL):
-        if device_menu and not device_menu.visible:
-            device_menu.open_menu()
     if _message_time > 0.0:
         _message_time -= delta
         if _message_time <= 0.0 and message_label:
