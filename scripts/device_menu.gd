@@ -147,7 +147,7 @@ func _refresh(_device_id: String = "") -> void:
             var summary: Label = page.get_node("Summary")
             var storage_free := DeviceManager.get_free_storage(device_id)
             if device_id == "phone":
-                summary.text = "ПАМЯТЬ: %s / %s ГБ свободно     БАТАРЕЯ: %s%%     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), roundi(100.0 * float(device["battery"]) / max(1.0, float(device.get("battery_capacity", 100)))), device["condition"]]
+                summary.text = "%s     ПАМЯТЬ: %s / %s ГБ свободно     БАТАРЕЯ: %s%%     СОСТОЯНИЕ: %s%%" % [device.get("name", "Смартфон"), _gb(storage_free), _gb(int(device["storage_mb"])), roundi(100.0 * float(device["battery"]) / max(1.0, float(device.get("battery_capacity", 100)))), device["condition"]]
             else:
                 summary.text = "SSD: %s / %s ГБ свободно     RAM: %s ГБ     CPU: %s     GPU: %s     СОСТОЯНИЕ: %s%%" % [_gb(storage_free), _gb(int(device["storage_mb"])), device["ram_gb"], _part_name(str(device["parts"]["cpu"])), _part_name(str(device["parts"]["gpu"])), device["condition"]]
             var actions: HBoxContainer = page.get_node("QuickActions")
