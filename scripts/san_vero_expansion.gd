@@ -382,6 +382,8 @@ func _prepare_vehicle(car: CharacterBody3D) -> void:
             car.set_meta("body_mesh", child)
             break
     car.set_meta("base_color", base_color)
+    var hood := _visual_box(car, Vector3(0, 0.76, -1.45), Vector3(1.72, 0.16, 1.0), base_color.lightened(0.08))
+    car.set_meta("hood_mesh", hood)
     var front := _visual_box(car, Vector3(0, 0.02, -2.04), Vector3(2.05, 0.18, 0.18), Color(0.12, 0.13, 0.14))
     var rear := _visual_box(car, Vector3(0, 0.02, 2.04), Vector3(2.05, 0.18, 0.18), Color(0.12, 0.13, 0.14))
     car.set_meta("front_bumper", front)
@@ -403,6 +405,13 @@ func _spawn_vehicle(label: String, tint: Color, pos: Vector3) -> CharacterBody3D
     var body := _visual_box(car, Vector3(0, 0.35, 0), Vector3(2.0, 0.75, 4.2), tint)
     car.set_meta("body_mesh", body)
     _visual_box(car, Vector3(0, 1.0, -0.12), Vector3(1.65, 0.72, 1.95), Color(0.12, 0.23, 0.29))
+    _visual_box(car, Vector3(0, 0.78, -1.45), Vector3(1.72, 0.16, 1.0), tint.lightened(0.08))
+    _visual_box(car, Vector3(0, 0.28, -2.13), Vector3(0.72, 0.22, 0.08), Color(0.08, 0.1, 0.11))
+    for side in [-1.0, 1.0]:
+        _visual_box(car, Vector3(side * 1.01, 0.38, 0.05), Vector3(0.08, 0.5, 1.42), tint.darkened(0.12))
+        _visual_box(car, Vector3(side * 0.84, 0.98, -0.68), Vector3(0.06, 0.42, 0.7), Color(0.16, 0.29, 0.34))
+        _visual_box(car, Vector3(side * 0.84, 0.98, 0.48), Vector3(0.06, 0.42, 0.62), Color(0.16, 0.29, 0.34))
+        _visual_box(car, Vector3(side * 1.12, 0.82, -0.78), Vector3(0.24, 0.12, 0.22), Color(0.12, 0.13, 0.14))
     for x in [-0.98, 0.98]:
         for z in [-1.28, 1.28]:
             var wheel := MeshInstance3D.new()
