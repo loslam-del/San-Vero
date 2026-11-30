@@ -11,11 +11,13 @@ var event_director: SanVeroEventDirector
 var device_menu: SanVeroDeviceMenu
 var phone_flashlight: SpotLight3D
 var nearby_city_job: Dictionary = {}
+var nearby_citizen: SanVeroCitizen = null
 
 func _ready() -> void:
     _create_environment()
     _create_city_streets()
     _create_player()
+    _create_city_citizens()
     _create_vehicle(Vector3(8, 0.8, 1), "car", "Красный седан")
     _create_vehicle(Vector3(-14, 0.8, 8), "car", "Городской хэтчбек")
     _create_vehicle(Vector3(22, 0.8, -18), "car", "Спортивное купе")
@@ -179,6 +181,78 @@ func _create_city_streets() -> void:
     _create_city_job(Vector3(28, 0.8, 20), "office_envelope", "Потерянный конверт у офисов", 65)
 
 
+
+func _create_city_citizens() -> void:
+    # Residents use sidewalk patrol routes and can be approached for short conversations.
+    _spawn_citizen("Элиас", "Курьер", Color(0.78, 0.43, 0.27),
+        [Vector3(-27, 0, -39), Vector3(-27, 0, -22), Vector3(-27, 0, -5), Vector3(-27, 0, 12)],
+        ["Опять доставка в архив. В этом городе письма иногда приходят раньше, чем их отправляют.",
+         "Если ищешь старые документы, попробуй начать с городского архива.",
+         "На площади сегодня тихо. Слишком тихо для San Vero."])
+    _spawn_citizen("Мара", "Бариста", Color(0.35, 0.62, 0.48),
+        [Vector3(-27, 0, -13), Vector3(-27, 0, -4), Vector3(-25, 0, 4), Vector3(-18, 0, 8)],
+        ["В кафе сегодня новый сорт кофе. Правда, поставщик опять перепутал накладные.",
+         "Говорят, в старой части города есть дома, которых нет ни на одной карте.",
+         "Заглядывай в кафе. Иногда за чашкой кофе узнаёшь больше, чем из газет."])
+    _spawn_citizen("Том", "Механик", Color(0.35, 0.48, 0.72),
+        [Vector3(27, 0, -38), Vector3(27, 0, -25), Vector3(27, 0, -12), Vector3(27, 0, 1)],
+        ["Мастерская открыта, но редкие детали достать всё сложнее.",
+         "Старые моторы острова устроены странно. Некоторые детали не похожи ни на одну известную модель.",
+         "Если найдёшь запчасти возле офисов, отнеси их в мастерскую."])
+    _spawn_citizen("Лина", "Студентка", Color(0.73, 0.42, 0.66),
+        [Vector3(27, 0, 8), Vector3(27, 0, 20), Vector3(27, 0, 33), Vector3(27, 0, 41)],
+        ["Я собираю истории жителей для университетского проекта.",
+         "Ты замечал, что некоторые улицы выглядят старше самих зданий?",
+         "В архиве есть записи о первом появлении острова. Но часть страниц вырвана."])
+    _spawn_citizen("Рен", "Работник порта", Color(0.72, 0.63, 0.36),
+        [Vector3(16.8, 0, 39), Vector3(16.8, 0, 25), Vector3(16.8, 0, 11), Vector3(16.8, 0, -3)],
+        ["В порту ночью слышны шаги, хотя причалы пустые.",
+         "Море вокруг острова иногда приносит вещи с очень старыми датами.",
+         "Не уходи далеко от берега в туман. Тут легко потерять ориентиры."])
+    _spawn_citizen("Сора", "Фотограф", Color(0.42, 0.68, 0.78),
+        [Vector3(-16.8, 0, 38), Vector3(-16.8, 0, 23), Vector3(-16.8, 0, 8), Vector3(-16.8, 0, -7)],
+        ["Я фотографирую город каждый день. На снимках иногда появляются лишние окна.",
+         "На третьем мосту свет отражается не так, как должен.",
+         "Если увидишь необычное свечение, не спеши подходить. Сначала сделай снимок."])
+    _spawn_citizen("Виктор", "Охранник", Color(0.38, 0.4, 0.46),
+        [Vector3(16.8, 0, -38), Vector3(16.8, 0, -25), Vector3(16.8, 0, -12), Vector3(16.8, 0, 1)],
+        ["Следи за своими вещами. В последнее время пропадают конверты и посылки.",
+         "Я не верю слухам о шахте. Но вход туда лучше не искать в одиночку.",
+         "У офисов потеряли важный конверт. Если найдёшь — отнеси его владельцу."])
+    _spawn_citizen("Ника", "Жительница", Color(0.78, 0.58, 0.48),
+        [Vector3(-27, 0, 18), Vector3(-27, 0, 29), Vector3(-27, 0, 40), Vector3(-21, 0, 40)],
+        ["Я живу здесь давно, но до сих пор не понимаю, почему город не отмечен на картах.",
+         "В некоторые дни часы на площади отстают ровно на семь минут.",
+         "Санни, кажется, знает короткий путь через узкие переулки."])
+
+
+func _spawn_citizen(person_name: String, occupation: String, tint: Color, route: Array[Vector3], lines: Array[String]) -> void:
+    var citizen := SanVeroCitizen.new()
+    citizen.name = "Citizen_" + person_name
+    citizen.configure(person_name, occupation, tint, route, lines)
+    citizen.position = route[0]
+    citizen.player_entered.connect(_on_citizen_entered)
+    citizen.player_exited.connect(_on_citizen_exited)
+    add_child(citizen)
+
+
+func _on_citizen_entered(citizen: SanVeroCitizen) -> void:
+    nearby_citizen = citizen
+    _show_message(citizen.display_name + " — " + citizen.occupation + ". Нажми E, чтобы поговорить.")
+
+
+func _on_citizen_exited(citizen: SanVeroCitizen) -> void:
+    if nearby_citizen == citizen:
+        nearby_citizen = null
+
+
+func _talk_to_citizen(citizen: SanVeroCitizen) -> void:
+    if not is_instance_valid(citizen):
+        nearby_citizen = null
+        return
+    _show_message(citizen.display_name + ": " + citizen.next_dialogue())
+
+
 func _create_city_job(pos: Vector3, job_id: String, title: String, reward: int) -> void:
     if GameData.completed_city_jobs.has(job_id):
         return
@@ -222,6 +296,9 @@ func _on_city_job_exited(body: Node3D, job: Dictionary) -> void:
         nearby_city_job = {}
 
 func _on_player_interact() -> void:
+    if is_instance_valid(nearby_citizen):
+        _talk_to_citizen(nearby_citizen)
+        return
     if nearby_city_job.is_empty():
         return
     var job_id := str(nearby_city_job["id"])
