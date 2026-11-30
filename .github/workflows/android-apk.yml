@@ -121,6 +121,30 @@ jobs:
       - name: Validate GDScript before export
         run: godot --headless --editor --path . --quit --check-only
 
+      - name: Download Kenney CC0 3D assets
+        run: |
+          mkdir -p assets/vehicles assets/buildings assets/characters
+          BASE="https://raw.githubusercontent.com/Hidencod/tge-assets/main/packs"
+          curl -L --fail --retry 3 "$BASE/car-kit/sedan.glb" -o assets/vehicles/sedan.glb
+          curl -L --fail --retry 3 "$BASE/car-kit/hatchback-sports.glb" -o assets/vehicles/hatchback.glb
+          curl -L --fail --retry 3 "$BASE/car-kit/suv.glb" -o assets/vehicles/suv.glb
+          curl -L --fail --retry 3 "$BASE/car-kit/truck.glb" -o assets/vehicles/truck.glb
+          curl -L --fail --retry 3 "$BASE/car-kit/van.glb" -o assets/vehicles/van.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-commercial/building-a.glb" -o assets/buildings/commercial-a.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-commercial/building-b.glb" -o assets/buildings/commercial-b.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-commercial/building-c.glb" -o assets/buildings/commercial-c.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-commercial/building-d.glb" -o assets/buildings/commercial-d.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-suburban/building-type-a.glb" -o assets/buildings/suburban-a.glb
+          curl -L --fail --retry 3 "$BASE/city-kit-suburban/building-type-b.glb" -o assets/buildings/suburban-b.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-male-a.glb" -o assets/characters/male-a.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-male-b.glb" -o assets/characters/male-b.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-male-c.glb" -o assets/characters/male-c.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-female-a.glb" -o assets/characters/female-a.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-female-b.glb" -o assets/characters/female-b.glb
+          curl -L --fail --retry 3 "$BASE/mini-characters/character-female-c.glb" -o assets/characters/female-c.glb
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/Hidencod/tge-assets/main/LICENSE" -o assets/KENNEY_CC0_LICENSE.txt
+          test "$(find assets -name '*.glb' | wc -l)" -eq 17
+
       - name: Import project resources
         run: godot --headless --editor --path . --quit
 
