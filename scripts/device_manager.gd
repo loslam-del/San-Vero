@@ -87,7 +87,19 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
         devices[device_id]["battery"] = max(0, int(devices[device_id]["battery"]) - 2)
         save_devices()
         var battery_percent := roundi(100.0 * float(devices[device_id]["battery"]) / max(1.0, float(devices[device_id].get("battery_capacity", 100))))
-        return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nБатарея: " + str(battery_percent) + "%"}
+        var phone_message := str(APPS[app_id]["description"])
+        if app_id == "phone_map":
+            phone_message = "КАРТА SAN VERO\\nНайдено секретов: %d\\nВсе обнаруженные места отмечены в журнале." % GameData.discovered_secrets.size()
+        elif app_id == "phone_bank":
+            phone_message = "БАНК SAN VERO\\nТекущий баланс: %d₡" % GameData.money
+        elif app_id == "phone_music":
+            MusicPlayer.play_pause()
+            phone_message = "МУЗЫКАЛЬНЫЙ ПЛЕЕР\\n" + MusicPlayer.current_track_name()
+            if not MusicPlayer.has_tracks():
+                phone_message += "\\nДобавь аудиофайлы в res://music."
+        elif app_id == "phone_messages":
+            phone_message = "СООБЩЕНИЯ\\nЗдесь будут переписки с Нико, Санни, Мику и жителями острова."
+        return {"ok": true, "message": phone_message + "\\nБатарея: " + str(battery_percent) + "%"}
     var requirements := {
         "pc_browser": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "pc_archive": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
@@ -99,7 +111,12 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
     var pc: Dictionary = devices["pc"]
     if int(pc["ram_gb"]) < int(req["ram"]) or _tier(str(pc["parts"]["cpu"])) < _tier(str(req["cpu"])) or _tier(str(pc["parts"]["gpu"])) < _tier(str(req["gpu"])):
         return {"ok": false, "message": "Не хватает мощности. Требуется RAM %s ГБ, CPU %s, GPU %s." % [req["ram"], PARTS[req["cpu"]]["name"], PARTS[req["gpu"]]["name"]]}
-    return {"ok": true, "message": str(APPS[app_id]["description"]) + "\\nСистемные требования выполнены."}
+    var pc_message := str(APPS[app_id]["description"])
+    if app_id == "pc_archive":
+        pc_message = "ГОРОДСКОЙ АРХИВ\\nОбнаружено записей и зацепок: %d" % GameData.discovered_secrets.size()
+    elif app_id == "pc_forensics":
+        pc_message = "EVIDENCE LAB\\nДоступно материалов для сопоставления: %d" % GameData.discovered_secrets.size()
+    return {"ok": true, "message": pc_message + "\\nСистемные требования выполнены."}
 
 func _tier(part_id: String) -> int:
     if part_id in ["cpu_fast", "gpu_mid"]:
