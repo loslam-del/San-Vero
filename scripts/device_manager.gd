@@ -43,7 +43,8 @@ const APPS := {
     "pc_archive": {"name": "City Archive", "device": "pc", "size_mb": 6200, "description": "Search historical records. PC only."},
     "pc_video": {"name": "Video Studio", "device": "pc", "size_mb": 48000, "description": "Edit recordings. PC only."},
     "pc_game": {"name": "Island Simulator", "device": "pc", "size_mb": 76000, "description": "A demanding computer game. PC only."},
-    "pc_forensics": {"name": "Evidence Lab", "device": "pc", "size_mb": 24000, "description": "Compare files and clues. PC only."}
+    "pc_forensics": {"name": "Evidence Lab", "device": "pc", "size_mb": 24000, "description": "Compare files and clues. PC only."},
+    "pc_world_editor": {"name": "San Vero World Editor", "device": "pc", "size_mb": 640000, "description": "A huge advanced world-editing suite. Needs a 1 TB drive and high-end PC."}
 }
 
 const PARTS := {
@@ -105,7 +106,8 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
         "pc_archive": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
         "pc_video": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
         "pc_game": {"ram": 16, "cpu": "cpu_fast", "gpu": "gpu_mid"},
-        "pc_forensics": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"}
+        "pc_forensics": {"ram": 8, "cpu": "cpu_basic", "gpu": "gpu_basic"},
+        "pc_world_editor": {"ram": 32, "cpu": "cpu_fast", "gpu": "gpu_pro"}
     }
     var req: Dictionary = requirements.get(app_id, {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"})
     var pc: Dictionary = devices["pc"]
