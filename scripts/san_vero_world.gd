@@ -502,9 +502,18 @@ func _build_coast_and_landmarks() -> void:
     _world_label("СТАРАЯ ШАХТА • ВХОД ЗАКРЫТ", Vector3(-150, 15, -160), 18)
 
 func _tree(pos: Vector3, scale_value: float) -> void:
-    _mesh_cylinder("TreeTrunk", pos + Vector3(0, 1.0 * scale_value, 0), 0.28 * scale_value, 2.0 * scale_value, Color(0.28, 0.18, 0.11), true)
-    _mesh_sphere("TreeCrown", pos + Vector3(0, 2.5 * scale_value, 0), 1.5 * scale_value, Color(0.16, 0.34, 0.18), false)
-    _mesh_sphere("TreeCrownTop", pos + Vector3(0.4 * scale_value, 3.25 * scale_value, 0.1), 1.05 * scale_value, Color(0.2, 0.4, 0.2), false)
+    var trunk_color := Color(0.25, 0.15, 0.09).lightened(rng.randf_range(0.0, 0.12))
+    _mesh_cylinder("TreeTrunk", pos + Vector3(0, 1.0 * scale_value, 0), 0.28 * scale_value, 2.0 * scale_value, trunk_color, true)
+
+    # Layered foliage replaces the old two-sphere lollipop silhouette.
+    # Overlapping crowns create a fuller canopy with a varied natural outline.
+    var leaf_base := Color(0.13, 0.30, 0.15).lightened(rng.randf_range(0.0, 0.16))
+    var leaf_high := leaf_base.lightened(0.16)
+    _mesh_sphere("TreeCrown", pos + Vector3(0, 2.65 * scale_value, 0), 1.32 * scale_value, leaf_base, false)
+    _mesh_sphere("TreeCrownTop", pos + Vector3(0.12 * scale_value, 3.45 * scale_value, 0.04), 0.92 * scale_value, leaf_high, false)
+    _mesh_sphere("TreeCrownLeft", pos + Vector3(-0.78 * scale_value, 2.75 * scale_value, 0.08), 0.82 * scale_value, leaf_base.darkened(0.06), false)
+    _mesh_sphere("TreeCrownRight", pos + Vector3(0.76 * scale_value, 2.72 * scale_value, -0.06), 0.86 * scale_value, leaf_high.darkened(0.08), false)
+    _mesh_sphere("TreeCrownBack", pos + Vector3(0.0, 2.55 * scale_value, 0.62 * scale_value), 0.78 * scale_value, leaf_base, false)
 
 func _build_player() -> void:
     player = CharacterBody3D.new()
