@@ -1,0 +1,98 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '**.gd'
+      - '**.tscn'
+      - '**.tres'
+      - '**.godot'
+      - 'project.godot'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Android signing key
+        shell: bash
+        run: |
+          mkdir -p .ci
+          keytool -genkeypair -v \
+            -keystore "$PWD/.ci/sanvero-debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -dname "CN=San Vero Debug,O=San Vero,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Create Android export preset
+        shell: bash
+        run: |
+          cat > export_presets.cfg <<EOF
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/SanVero.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          package/unique_name="org.sanvero.game"
+          package/name="San Vero"
+          package/signed=true
+          package/app_category=2
+          package/最低_sdk=目
+          version/code=1
+          version/name="0.1.0"
+          screen/immersive_mode=true
+          screen/orientation=1
+          icons/adaptive_foreground=""
+          icons/adaptive_background=""
+          keystore/debug="$PWD/.ci/sanvero-debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
+          keystore/release=""
+          keystore/release_user=""
+          keystore/release_password=""
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          permissions/internet=true
+          EOF
+          sed -i '/package\/最低_sdk/d' export_presets.cfg
+          mkdir -p build
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        run: godot --headless --path . --export-debug Android build/SanVero.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: San-Vero-Android-APK
+          path: build/SanVero.apk
+          if-no-files-found: error
+          retention-days: 14
