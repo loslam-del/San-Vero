@@ -118,6 +118,7 @@ func _build_map_points() -> void:
     _add_map_point("RACE CIRCUIT", "Гоночный круг", Vector3(88, 0, -178), Color(0.32, 0.34, 0.36), "Короткая трасса для тестирования машин")
     _add_map_point("OLD BUNKER", "Старый бункер", Vector3(-188, 0, 8), Color(0.32, 0.36, 0.37), "Закрытый военный склад времён старого порта")
     _add_map_point("FISHERMAN CAMP", "Лагерь рыбаков", Vector3(-174, 0, 178), Color(0.56, 0.42, 0.29), "Небольшой лагерь на краю гавани")
+    _build_scenic_routes()
 
 func _add_map_point(code: String, label: String, pos: Vector3, tint: Color, description: String) -> void:
     map_points.append({"code":code, "label":label, "position":pos, "description":description})
@@ -175,6 +176,34 @@ func _add_map_point(code: String, label: String, pos: Vector3, tint: Color, desc
         "FISHERMAN CAMP":
             _visual_box(world, pos + Vector3(0, 1.4, 0), Vector3(5,0.18,5), Color(0.43,0.31,0.21))
             _visual_box(world, pos + Vector3(0, 2.2, 0), Vector3(4.8,0.16,4.8), Color(0.6,0.28,0.19))
+
+
+func _build_scenic_routes() -> void:
+    _path_strip(Vector3(-176.5, 0.24, -58), Vector3(17, 0.14, 4.2))
+    _path_strip(Vector3(-21, 0.24, -173), Vector3(18, 0.14, 4.0))
+    _path_strip(Vector3(150, 0.24, -173), Vector3(4.0, 0.14, 18))
+    _path_strip(Vector3(-18, 0.24, 173), Vector3(18, 0.14, 4.0))
+    _path_strip(Vector3(172, 0.24, 76), Vector3(8, 0.14, 4.0))
+    _path_strip(Vector3(176.5, 0.24, -112), Vector3(17, 0.14, 4.0))
+    _path_strip(Vector3(-175.5, 0.24, 92), Vector3(15, 0.14, 4.0))
+    _path_strip(Vector3(88, 0.24, -173), Vector3(4.0, 0.14, 18))
+    _path_strip(Vector3(-178, 0.24, 8), Vector3(20, 0.14, 4.0))
+    _path_strip(Vector3(-174, 0.24, 173), Vector3(4.0, 0.14, 10))
+    # A compact loop gives the racing point a drivable layout.
+    var track := Color(0.13, 0.14, 0.15)
+    _visual_box(world, Vector3(88, 0.22, -194), Vector3(48, 0.12, 1.8), track)
+    _visual_box(world, Vector3(88, 0.22, -162), Vector3(48, 0.12, 1.8), track)
+    _visual_box(world, Vector3(64, 0.22, -178), Vector3(1.8, 0.12, 32), track)
+    _visual_box(world, Vector3(112, 0.22, -178), Vector3(1.8, 0.12, 32), track)
+    # Harbor cargo details and a small loading crane.
+    _visual_box(world, Vector3(-178, 1.3, 145), Vector3(5, 2.6, 4), Color(0.62,0.28,0.16))
+    _visual_box(world, Vector3(-168, 1.3, 145), Vector3(5, 2.6, 4), Color(0.18,0.36,0.52))
+    _visual_box(world, Vector3(-184, 5.0, 151), Vector3(0.5, 9.0, 0.5), Color(0.22,0.25,0.27))
+    _visual_box(world, Vector3(-180, 9.0, 151), Vector3(8.5, 0.5, 0.5), Color(0.22,0.25,0.27))
+    _visual_box(world, Vector3(-176, 6.0, 151), Vector3(0.3, 5.5, 0.3), Color(0.22,0.25,0.27))
+
+func _path_strip(pos: Vector3, dims: Vector3) -> void:
+    _visual_box(world, pos, dims, Color(0.28,0.27,0.23))
 
 func _build_secret_caches() -> void:
     var positions := [
