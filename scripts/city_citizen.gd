@@ -22,9 +22,11 @@ var _right_leg: Node3D
 var _walk_clock: float = 0.0
 var _home_position: Vector3 = Vector3.ZERO
 var _skin_color: Color = Color(0.84, 0.65, 0.5)
+var is_ambient: bool = false
+var _logic_accumulator: float = 0.0
 
 
-func configure(person_name: String, person_job: String, tint: Color, route: Array[Vector3], lines: Array[String], skin: Color = Color(0.84, 0.65, 0.5), hair: Color = Color(0.16, 0.12, 0.1), accessory: String = "none") -> void:
+func configure(person_name: String, person_job: String, tint: Color, route: Array[Vector3], lines: Array[String], skin: Color = Color(0.84, 0.65, 0.5), hair: Color = Color(0.16, 0.12, 0.1), accessory: String = "none", ambient: bool = false) -> void:
     display_name = person_name
     occupation = person_job
     patrol_points = route.duplicate()
@@ -33,11 +35,15 @@ func configure(person_name: String, person_job: String, tint: Color, route: Arra
     dialogue_lines = lines.duplicate()
     _home_position = route[0] if not route.is_empty() else Vector3.ZERO
     _skin_color = skin
+    is_ambient = ambient
+    walk_speed = 0.9 if ambient else 1.2
     _build_appearance(tint, hair, accessory)
 
 
 func _ready() -> void:
     add_to_group("city_citizens")
+    if is_ambient:
+        return
     var interaction_area := Area3D.new()
     interaction_area.name = "TalkRange"
     var area_shape := CollisionShape3D.new()
@@ -52,6 +58,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+    _logic_accumulator += delta
+    if _logic_accumulator < (0.12 if is_ambient else 0.08):
+        return
+    var step_delta := _logic_accumulator
+    _logic_accumulator = 0.0
     if patrol_points.size() < 2:
         return
     var hour := GameData.get_game_hour()
@@ -61,8 +72,8 @@ func _physics_process(delta: float) -> void:
         patrol_index = 0 if schedule_phase == "sleep" else 1
         pause_timer = 0.4
     if pause_timer > 0.0:
-        pause_timer -= delta
-        _animate_idle(delta)
+        pause_timer -= step_delta
+        _animate_idle(step_delta)
         return
     var route: Array[Vector3] = patrol_points
     var target := _home_position
@@ -74,7 +85,7 @@ func _physics_process(delta: float) -> void:
     else:
         target = _home_position
         if global_position.distance_to(target) < 0.55:
-            _animate_idle(delta)
+            _animate_idle(step_delta)
             return
     var offset := target - global_position
     offset.y = 0.0
@@ -82,12 +93,12 @@ func _physics_process(delta: float) -> void:
         if schedule_phase != "sleep":
             patrol_index = (patrol_index + 1) % route.size()
         pause_timer = 0.8 + float((patrol_index * 3) % 4) * 0.35
-        _animate_idle(delta)
+        _animate_idle(step_delta)
         return
     var direction := offset.normalized()
-    global_position += direction * walk_speed * (1.25 if schedule_phase == "commute" else 1.0) * delta
-    _visual_root.rotation.y = lerp_angle(_visual_root.rotation.y, atan2(direction.x, direction.z), delta * 6.0)
-    _walk_clock += delta * 7.5
+    global_position += direction * walk_speed * (1.25 if schedule_phase == "commute" else 1.0) * step_delta
+    _visual_root.rotation.y = lerp_angle(_visual_root.rotation.y, atan2(direction.x, direction.z), step_delta * 6.0)
+    _walk_clock += step_delta * 7.5
     _animate_walk()
 
 
@@ -226,6 +237,45 @@ func _build_appearance(clothing: Color, hair: Color, accessory: String) -> void:
     name_tag.modulate = Color(0.97, 0.95, 0.87)
     name_tag.outline_size = 5
     _visual_root.add_child(name_tag)
+
+
+
+func _build_ambient_appearance(clothing: Color, hair: Color, accessory: String) -> void:
+    _visual_root = Node3D.new()
+    _visual_root.name = "Appearance"
+    add_child(_visual_root)
+    var torso := MeshInstance3D.new()
+    var torso_mesh := CapsuleMesh.new()
+    torso_mesh.radius = 0.31
+    torso_mesh.height = 0.9
+    torso.mesh = torso_mesh
+    torso.position.y = 1.12
+    torso.material_override = _material(clothing)
+    _visual_root.add_child(torso)
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.24
+    head_mesh.height = 0.48
+    head.mesh = head_mesh
+    head.position.y = 1.82
+    head.material_override = _material(_skin_color)
+    _visual_root.add_child(head)
+    var hair_cap := MeshInstance3D.new()
+    var hair_mesh := SphereMesh.new()
+    hair_mesh.radius = 0.255
+    hair_mesh.height = 0.25
+    hair_cap.mesh = hair_mesh
+    hair_cap.position.y = 2.0
+    hair_cap.material_override = _material(hair)
+    _visual_root.add_child(hair_cap)
+    _left_arm = _make_limb(Vector3(-0.36, 1.4, 0), clothing, 0.09, 0.58)
+    _right_arm = _make_limb(Vector3(0.36, 1.4, 0), clothing, 0.09, 0.58)
+    _left_leg = _make_limb(Vector3(-0.15, 0.69, 0), Color(0.15, 0.18, 0.24), 0.115, 0.68)
+    _right_leg = _make_limb(Vector3(0.15, 0.69, 0), Color(0.15, 0.18, 0.24), 0.115, 0.68)
+    if accessory == "cap":
+        _add_box(Vector3(0, 2.08, 0.1), Vector3(0.38, 0.05, 0.22), hair)
+    elif accessory == "backpack":
+        _add_box(Vector3(0, 1.12, -0.25), Vector3(0.36, 0.4, 0.16), clothing.darkened(0.3))
 
 
 func _make_limb(origin: Vector3, tint: Color, radius: float, length: float) -> Node3D:
