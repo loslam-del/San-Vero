@@ -19,6 +19,10 @@ var map_points: Array[Dictionary] = []
 var secrets: Array[Dictionary] = []
 var discovered_points := {}
 var found_secrets := {}
+var city_traffic: Array[Dictionary] = []
+var street_lamp_bulbs: Array[MeshInstance3D] = []
+var traffic_light_lenses: Array[MeshInstance3D] = []
+var city_life_clock := 0.0
 var rng := RandomNumberGenerator.new()
 var vehicle_specs := [
     {"name":"Compact S", "price":550, "color":Color(0.82,0.22,0.16), "type":"компакт"},
@@ -37,12 +41,15 @@ func setup(world_node: Node) -> void:
     _build_quest_package()
     _build_map_points()
     _build_secret_caches()
+    _build_city_life()
     _build_hud()
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(world):
         return
     _update_nearby_map_points()
+    if bool(world.get("game_started")) and not bool(world.get("game_paused")):
+        _update_city_life(_delta)
     if vehicle_label:
         var active = world.get("active_vehicle")
         if active is CharacterBody3D:
@@ -106,6 +113,154 @@ func _build_interiors() -> void:
                 _visual_box(world, center + Vector3(-5.5 + float(j) * 5.5, 0.7, -2.0), Vector3(3.2, 0.9, 5.4), vehicle_specs[j]["color"])
                 _visual_box(world, center + Vector3(-5.5 + float(j) * 5.5, 1.45, -2.1), Vector3(2.5, 0.7, 2.4), Color(0.13, 0.22, 0.28))
 
+
+
+func _build_city_life() -> void:
+    _build_street_lighting()
+    _build_bus_stops()
+    _build_city_furniture()
+    _build_traffic_lights()
+    _build_traffic()
+
+func _build_street_lighting() -> void:
+    var positions := [
+        Vector3(-168,0,-142), Vector3(-168,0,-70), Vector3(-168,0,70), Vector3(-168,0,142),
+        Vector3(-126,0,-84), Vector3(-84,0,-126), Vector3(-42,0,-70), Vector3(-42,0,70),
+        Vector3(42,0,-70), Vector3(42,0,70), Vector3(84,0,-126), Vector3(126,0,-84),
+        Vector3(168,0,-142), Vector3(168,0,-70), Vector3(168,0,70), Vector3(168,0,142),
+        Vector3(-105,0,-35), Vector3(-105,0,-7), Vector3(63,0,84), Vector3(-63,0,84)
+    ]
+    for pos in positions:
+        _visual_box(world, pos + Vector3(0,3.0,0), Vector3(0.18,6.0,0.18), Color(0.17,0.19,0.2))
+        _visual_box(world, pos + Vector3(0.75,5.85,0), Vector3(1.7,0.16,0.16), Color(0.17,0.19,0.2))
+        var bulb := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = 0.28
+        mesh.height = 0.56
+        bulb.mesh = mesh
+        bulb.position = pos + Vector3(1.35,5.7,0)
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(1.0,0.82,0.48)
+        mat.emission_enabled = true
+        mat.emission = Color(1.0,0.67,0.28)
+        mat.emission_energy_multiplier = 1.8
+        bulb.material_override = mat
+        world.add_child(bulb)
+        street_lamp_bulbs.append(bulb)
+
+func _build_bus_stops() -> void:
+    var stops := [Vector3(-84,0,0), Vector3(84,0,0), Vector3(-168,0,84), Vector3(168,0,-84)]
+    for i in range(stops.size()):
+        var p: Vector3 = stops[i]
+        _visual_box(world, p + Vector3(0,1.3,0), Vector3(5.5,0.16,1.8), Color(0.19,0.25,0.28))
+        for x in [-2.4,2.4]:
+            _visual_box(world, p + Vector3(x,1.2,0), Vector3(0.16,2.4,1.5), Color(0.22,0.31,0.34))
+        _visual_box(world, p + Vector3(0,2.5,0), Vector3(5.8,0.18,2.0), Color(0.17,0.22,0.25))
+        _visual_box(world, p + Vector3(0,0.55,1.25), Vector3(2.2,0.9,0.18), Color(0.32,0.37,0.38))
+        _world_label("BUS STOP  •  %02d" % (i + 1), p + Vector3(0,3.6,-1.2), 13)
+        _visual_box(world, p + Vector3(-3.2,1.4,1.0), Vector3(0.18,2.8,0.18), Color(0.18,0.2,0.21))
+        _visual_box(world, p + Vector3(-3.2,2.7,1.0), Vector3(0.8,0.6,0.12), Color(0.82,0.72,0.42))
+
+func _build_city_furniture() -> void:
+    # Benches and bins around the plaza, diner and seaside promenade.
+    var benches := [Vector3(-117,0,-10),Vector3(-93,0,-10),Vector3(-105,0,-36),Vector3(53,0,116),Vector3(73,0,116),Vector3(-174,0,132),Vector3(-174,0,168)]
+    for p in benches:
+        _visual_box(world, p + Vector3(0,0.62,0), Vector3(2.8,0.18,0.7), Color(0.38,0.25,0.15))
+        for x in [-1.0,1.0]:
+            _visual_box(world, p + Vector3(x,0.32,0), Vector3(0.14,0.64,0.55), Color(0.19,0.2,0.2))
+        _visual_box(world, p + Vector3(0,1.1,-0.28), Vector3(2.8,0.85,0.14), Color(0.38,0.25,0.15))
+    var bins := [Vector3(-123,0,-21),Vector3(-87,0,-21),Vector3(58,0,118),Vector3(70,0,118),Vector3(-168,0,140)]
+    for p in bins:
+        _visual_box(world, p + Vector3(0,0.65,0), Vector3(0.75,1.3,0.75), Color(0.18,0.34,0.3))
+        _visual_box(world, p + Vector3(0,1.34,0), Vector3(0.82,0.12,0.82), Color(0.12,0.16,0.16))
+    # A small open-air market beside the old-town plaza.
+    for i in range(3):
+        var p := Vector3(-126.0 + float(i)*8.0,0,-8)
+        _visual_box(world, p + Vector3(0,1.0,0), Vector3(4.5,0.18,3.2), Color(0.38,0.25,0.16))
+        _visual_box(world, p + Vector3(0,2.5,0), Vector3(4.8,0.2,3.5), [Color(0.72,0.26,0.2),Color(0.82,0.68,0.35),Color(0.25,0.46,0.54)][i])
+        _world_label(["FRUIT","FLOWERS","LOCAL GOODS"][i], p + Vector3(0,3.0,-1.8), 11)
+
+func _build_traffic_lights() -> void:
+    for p in [Vector3(-42,0,-112),Vector3(42,0,112),Vector3(-168,0,0),Vector3(168,0,0)]:
+        _visual_box(world, p + Vector3(5.4,3.0,0), Vector3(0.18,6.0,0.18), Color(0.15,0.17,0.18))
+        _visual_box(world, p + Vector3(5.4,5.4,0), Vector3(0.7,1.8,0.6), Color(0.08,0.09,0.1))
+        for i in range(3):
+            var lens := MeshInstance3D.new()
+            var mesh := SphereMesh.new()
+            mesh.radius = 0.19
+            mesh.height = 0.38
+            lens.mesh = mesh
+            lens.position = p + Vector3(5.4,6.0 - float(i)*0.58,0.34)
+            var mat := StandardMaterial3D.new()
+            mat.albedo_color = [Color(0.82,0.12,0.1),Color(0.9,0.66,0.12),Color(0.16,0.72,0.28)][i]
+            mat.emission_enabled = true
+            mat.emission = mat.albedo_color
+            mat.emission_energy_multiplier = 0.5
+            lens.material_override = mat
+            world.add_child(lens)
+            traffic_light_lenses.append(lens)
+
+func _build_traffic() -> void:
+    var west_route: Array[Vector3] = [Vector3(-168,0.2,-168),Vector3(-42,0.2,-168),Vector3(-42,0.2,168),Vector3(-168,0.2,168)]
+    var east_route: Array[Vector3] = [Vector3(42,0.2,-168),Vector3(168,0.2,-168),Vector3(168,0.2,168),Vector3(42,0.2,168)]
+    var colors := [Color(0.75,0.2,0.15),Color(0.16,0.34,0.62),Color(0.78,0.68,0.42),Color(0.2,0.42,0.31),Color(0.68,0.68,0.65),Color(0.22,0.24,0.28),Color(0.72,0.4,0.16),Color(0.3,0.55,0.58)]
+    for side in range(2):
+        var route: Array[Vector3] = west_route if side == 0 else east_route
+        for i in range(4):
+            var car := Node3D.new()
+            car.name = "TrafficCar_%02d" % (side*4+i)
+            car.position = route[0].lerp(route[1], float(i)/4.0)
+            var paint: Color = colors[side*4+i]
+            _visual_box(car, Vector3(0,0.55,0), Vector3(1.9,0.65,3.8), paint)
+            _visual_box(car, Vector3(0,1.02,-0.12), Vector3(1.55,0.62,1.85), Color(0.12,0.2,0.24))
+            _visual_box(car, Vector3(0,0.88,-1.55), Vector3(1.7,0.12,0.7), paint.lightened(0.08))
+            for x in [-0.98,0.98]:
+                for z in [-1.15,1.15]:
+                    var wheel := MeshInstance3D.new()
+                    var wheel_mesh := CylinderMesh.new()
+                    wheel_mesh.top_radius = 0.34
+                    wheel_mesh.bottom_radius = 0.34
+                    wheel_mesh.height = 0.2
+                    wheel.mesh = wheel_mesh
+                    wheel.position = Vector3(x,0.32,z)
+                    wheel.rotation_degrees.z = 90
+                    var wheel_mat := StandardMaterial3D.new()
+                    wheel_mat.albedo_color = Color(0.07,0.08,0.09)
+                    wheel.material_override = wheel_mat
+                    car.add_child(wheel)
+            world.add_child(car)
+            city_traffic.append({"node":car,"route":route,"target":1,"speed":rng.randf_range(5.0,7.2)})
+
+func _update_city_life(delta: float) -> void:
+    city_life_clock += delta
+    var hour := float(world.get("clock"))
+    var night := hour < 6.0 or hour > 18.5
+    for bulb in street_lamp_bulbs:
+        if is_instance_valid(bulb):
+            bulb.visible = night
+    for i in range(city_traffic.size()):
+        var traffic: Dictionary = city_traffic[i]
+        var car = traffic["node"]
+        if not is_instance_valid(car):
+            continue
+        var route: Array = traffic["route"]
+        var target_index := int(traffic["target"])
+        var target: Vector3 = route[target_index]
+        var direction := target - car.position
+        if direction.length() < 1.8:
+            target_index = (target_index + 1) % route.size()
+            traffic["target"] = target_index
+            target = route[target_index]
+            direction = target - car.position
+        if direction.length() > 0.1:
+            car.position = car.position.move_toward(target, float(traffic["speed"]) * delta)
+            car.rotation.y = lerp_angle(car.rotation.y, atan2(-direction.x,-direction.z), minf(delta*3.0,1.0))
+        city_traffic[i] = traffic
+    # Cycle the four signal heads between red, amber and green.
+    var phase := int(city_life_clock / 6.0) % 3
+    for i in range(traffic_light_lenses.size()):
+        var signal_index := i % 3
+        traffic_light_lenses[i].visible = signal_index == phase
 
 func _build_map_points() -> void:
     _add_map_point("OLD LIGHTHOUSE", "Старый маяк", Vector3(-185, 0, -58), Color(0.78, 0.72, 0.58), "Маяк Сан Веро — заброшенный, но всё ещё виден с моря")
