@@ -1,0 +1,218 @@
+extends Node3D
+
+var player: SanVeroPlayer
+var hud_label: Label
+var message_label: Label
+var _message_time: float = 0.0
+
+func _ready() -> void:
+    _create_environment()
+    _create_player()
+    _create_vehicle(Vector3(8, 0.8, 1), "car", "Машина")
+    _create_vehicle(Vector3(-8, 0.25, -5), "boat", "Лодка")
+    _create_secret(Vector3(15, 1, -12), "Тайник у берега")
+    _create_secret(Vector3(-18, 1, 16), "Старая отметка шахты")
+    _create_hud()
+    player.stats_changed.connect(_update_stats)
+    player.discovered_secret.connect(_on_secret_found)
+    _show_message("Добро пожаловать в San Vero. Найди транспорт и исследуй остров.")
+
+func _process(delta: float) -> void:
+    if _message_time > 0.0:
+        _message_time -= delta
+        if _message_time <= 0.0 and message_label:
+            message_label.text = ""
+
+func _create_environment() -> void:
+    var world_env := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    env.sky = Sky.new()
+    env.sky.sky_material = ProceduralSkyMaterial.new()
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.72, 0.78, 0.9)
+    env.ambient_light_energy = 0.8
+    world_env.environment = env
+    add_child(world_env)
+
+    var ground := StaticBody3D.new()
+    ground.name = "IslandGround"
+    var ground_mesh := MeshInstance3D.new()
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(100, 100)
+    ground_mesh.mesh = plane
+    var ground_material := StandardMaterial3D.new()
+    ground_material.albedo_color = Color(0.24, 0.42, 0.25)
+    ground_mesh.material_override = ground_material
+    ground.add_child(ground_mesh)
+    var ground_collision := CollisionShape3D.new()
+    var ground_shape := BoxShape3D.new()
+    ground_shape.size = Vector3(100, 0.5, 100)
+    ground_collision.shape = ground_shape
+    ground_collision.position.y = -0.25
+    ground.add_child(ground_collision)
+    add_child(ground)
+
+    var water := MeshInstance3D.new()
+    water.name = "SurroundingSea"
+    var water_mesh := PlaneMesh.new()
+    water_mesh.size = Vector2(180, 180)
+    water.mesh = water_mesh
+    var water_material := StandardMaterial3D.new()
+    water_material.albedo_color = Color(0.04, 0.28, 0.48, 0.88)
+    water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    water_material.roughness = 0.25
+    water.material_override = water_material
+    water.position = Vector3(0, -0.05, 0)
+    water.scale = Vector3(1.0, 1.0, 1.0)
+    add_child(water)
+
+    # A simple central channel divides the first test island into two banks.
+    var channel := MeshInstance3D.new()
+    var channel_mesh := BoxMesh.new()
+    channel_mesh.size = Vector3(12, 0.08, 100)
+    channel.mesh = channel_mesh
+    var channel_material := StandardMaterial3D.new()
+    channel_material.albedo_color = Color(0.04, 0.3, 0.52)
+    channel.material_override = channel_material
+    channel.position.y = 0.02
+    add_child(channel)
+
+    for bridge_z in [-28.0, 0.0, 28.0]:
+        var bridge := MeshInstance3D.new()
+        var bridge_mesh := BoxMesh.new()
+        bridge_mesh.size = Vector3(15, 0.7, 3.5)
+        bridge.mesh = bridge_mesh
+        var bridge_material := StandardMaterial3D.new()
+        bridge_material.albedo_color = Color(0.36, 0.34, 0.31)
+        bridge.material_override = bridge_material
+        bridge.position = Vector3(0, 0.45, bridge_z)
+        add_child(bridge)
+
+func _create_player() -> void:
+    player = SanVeroPlayer.new()
+    player.name = "Niko"
+    player.position = Vector3(0, 1, 8)
+    var mesh_instance := MeshInstance3D.new()
+    var capsule := CapsuleMesh.new()
+    capsule.radius = 0.42
+    capsule.height = 1.8
+    mesh_instance.mesh = capsule
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.22, 0.55, 0.85)
+    mesh_instance.material_override = mat
+    player.add_child(mesh_instance)
+
+    var collision := CollisionShape3D.new()
+    var shape := CapsuleShape3D.new()
+    shape.radius = 0.42
+    shape.height = 1.8
+    collision.shape = shape
+    player.add_child(collision)
+
+    var camera := Camera3D.new()
+    camera.name = "Camera3D"
+    camera.position = Vector3(0, 5, 8)
+    camera.rotation_degrees = Vector3(-25, 0, 0)
+    camera.current = true
+    player.add_child(camera)
+    add_child(player)
+
+func _create_vehicle(pos: Vector3, kind: String, display_name: String) -> void:
+    var vehicle := SanVeroVehicle.new()
+    vehicle.vehicle_kind = kind
+    vehicle.position = pos
+    vehicle.max_speed = 17.0 if kind == "car" else 12.0
+    vehicle.name = display_name
+
+    var body_mesh := MeshInstance3D.new()
+    var body := BoxMesh.new()
+    body.size = Vector3(2.0, 0.8, 3.6) if kind == "car" else Vector3(2.8, 0.65, 4.8)
+    body_mesh.mesh = body
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = Color(0.75, 0.18, 0.12) if kind == "car" else Color(0.9, 0.82, 0.45)
+    body_mesh.material_override = mat
+    vehicle.add_child(body_mesh)
+
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = body.size
+    collision.shape = shape
+    vehicle.add_child(collision)
+    add_child(vehicle)
+
+    var trigger := Area3D.new()
+    var trigger_shape := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 3.5
+    trigger_shape.shape = sphere
+    trigger.add_child(trigger_shape)
+    vehicle.add_child(trigger)
+    trigger.body_entered.connect(func(body: Node3D):
+        if body == player:
+            player.set_nearby_vehicle(vehicle)
+            _show_message("Рядом: " + display_name + ". Нажми E / «Сесть».")
+    )
+    trigger.body_exited.connect(func(body: Node3D):
+        if body == player and player.active_vehicle != vehicle:
+            player.set_nearby_vehicle(null)
+    )
+
+func _create_secret(pos: Vector3, title: String) -> void:
+    var secret := SanVeroSecretArea.new()
+    secret.secret_name = title
+    secret.position = pos
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 2.0
+    collision.shape = sphere
+    secret.add_child(collision)
+    add_child(secret)
+
+func _create_hud() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(18, 18)
+    panel.custom_minimum_size = Vector2(310, 92)
+    layer.add_child(panel)
+    hud_label = Label.new()
+    hud_label.text = "Голод: 100%   Жажда: 100%"
+    panel.add_child(hud_label)
+
+    message_label = Label.new()
+    message_label.position = Vector2(300, 24)
+    message_label.size = Vector2(680, 70)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layer.add_child(message_label)
+
+    _add_touch_button(layer, "↑", Vector2(90, -190), "move_forward")
+    _add_touch_button(layer, "↓", Vector2(90, -95), "move_back")
+    _add_touch_button(layer, "←", Vector2(18, -95), "move_left")
+    _add_touch_button(layer, "→", Vector2(162, -95), "move_right")
+    _add_touch_button(layer, "Сесть / выйти", Vector2(-210, -110), "interact")
+
+func _add_touch_button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(68, 58) if action != "interact" else Vector2(170, 58)
+    button.anchor_left = 1.0
+    button.anchor_right = 1.0
+    button.anchor_top = 1.0
+    button.anchor_bottom = 1.0
+    button.position = offset
+    layer.add_child(button)
+    button.button_down.connect(func(): Input.action_press(action))
+    button.button_up.connect(func(): Input.action_release(action))
+
+func _update_stats(hunger: float, thirst: float) -> void:
+    if hud_label:
+        hud_label.text = "Голод: %d%%   Жажда: %d%%" % [roundi(hunger), roundi(thirst)]
+
+func _on_secret_found(secret_name: String) -> void:
+    _show_message("Найден секрет: " + secret_name)
+
+func _show_message(message: String) -> void:
+    if message_label:
+        message_label.text = message
+        _message_time = 4.0
