@@ -460,7 +460,7 @@ The device system now has a touch-friendly in-game management window, opened fro
 - Separate **Smartphone** and **Computer** tabs show storage, battery / RAM, hardware, device condition, and the app catalog.
 - Essential smartphone apps (map, messages, camera/gallery, music, marketplace, and bank) are preinstalled. The PC starts with its browser installed.
 - Each app row offers install, launch, or uninstall depending on its state. Apps have different storage sizes and PC-only applications stay on the PC catalog.
-- Launching a PC app checks RAM, CPU, and GPU requirements. If the machine is underpowered, the app explains which specifications are missing.
+- Launching a PC app checks RAM, CPU, and GPU requirements. If the machine is underpowered, the app explains which specifications are missing. The oversized **San Vero World Editor** takes 640 GB, so it cannot even be installed on the starting 512 GB SSD; it needs the 1 TB upgrade as well as 32 GB RAM, a faster CPU, and a professional GPU.
 - The **Components** tab lists compatible upgrades for the selected device. The player can buy and install a part personally or pay an additional technician labor fee.
 - Phone storage and battery can be upgraded; the PC supports SSD, RAM, CPU, and GPU upgrades.
 - The **Repair** tab lets the player pay an in-game workshop fee to restore device condition.
