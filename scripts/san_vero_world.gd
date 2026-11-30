@@ -78,6 +78,9 @@ var status_label: Label
 var rng := RandomNumberGenerator.new()
 var _npc_clock := 0.0
 var expansion: Node
+var boot_layer: CanvasLayer
+var boot_status: Label
+var boot_progress: ColorRect
 
 func _ready() -> void:
     rng.seed = 1476
