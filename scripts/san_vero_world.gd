@@ -151,6 +151,7 @@ func _physics_process(delta: float) -> void:
         player.velocity.y = -0.5
     jump_requested = false
     player.move_and_slide()
+    _set_external_character_animation(player_external_model, direction.length() > 0.1)
     if direction.length() > 0.1:
         player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
         var gait := sin(Time.get_ticks_msec() * (0.012 if speed > 5.0 else 0.008)) * (0.62 if speed > 5.0 else 0.28)
@@ -848,6 +849,8 @@ func _update_npcs(delta: float) -> void:
         var direction := target - npc.global_position
         direction.y = 0.0
         var walking := direction.length() >= 1.2
+        if npc.has_meta("external_character"):
+            _set_external_character_animation(npc.get_meta("external_character") as Node3D, walking)
         if not walking:
             var roam := 4.0 if npc.name in ["Элиас", "Мара", "Виктор"] else 16.0
             target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
@@ -1190,7 +1193,7 @@ func _return_to_menu() -> void:
     get_tree().paused = false
     pause_layer.visible = false
     start_layer.visible = true
-    player.global_position = Vector3(-102, 1.2, 74)
+    player.global_position = Vector3(-102, 1.1, 74)
     player.visible = true
     active_vehicle = null
 
