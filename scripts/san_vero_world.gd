@@ -75,6 +75,7 @@ var message_label: Label
 var status_label: Label
 var rng := RandomNumberGenerator.new()
 var _npc_clock := 0.0
+var expansion: Node
 
 func _ready() -> void:
     rng.seed = 1476
@@ -87,6 +88,9 @@ func _ready() -> void:
     _build_vehicles()
     _build_npcs()
     _build_physics_props()
+    expansion = preload("res://scripts/san_vero_expansion.gd").new()
+    add_child(expansion)
+    expansion.setup(self)
     device_menu = SanVeroDeviceMenu.new()
     add_child(device_menu)
     _build_hud()
@@ -117,6 +121,8 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
     if not game_started or game_paused:
+        return
+    if is_instance_valid(expansion) and expansion.is_shop_open():
         return
     if active_vehicle:
         _drive_vehicle(delta)
@@ -505,6 +511,8 @@ func _interact() -> void:
         carried = null
         _show_message("Предмет брошен.")
         return
+    if is_instance_valid(expansion) and expansion.try_interact():
+        return
     var nearest_vehicle: CharacterBody3D
     var best_distance := 5.0
     for vehicle in vehicle_list:
@@ -520,6 +528,8 @@ func _interact() -> void:
         return
     for npc in npcs:
         if player.global_position.distance_to(npc.global_position) < 3.2:
+            if is_instance_valid(expansion) and expansion.handle_npc_interaction(npc):
+                return
             var dialogue := [
                 "Привет! В центре сегодня довольно оживлённо.",
                 "Если поедешь на восток, увидишь сельские дома и поля.",
@@ -539,28 +549,8 @@ func _interact() -> void:
         _show_message("Поблизости нет предметов для взаимодействия.")
 
 func _drive_vehicle(delta: float) -> void:
-    if Input.is_action_just_pressed("interact") or interact_requested:
-        player.global_position = active_vehicle.global_position + active_vehicle.global_basis.x * 2.4 + Vector3.UP
-        player.visible = true
-        active_vehicle = null
-        vehicle_speed = 0.0
-        interact_requested = false
-        _show_message("Ты вышел из машины.")
-        return
-    var throttle := Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")
-    var steer := Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
-    if move_axis.length() > 0.08:
-        throttle = -move_axis.y
-        steer = move_axis.x
-    vehicle_speed = move_toward(vehicle_speed, throttle * 24.0, 16.0 * delta)
-    if absf(vehicle_speed) > 0.2:
-        active_vehicle.rotation.y -= steer * 1.7 * delta * signf(vehicle_speed)
-    var forward := -active_vehicle.global_basis.z
-    active_vehicle.velocity.x = forward.x * vehicle_speed
-    active_vehicle.velocity.z = forward.z * vehicle_speed
-    active_vehicle.velocity.y = -0.5
-    active_vehicle.move_and_slide()
-    camera_pivot.global_position = active_vehicle.global_position + Vector3(0, 2.0, 0)
+    if is_instance_valid(expansion):
+        expansion.drive_vehicle(delta)
 
 func _update_daylight() -> void:
     var sun := get_node_or_null("Sun") as DirectionalLight3D
