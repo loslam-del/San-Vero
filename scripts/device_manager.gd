@@ -378,3 +378,7 @@ func load_devices() -> void:
         phone["model_id"] = "vero_core"
     if not phone.has("owned_models"):
         phone["owned_models"] = ["vero_core"]
+    if not phone["owned_models"].has(str(phone["model_id"])):
+        phone["owned_models"].append(str(phone["model_id"]))
+    if PHONE_MODELS.has(str(phone["model_id"])):
+        phone["name"] = PHONE_MODELS[str(phone["model_id"])]["name"]
