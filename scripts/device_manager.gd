@@ -3,6 +3,9 @@ extends Node
 
 signal device_changed(device_id: String)
 signal notice(message: String)
+signal flashlight_changed(enabled: bool)
+
+var flashlight_enabled := false
 
 const SAVE_PATH := "user://devices.cfg"
 const SERVICE_FEE := 180
@@ -78,6 +81,9 @@ const APPS := {
     "phone_calendar": {"name": "Calendar", "device": "phone", "size_mb": 70, "description": "Appointments, birthdays and island events."},
     "phone_notes": {"name": "Notes", "device": "phone", "size_mb": 110, "description": "Personal notes and clues."},
     "phone_weather": {"name": "Vero Weather", "device": "phone", "size_mb": 160, "description": "Local weather and sea conditions."},
+    "phone_flashlight": {"name": "Vero Flashlight", "device": "phone", "size_mb": 35, "description": "Включает и выключает фонарик смартфона."},
+    "phone_compass": {"name": "Island Compass", "device": "phone", "size_mb": 45, "description": "Компас и ориентирование по сторонам света."},
+    "phone_recorder": {"name": "Voice Memo", "device": "phone", "size_mb": 180, "description": "Личные аудиозаметки и записи наблюдений."},
     "pc_files": {"name": "File Explorer", "device": "pc", "size_mb": 500, "description": "Browse documents, photos and discovered evidence."},
     "pc_mail": {"name": "Vero Mail", "device": "pc", "size_mb": 1200, "description": "Email from residents and local organizations."},
     "pc_security": {"name": "Vero Security", "device": "pc", "size_mb": 3000, "description": "Device diagnostics and protection."},
@@ -235,6 +241,14 @@ func launch_app(device_id: String, app_id: String) -> Dictionary:
             phone_message = "ЗАМЕТКИ\\nНайденные секреты: %d\\nНе забыть проверить старую шахту." % GameData.discovered_secrets.size()
         elif app_id == "phone_weather":
             phone_message = "ПОГОДА SAN VERO\\nПогода пока спокойная. Прогноз меняется по мере развития погодной системы."
+        elif app_id == "phone_flashlight":
+            flashlight_enabled = not flashlight_enabled
+            flashlight_changed.emit(flashlight_enabled)
+            phone_message = "ФОНАРИК ВКЛЮЧЁН" if flashlight_enabled else "ФОНАРИК ВЫКЛЮЧЕН"
+        elif app_id == "phone_compass":
+            phone_message = "ISLAND COMPASS\\nКомпас готов. Следи за направлением движения героя."
+        elif app_id == "phone_recorder":
+            phone_message = "VOICE MEMO\\nДиктофон San Vero готов. Здесь можно будет сохранять голосовые заметки и важные наблюдения."
         return {"ok": true, "message": phone_message + "\\nБатарея: " + str(battery_percent) + "%"}
     var requirements := {
         "pc_browser": {"ram": 4, "cpu": "cpu_basic", "gpu": "gpu_basic"},
