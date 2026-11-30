@@ -14,7 +14,21 @@ San Vero is an unusually strange place, full of hidden secrets. Rumors say that 
 - **Sunny** — the second main character.
 - **Miku** — the third main character; she is a girl.
 
-Niko, Sunny, and Miku are friends who live together in the same house.
+Niko, Sunny, and Miku are friends who live together in the same house. The player can choose which of the three characters to control.
+
+## Character selection and attributes
+
+Each of the three playable heroes will have their own distinct attributes. Choosing a character will affect how they handle different activities and situations.
+
+Planned attribute categories include:
+
+- **Strength** — ability to carry or move heavier objects.
+- **Speed** — running speed.
+- **Stamina** — how long the character can keep running or exerting themselves.
+- **Agility** — handling jumps and obstacles.
+- **Driving** — vehicle handling skill.
+
+The exact values and each character's strengths and weaknesses are not decided yet. They will be designed so that all three characters are useful and offer different play styles.
 
 ## The friends' house
 
@@ -40,6 +54,7 @@ These systems should feel responsive and fun while remaining optimized for Andro
 
 - A large, explorable modern city with distinct districts
 - Third-person character movement and interaction
+- Three selectable playable heroes with different attributes
 - NPCs, vehicles, shops, and activities
 - A complete story with missions, dialogue, mysteries, and an ending
 - Touch-friendly Android controls and adjustable graphics
@@ -49,7 +64,7 @@ These systems should feel responsive and fun while remaining optimized for Andro
 
 ## Development approach
 
-The project will be built in playable stages, starting with a small optimized city block and a controllable character. The world will expand as core systems become stable on Android. The house, object interaction, and ragdoll systems will also be prototyped before being expanded across the full game.
+The project will be built in playable stages, starting with a small optimized city block and a controllable character. The world will expand as core systems become stable on Android. The house, character selection, object interaction, and ragdoll systems will also be prototyped before being expanded across the full game.
 
 ## Engine
 
@@ -62,11 +77,13 @@ Planned: Godot 4 (3D).
 - [x] City lore and main characters documented
 - [x] Friends' shared house and its clean-up / upgrade progression documented
 - [x] Ragdoll physics and physics-based object interaction documented
+- [x] Three selectable heroes with distinct attributes documented
+- [ ] Define the exact attributes and values for each hero
 - [ ] Confirm the game's title
 - [ ] Create the Godot project structure
 - [ ] Build the first playable city block
 - [ ] Prototype the shared house
-- [ ] Prototype object pickup and ragdoll physics
+- [ ] Prototype character selection, object pickup, and ragdoll physics
 
 ## Original content
 
