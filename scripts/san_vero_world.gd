@@ -703,7 +703,7 @@ func _build_pause_menu() -> void:
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.add_child(center)
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(420, 330)
+    panel.custom_minimum_size = Vector2(470, 430)
     center.add_child(panel)
     var col := VBoxContainer.new()
     col.add_theme_constant_override("separation", 14)
@@ -717,10 +717,23 @@ func _build_pause_menu() -> void:
     resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     resume.pressed.connect(_toggle_pause)
     col.add_child(resume)
-    var save := _make_button("СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(0, 54))
-    save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    save.pressed.connect(_save_game)
-    col.add_child(save)
+    for slot in range(1, 4):
+        var slot_row := HBoxContainer.new()
+        slot_row.add_theme_constant_override("separation", 8)
+        col.add_child(slot_row)
+        var slot_label := Label.new()
+        slot_label.text = "СЛОТ %d" % slot
+        slot_label.custom_minimum_size.x = 82
+        slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+        slot_row.add_child(slot_label)
+        var save := _make_button("СОХРАНИТЬ", Vector2.ZERO, Vector2(0, 44))
+        save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        save.pressed.connect(_save_game.bind(slot))
+        slot_row.add_child(save)
+        var load := _make_button("ЗАГРУЗИТЬ", Vector2.ZERO, Vector2(0, 44))
+        load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        load.pressed.connect(_load_game.bind(slot))
+        slot_row.add_child(load)
     var exit := _make_button("В ГЛАВНОЕ МЕНЮ", Vector2.ZERO, Vector2(0, 54))
     exit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     exit.pressed.connect(_return_to_menu)
@@ -770,13 +783,26 @@ func _return_to_menu() -> void:
     player.visible = true
     active_vehicle = null
 
-func _save_game() -> void:
+func _save_game(slot: int) -> void:
     var cfg := ConfigFile.new()
     cfg.set_value("player", "position", player.global_position)
+    cfg.set_value("player", "hero", hero_name)
     cfg.set_value("world", "clock", clock)
     cfg.set_value("world", "money", money)
-    var result := cfg.save("user://san_vero_save.cfg")
-    _show_message("Игра сохранена." if result == OK else "Не удалось сохранить игру.")
+    var result := cfg.save("user://san_vero_save_%d.cfg" % slot)
+    _show_message("Сохранение в слот %d готово." % slot if result == OK else "Не удалось сохранить игру.")
+    _toggle_pause()
+
+func _load_game(slot: int) -> void:
+    var cfg := ConfigFile.new()
+    var result := cfg.load("user://san_vero_save_%d.cfg" % slot)
+    if result != OK:
+        _show_message("Слот %d пока пуст." % slot)
+        return
+    player.global_position = cfg.get_value("player", "position", Vector3(-102, 1.2, 74))
+    clock = float(cfg.get_value("world", "clock", 9.0))
+    money = int(cfg.get_value("world", "money", 250))
+    _show_message("Загружен слот %d." % slot)
     _toggle_pause()
 
 func _show_message(text_value: String) -> void:
