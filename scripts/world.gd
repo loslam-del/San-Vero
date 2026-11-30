@@ -10,6 +10,7 @@ var music_label: Label
 var event_director: SanVeroEventDirector
 var device_menu: SanVeroDeviceMenu
 var phone_flashlight: SpotLight3D
+var nearby_city_job: Dictionary = {}
 
 func _ready() -> void:
     _create_environment()
@@ -35,6 +36,7 @@ func _ready() -> void:
     device_menu = SanVeroDeviceMenu.new()
     add_child(device_menu)
     player.stats_changed.connect(_update_stats)
+    player.interact_pressed.connect(_on_player_interact)
     player.hero_changed.connect(_update_hero_label)
     MusicPlayer.track_changed.connect(_update_music_label)
     DeviceManager.flashlight_changed.connect(_set_phone_flashlight)
@@ -171,6 +173,68 @@ func _create_city_streets() -> void:
     _city_label("ОБЪЯВЛЕНИЯ", Vector3(-13.0, 2.6, -18.0), 22.0)
     _city_label("ПОРТ  →", Vector3(22.0, 2.3, 44.0), 26.0)
     _city_label("СТАРЫЙ ГОРОД  →", Vector3(-22.0, 2.3, -44.0), 26.0)
+
+    _create_city_job(Vector3(-28, 0.8, -30), "archive_package", "Доставка документов в архив", 45)
+    _create_city_job(Vector3(28, 0.8, -30), "workshop_parts", "Поиск деталей для мастерской", 55)
+    _create_city_job(Vector3(28, 0.8, 20), "office_envelope", "Потерянный конверт у офисов", 65)
+
+
+func _create_city_job(pos: Vector3, job_id: String, title: String, reward: int) -> void:
+    if GameData.completed_city_jobs.has(job_id):
+        return
+    var area := Area3D.new()
+    area.name = "CityErrand_" + job_id
+    area.position = pos
+    var collision := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 2.8
+    collision.shape = sphere
+    area.add_child(collision)
+    var marker := MeshInstance3D.new()
+    var marker_mesh := SphereMesh.new()
+    marker_mesh.radius = 0.38
+    marker_mesh.height = 0.76
+    marker.mesh = marker_mesh
+    var marker_material := StandardMaterial3D.new()
+    marker_material.albedo_color = Color(1.0, 0.72, 0.2)
+    marker_material.emission_enabled = true
+    marker_material.emission = Color(1.0, 0.42, 0.06)
+    marker.material_override = marker_material
+    area.add_child(marker)
+    var label := Label3D.new()
+    label.text = "ЗАДАНИЕ\n" + title
+    label.position = Vector3(0, 1.25, 0)
+    label.font_size = 24
+    label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    area.add_child(label)
+    add_child(area)
+    var job := {"id": job_id, "title": title, "reward": reward, "area": area}
+    area.body_entered.connect(_on_city_job_entered.bind(job))
+    area.body_exited.connect(_on_city_job_exited.bind(job))
+
+func _on_city_job_entered(body: Node3D, job: Dictionary) -> void:
+    if body == player:
+        nearby_city_job = job
+        _show_message(str(job["title"]) + ". Нажми E, чтобы выполнить.")
+
+func _on_city_job_exited(body: Node3D, job: Dictionary) -> void:
+    if body == player and nearby_city_job.get("id", "") == job.get("id", ""):
+        nearby_city_job = {}
+
+func _on_player_interact() -> void:
+    if nearby_city_job.is_empty():
+        return
+    var job_id := str(nearby_city_job["id"])
+    var title := str(nearby_city_job["title"])
+    var reward := int(nearby_city_job["reward"])
+    if GameData.complete_city_job(job_id, reward):
+        var area: Area3D = nearby_city_job["area"]
+        if is_instance_valid(area):
+            area.queue_free()
+        nearby_city_job = {}
+        _show_message("Задание выполнено: " + title + ". Получено " + str(reward) + " кредитов.")
+    else:
+        _show_message("Это городское задание уже выполнено.")
 
 func _city_box(object_name: String, pos: Vector3, dimensions: Vector3, tint: Color, solid: bool = true) -> void:
     var node: Node3D = StaticBody3D.new() if solid else MeshInstance3D.new()
