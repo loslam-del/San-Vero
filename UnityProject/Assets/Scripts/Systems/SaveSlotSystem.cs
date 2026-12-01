@@ -6,6 +6,7 @@ namespace SanVero
     [Serializable]
     public sealed class SaveSlotData
     {
+        public int schemaVersion;
         public int slot;
         public string savedAt;
         public Vector3 playerPosition;
@@ -50,6 +51,7 @@ namespace SanVero
             if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return; }
             var data = new SaveSlotData
             {
+                schemaVersion = 2,
                 slot = slot,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 playerPosition = player.transform.position,
@@ -87,9 +89,9 @@ namespace SanVero
             StoryCampaignSystem campaign = StoryCampaignSystem.Instance;
             if (campaign != null) campaign.RestoreSaveState(data.campaignObjective, data.selectedHero, data.secretRevealed);
             PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
-            if (vitals != null) vitals.SetHealth(data.playerHealth);
+            if (vitals != null) vitals.SetHealth(data.schemaVersion >= 2 ? data.playerHealth : 100f);
             DayNightCycle clock = FindFirstObjectByType<DayNightCycle>();
-            if (clock != null) clock.SetTime(data.timeOfDay);
+            if (clock != null) clock.SetTime(data.schemaVersion >= 2 ? data.timeOfDay : 10.5f);
             notice = "Loaded slot " + (slot + 1);
         }
 
