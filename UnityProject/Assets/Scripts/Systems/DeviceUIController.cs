@@ -67,7 +67,7 @@ namespace SanVero
             }
 
             var apps = devices.GetCatalog(DeviceKind.Smartphone);
-            float y = panel.y + 98f;
+            float y = panel.y + 130f;
             foreach (DeviceApp app in apps)
             {
                 bool installed = devices.IsInstalled(app.id, DeviceKind.Smartphone);
