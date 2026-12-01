@@ -38,6 +38,17 @@ namespace SanVero
 
         private void BuildDistrictBlocks()
         {
+            for (int road = -2; road <= 2; road++)
+            {
+                float x = road * 57f;
+                float z = road * 53f;
+                CreateBox("North-South Street", new Vector3(x, -0.02f, 0f), new Vector3(12f, 0.16f, 260f), Asphalt);
+                CreateBox("East-West Street", new Vector3(0f, -0.02f, z), new Vector3(330f, 0.16f, 12f), Asphalt);
+                CreateBox("Street Sidewalk West", new Vector3(x - 7.2f, 0.02f, 0f), new Vector3(2.2f, 0.22f, 260f), Sidewalk);
+                CreateBox("Street Sidewalk East", new Vector3(x + 7.2f, 0.02f, 0f), new Vector3(2.2f, 0.22f, 260f), Sidewalk);
+                CreateBox("Street Sidewalk North", new Vector3(0f, 0.02f, z + 7.2f), new Vector3(330f, 0.22f, 2.2f), Sidewalk);
+                CreateBox("Street Sidewalk South", new Vector3(0f, 0.02f, z - 7.2f), new Vector3(330f, 0.22f, 2.2f), Sidewalk);
+            }
             Color[] palettes =
             {
                 new Color(0.79f, 0.72f, 0.62f), new Color(0.62f, 0.72f, 0.75f),
