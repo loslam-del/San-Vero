@@ -102,6 +102,8 @@ class MobileActionButton extends Control:
                 accept_event()
                 queue_redraw()
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            if finger != -1:
+                return
             if event.pressed and not mouse_held:
                 mouse_held = true
                 is_pressed = true
