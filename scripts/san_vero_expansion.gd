@@ -246,12 +246,12 @@ func _update_city_life(delta: float) -> void:
         var route: Array = traffic["route"]
         var target_index := int(traffic["target"])
         var target: Vector3 = route[target_index]
-        var direction := target - car.position
+        var direction: Vector3 = target - (car as Node3D).position
         if direction.length() < 1.8:
             target_index = (target_index + 1) % route.size()
             traffic["target"] = target_index
             target = route[target_index]
-            direction = target - car.position
+            direction = target - (car as Node3D).position
         if direction.length() > 0.1:
             car.position = car.position.move_toward(target, float(traffic["speed"]) * delta)
             car.rotation.y = lerp_angle(car.rotation.y, atan2(-direction.x,-direction.z), minf(delta*3.0,1.0))
