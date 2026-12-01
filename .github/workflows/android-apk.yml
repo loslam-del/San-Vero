@@ -102,7 +102,27 @@ jobs:
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          echo "Verified: five distinct anime NPCs instantiated from the bundled anime models."
+          if ! grep -F "[MENU_CAST] Exactly three unique anime models configured." /tmp/godot-smoke.log; then
+            echo "::error::Main menu did not configure exactly three unique anime models."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          if ! grep -F "[CHARACTER_SELECT] Exactly three unique character cards configured." /tmp/godot-smoke.log; then
+            echo "::error::Character selection did not configure exactly three unique cards."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          if ! grep -F "[ANIME_PREVIEW] Live procedural animation driver attached:" /tmp/godot-smoke.log; then
+            echo "::error::Anime preview animation drivers were not attached."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          if ! grep -F "[ANIME_POSE] Procedural rig pose active" /tmp/godot-smoke.log; then
+            echo "::error::No procedural rig pose was applied to anime models."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          echo "Verified: five world NPCs, three unique menu models, three unique selectable cards and live rig-pose drivers."
 
       - name: Export Android ARM64 debug APK
         run: |
