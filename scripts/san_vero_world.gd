@@ -18,7 +18,7 @@ class MobileStick extends Control:
             if event.pressed and finger == -1:
                 finger = event.index
                 _update_axis(event.position)
-            elif not event.pressed and event.index == finger:
+            elif (not event.pressed or event.canceled) and event.index == finger:
                 finger = -1
                 axis = Vector2.ZERO
                 changed.emit(axis)
@@ -88,7 +88,7 @@ class MobileActionButton extends Control:
                 held_changed.emit(true)
                 accept_event()
                 queue_redraw()
-            elif not event.pressed and event.index == finger:
+            elif (not event.pressed or event.canceled) and event.index == finger:
                 finger = -1
                 is_pressed = false
                 held_changed.emit(false)
