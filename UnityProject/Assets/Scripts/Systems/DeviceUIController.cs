@@ -37,12 +37,12 @@ namespace SanVero
             GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = 17, fontStyle = FontStyle.Bold };
             GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
 
-            if (GUI.Button(new Rect(18f, 18f, 118f, 54f), "PHONE", button))
+            if (GUI.Button(new Rect(18f, 140f, 118f, 48f), "PHONE", button))
             {
                 phoneOpen = !phoneOpen;
                 pcOpen = false;
             }
-            if (GUI.Button(new Rect(144f, 18f, 118f, 54f), "HOME PC", button))
+            if (GUI.Button(new Rect(144f, 140f, 118f, 48f), "HOME PC", button))
             {
                 pcOpen = !pcOpen;
                 phoneOpen = false;
