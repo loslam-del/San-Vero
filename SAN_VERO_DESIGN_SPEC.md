@@ -105,13 +105,13 @@ This document consolidates the user's approved answers from questions 1–100 an
 - A main-menu shell now presents New Game, Continue, Settings and a News / Patch Notes feed. The feed labels the current milestone Alpha 2 and distinguishes implemented features from planned work.
 - A first gameplay HUD presents health, money, wanted stars, a mission compass with live waypoint distance, a player-heading mini-map with the active objective marker, city time and weather, and quick access to map, journal, hero selection and pause. The pause flow supports resume, save, patch notes and returning to the main menu.
 - Sunny and Miku have a prototype friendship meter, repeatable short conversations with a cooldown, and Observation skill rewards.
-- Versioned save slots preserve player position, money, wanted heat, story objective, selected hero, secret discovery, health, city time and friendship values, with defaults for earlier save formats.
+- Versioned save slots preserve player position, money, wanted heat, story objective, selected hero, secret discovery, health, recovery checkpoint, city time and friendship values, with defaults for earlier save formats. Continue selects the newest valid slot.
 - Returning to the main menu or pausing freezes the world simulation and hides in-game device, map and save overlays.
 - The settings page has persistent master volume, graphics quality, control-hint and mini-map options.
 - A first autonomous traffic layer populates central and outer district road loops with 14 moving cars, visual wheel rotation and simple spacing/braking behavior. It remains a prototype and is not yet a full traffic-light, lane-change or navigation simulation.
 - Ambient residents have synchronized arm-and-leg walk cycles and larger schedule-based activity areas. Their daily routines are still lightweight local simulations rather than full navigation across the city.
 - Player health now has fall damage, a short recovery/respawn flow and a central-plaza first-aid kiosk. Treatment costs $25, restores up to 40 health and establishes a checkpoint. No graphic injury presentation is used.
-- New Game resets campaign/economy/wanted/health/time/player state but preserves existing save slots. Continue chooses the newest save by timestamp.
+- New Game resets campaign/economy/wanted/health/time/player state and the recovery checkpoint but preserves existing save slots. Continue chooses the newest valid save by timestamp.
 - Niko, Sunny and Miku can be selected as hero profiles. Current prototype abilities are Niko focus, Sunny movement boost/dash and Miku clue reveal; these are gameplay foundations, not finished character-specific animation sets or fully distinct playable models.
 - The first chapter includes a small underground metro chamber reached through a scripted transition from the sealed terminal. The full 11–20-station network, timetable-driven trains, physical station traversal and full gold-mine complex are not implemented.
 - The story and hero systems are prototype systems, not a finished multi-chapter campaign: dialogue, branching choices, cutscenes, final Niko/Sunny/Miku character models, Miku's final approved likeness, companion AI and complete mission content remain unfinished. The new front-end and HUD are first-pass functional layouts; they still need device/aspect-ratio testing, visual refinement and final art integration. These are not final production-quality assets or a complete game. They still require Unity Editor compilation, Android builds, on-device testing, balancing and replacement/refinement of placeholder art.
@@ -123,3 +123,7 @@ This document consolidates the user's approved answers from questions 1–100 an
 4. Clearly distinguish implemented, partial, planned and untested features.
 5. Never claim an APK was built or tested unless an actual build and device/runtime test occurred.
 6. Replace procedural blockout visuals with bespoke assets as the art pipeline progresses; facade details in code are a starting point, not final production art.
+
+
+## First Alpha release gate
+The first alpha is not considered released until the Unity 6 project imports and compiles, an arm64 Android APK exports and installs, and a real-device smoke test verifies first launch, touch controls, vehicles, interactions, one complete Chapter 1 objective, first-aid/recovery, three save slots, newest-save continue, and pause/resume. Crashes, soft-locks, broken touch controls or missing critical assets block the release. Device performance, memory and thermal behaviour must be recorded before wider distribution.
