@@ -20,6 +20,8 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - A generated first city slice with a central fountain plaza, roads, sidewalks, facade-detailed buildings and a bridge approach.
 - A small day/night cycle.
 - A data layer for the in-game smartphone and home PC: app catalog, storage limits, PC RAM/CPU/GPU requirements, upgrades, condition and repair persistence.
+- Persistent skill progression for Strength, Speed, Endurance, Agility, Driving and Observation.
+- A five-star wanted-level state system, ready to connect to police response AI.
 - Canonical design specification in `../SAN_VERO_DESIGN_SPEC.md`.
 
 ## Important boundaries
