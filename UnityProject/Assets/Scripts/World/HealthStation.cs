@@ -24,14 +24,15 @@ namespace SanVero
                 new Vector3(2.2f, 2.1f, 1.2f), new Color(0.88f, 0.91f, 0.88f));
             Part(root.transform, "Kiosk Roof", new Vector3(0f, 2.16f, 0f),
                 new Vector3(2.45f, 0.16f, 1.4f), new Color(0.12f, 0.42f, 0.48f));
-            Part(root.transform, "Medical Cross Vertical", new Vector3(0f, 1.48f, 0.62f),
+            Part(root.transform, "Medical Cross Vertical", new Vector3(0f, 1.48f, -0.62f),
                 new Vector3(0.28f, 0.86f, 0.08f), new Color(0.82f, 0.16f, 0.14f));
-            Part(root.transform, "Medical Cross Horizontal", new Vector3(0f, 1.48f, 0.67f),
+            Part(root.transform, "Medical Cross Horizontal", new Vector3(0f, 1.48f, -0.67f),
                 new Vector3(0.86f, 0.28f, 0.08f), new Color(0.82f, 0.16f, 0.14f));
 
             GameObject label = new GameObject("First Aid Kiosk Label");
             label.transform.SetParent(root.transform, false);
-            label.transform.localPosition = new Vector3(0f, 2.55f, 0f);
+            label.transform.localPosition = new Vector3(0f, 2.55f, -0.05f);
+            label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             TextMesh text = label.AddComponent<TextMesh>();
             text.text = "FIRST AID  •  $25";
             text.anchor = TextAnchor.MiddleCenter;
@@ -70,7 +71,8 @@ namespace SanVero
             }
 
             vitals.Heal(TreatmentAmount);
-            Notify("Treatment complete  •  +40 health");
+            vitals.SetRespawnPoint(transform.position + new Vector3(0f, 1.1f, -4f), 0f);
+            Notify("Treatment complete  •  +40 health  •  checkpoint set");
         }
 
         private void Notify(string message)
