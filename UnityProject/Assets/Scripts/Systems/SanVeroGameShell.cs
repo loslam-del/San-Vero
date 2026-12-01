@@ -9,6 +9,7 @@ namespace SanVero
         public void ApplyDamage(float amount) => Health = Mathf.Clamp(Health - Mathf.Max(0f, amount), 0f, MaximumHealth);
         public void Heal(float amount) => Health = Mathf.Clamp(Health + Mathf.Max(0f, amount), 0f, MaximumHealth);
         public void Restore() => Health = MaximumHealth;
+        public void SetHealth(float value) => Health = Mathf.Clamp(value, 0f, MaximumHealth);
     }
 
     public sealed class SanVeroGameShell : MonoBehaviour
@@ -226,6 +227,8 @@ namespace SanVero
             Panel(health, new Color(0.025f, 0.055f, 0.075f, 0.86f));
             float hp = vitals != null ? vitals.Health / Mathf.Max(1f, vitals.MaximumHealth) : 1f;
             GUI.Label(new Rect(health.x + 12f, health.y + 5f, 90f, 20f), "HEALTH", subtitle);
+            GUI.Label(new Rect(health.x + health.width - 58f, health.y + 5f, 46f, 20f),
+                Mathf.RoundToInt(vitals != null ? vitals.Health : 100f) + "%", muted);
             GUI.color = new Color(0.15f, 0.18f, 0.2f, 1f);
             GUI.DrawTexture(new Rect(health.x + 12f, health.y + 31f, health.width - 24f, 13f), Texture2D.whiteTexture);
             GUI.color = hp > 0.3f ? new Color(0.25f, 0.82f, 0.56f) : new Color(0.95f, 0.36f, 0.25f);
