@@ -57,7 +57,11 @@ namespace SanVero
             WantedSystem wanted = GetComponent<WantedSystem>();
             if (wanted != null) wanted.SetHeat(0f);
             PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
-            if (vitals != null) vitals.Restore();
+            if (vitals != null)
+            {
+                vitals.Restore();
+                vitals.SetRespawnPoint(new Vector3(0f, 1.1f, -24f), 0f);
+            }
             DayNightCycle clock = GetComponent<DayNightCycle>();
             if (clock != null) clock.SetTime(10.5f);
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
