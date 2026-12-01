@@ -439,7 +439,7 @@ func _rotate_camera(delta_pos: Vector2) -> void:
     if not is_instance_valid(camera_pivot):
         return
     camera_yaw = wrapf(camera_yaw - delta_pos.x * camera_sensitivity, -TAU, TAU)
-    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.075, -24.0, 16.0)
+    camera_pitch = clampf(camera_pitch - delta_pos.y * 0.075, -78.0, 82.0)
     camera_pivot.rotation = Vector3(deg_to_rad(camera_pitch), camera_yaw, 0.0)
 
 func _update_camera_follow(delta: float) -> void:
@@ -449,7 +449,7 @@ func _update_camera_follow(delta: float) -> void:
     if is_instance_valid(active_vehicle):
         target_position = active_vehicle.global_position + Vector3(0.0, 1.72, 0.0)
     elif is_instance_valid(player):
-        target_position = player.global_position + Vector3(0.0, 1.42, 0.0)
+        target_position = player.global_position + Vector3(0.0, 0.96, 0.0)
     else:
         return
 
@@ -458,16 +458,8 @@ func _update_camera_follow(delta: float) -> void:
     var follow_weight := 1.0 - exp(-delta * 13.0)
     camera_pivot.global_position = camera_pivot.global_position.lerp(target_position, follow_weight)
 
-    if is_instance_valid(camera_ray) and is_instance_valid(camera):
-        camera_ray.target_position = Vector3(0.0, 0.0, 5.8)
-        camera_ray.force_raycast_update()
-        var desired_distance := 5.8
-        if camera_ray.is_colliding():
-            desired_distance = clampf(camera_pivot.global_position.distance_to(camera_ray.get_collision_point()) - 0.32, 0.85, 5.8)
-        # Smooth collision recovery avoids rapid camera popping near walls.
-        camera.position.z = move_toward(camera.position.z, desired_distance, delta * 18.0)
-        camera.position.x = 0.0
-        camera.position.y = 0.0
+    if is_instance_valid(camera):
+        camera.position = Vector3.ZERO
 
 func _build_environment() -> void:
     var env_node := WorldEnvironment.new()
@@ -934,20 +926,15 @@ func _build_player() -> void:
     right_leg = limbs[3]
     add_child(player)
     camera_pivot = Node3D.new()
-    camera_pivot.position = player.position + Vector3(0.0, 1.35, 0.0)
+    camera_pivot.position = player.position + Vector3(0.0, 0.96, 0.0)
     add_child(camera_pivot)
     camera = Camera3D.new()
-    camera.position = Vector3(0.0, 0.0, 5.8)
-    camera.fov = 62.0
+    camera.position = Vector3.ZERO
+    camera.fov = 78.0
+    camera.near = 0.05
     camera.current = true
     camera_pivot.add_child(camera)
-    camera_ray = RayCast3D.new()
-    camera_ray.name = "CameraCollisionRay"
-    camera_ray.target_position = Vector3(0.0, 0.0, 5.8)
-    camera_ray.collision_mask = 1
-    camera_ray.add_exception(player)
-    camera_ray.enabled = true
-    camera_pivot.add_child(camera_ray)
+    camera_ray = null
     camera_pivot.rotation_degrees.x = camera_pitch
 
 func _build_humanoid_model(
@@ -2082,6 +2069,12 @@ func _replace_player_character_asset(hero: String) -> void:
 
 func _start_game() -> void:
     game_started = true
+    # Gameplay is first-person: hide the third-person avatar to prevent the
+    # camera from clipping through the head and shoulders.
+    if is_instance_valid(player_visual):
+        player_visual.visible = false
+    camera_pivot.position = player.position + Vector3(0.0, 0.96, 0.0)
+    camera.position = Vector3.ZERO
     start_layer.visible = false
     if is_instance_valid(character_select_layer):
         character_select_layer.hide()
@@ -2111,6 +2104,10 @@ func _return_to_menu() -> void:
         character_select_layer.hide()
     player.global_position = Vector3(-102, 1.1, 74)
     player.visible = true
+    if is_instance_valid(player_visual):
+        player_visual.visible = true
+    camera_pivot.position = player.position + Vector3(0.0, 1.35, 0.0)
+    camera.position = Vector3(0.0, 0.0, 5.8)
     active_vehicle = null
 
 func _save_game(slot: int) -> void:
