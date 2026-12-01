@@ -94,13 +94,6 @@ class MobileActionButton extends Control:
                 held_changed.emit(false)
                 accept_event()
                 queue_redraw()
-        elif event is InputEventScreenDrag and event.index == finger:
-            if not Rect2(Vector2.ZERO, size).has_point(event.position):
-                finger = -1
-                is_pressed = false
-                held_changed.emit(false)
-                accept_event()
-                queue_redraw()
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
             if finger != -1:
                 return
