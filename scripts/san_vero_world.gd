@@ -664,7 +664,8 @@ func _make_building(pos: Vector3, dims: Vector3, tint: Color, district: String, 
 
     # Storefront awnings and rooftop equipment vary the otherwise repetitive blocks.
     if dims.y < 9.0 or index % 5 == 0:
-        var awning_color := [Color(0.72,0.28,0.20), Color(0.20,0.43,0.52), Color(0.78,0.65,0.38)][index % 3]
+        var awning_colors: Array[Color] = [Color(0.72, 0.28, 0.20), Color(0.20, 0.43, 0.52), Color(0.78, 0.65, 0.38)]
+        var awning_color: Color = awning_colors[index % awning_colors.size()]
         _add_box_visual(body, Vector3(0.0, -dims.y * 0.5 + 2.65, -dims.z * 0.5 - 0.58), Vector3(dims.x * 0.72, 0.14, 0.95), awning_color)
         for awning_side in [-1.0, 1.0]:
             _add_box_visual(body, Vector3(awning_side * dims.x * 0.34, -dims.y * 0.5 + 2.25, -dims.z * 0.5 - 0.84), Vector3(0.08, 0.85, 0.08), frame_color)
@@ -892,7 +893,25 @@ func _get_model_bounds(root: Node3D) -> AABB:
         if mesh_node == null or mesh_node.mesh == null:
             continue
         var relative_transform: Transform3D = root.global_transform.affine_inverse() * mesh_node.global_transform
-        var mesh_bounds: AABB = mesh_node.get_aabb().transformed(relative_transform)
+        var local_bounds: AABB = mesh_node.get_aabb()
+        var mesh_bounds := AABB()
+        var first_corner := true
+        for corner_index in range(8):
+            var corner := local_bounds.position
+            if (corner_index & 1) != 0:
+                corner.x += local_bounds.size.x
+            if (corner_index & 2) != 0:
+                corner.y += local_bounds.size.y
+            if (corner_index & 4) != 0:
+                corner.z += local_bounds.size.z
+            var transformed_corner: Vector3 = relative_transform * corner
+            if first_corner:
+                mesh_bounds = AABB(transformed_corner, Vector3.ZERO)
+                first_corner = false
+            else:
+                mesh_bounds = mesh_bounds.expand(transformed_corner)
+        if first_corner:
+            continue
         if has_bounds:
             result = result.merge(mesh_bounds)
         else:
