@@ -267,15 +267,17 @@ namespace SanVero
                 if (actorName == "Sunny" || actorName == "Miku")
                 {
                     bool isSunny = actorName == "Sunny";
-                    ref int bond = ref (isSunny ? ref sunnyFriendship : ref mikuFriendship);
-                    ref float ready = ref (isSunny ? ref sunnyTalkReady : ref mikuTalkReady);
+                    float ready = isSunny ? sunnyTalkReady : mikuTalkReady;
                     if (Time.time < ready)
                     {
                         notice = actorName + " is busy. Come back in a moment.";
                         return;
                     }
-                    bond = Mathf.Clamp(bond + 5, 0, 100);
-                    ready = Time.time + 8f;
+                    int bond = isSunny
+                        ? (sunnyFriendship = Mathf.Clamp(sunnyFriendship + 5, 0, 100))
+                        : (mikuFriendship = Mathf.Clamp(mikuFriendship + 5, 0, 100));
+                    if (isSunny) sunnyTalkReady = Time.time + 8f;
+                    else mikuTalkReady = Time.time + 8f;
                     PlayerPrefs.SetInt(isSunny ? "SanVero.Bond.Sunny" : "SanVero.Bond.Miku", bond);
                     PlayerPrefs.Save();
                     FindFirstObjectByType<SkillProgression>()?.AddExperience(SkillKind.Observation, 3);
