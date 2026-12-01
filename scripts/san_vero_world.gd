@@ -338,34 +338,23 @@ func _ready() -> void:
     _create_boot_screen()
     await get_tree().process_frame
 
-    # Create the environment and active camera first. Android now has a real
-    # rendered frame while the rest of the city is assembled in stages.
-    _set_boot_status("Подготавливаем остров…", 0.08)
+    # Temporary QA sandbox: no city, districts or rural map are spawned.
+    # A compact test lot keeps NPCs, vehicles and interactions easy to inspect.
+    _set_boot_status("Подготавливаем тестовую площадку…", 0.12)
     _build_environment()
+    _build_test_platform()
     _build_player()
+    player.position = Vector3(0.0, 1.15, 13.0)
+    camera_pivot.position = player.position + Vector3(0.0, 0.96, 0.0)
     await get_tree().process_frame
 
-    _set_boot_status("Строим дороги и улицы…", 0.22)
-    _build_island_roads()
-    _build_street_details()
-    await get_tree().process_frame
-
-    _set_boot_status("Загружаем районы города…", 0.40)
-    _build_city_districts()
-    await get_tree().process_frame
-
-    _set_boot_status("Добавляем окраины и побережье…", 0.56)
-    _build_rural_district()
-    _build_coast_and_landmarks()
-    await get_tree().process_frame
-
-    _set_boot_status("Расставляем транспорт и жителей…", 0.72)
+    _set_boot_status("Расставляем машины и анимированных NPC…", 0.48)
     _build_vehicles()
     _build_npcs()
     _build_physics_props()
     await get_tree().process_frame
 
-    _set_boot_status("Подготавливаем магазины и активности…", 0.86)
+    _set_boot_status("Включаем тестовые взаимодействия…", 0.82)
     expansion = preload("res://scripts/san_vero_expansion.gd").new()
     add_child(expansion)
     expansion.setup(self)
@@ -383,6 +372,28 @@ func _ready() -> void:
     _show_message("Добро пожаловать в San Vero. Исследуй остров.")
     if is_instance_valid(boot_layer):
         boot_layer.queue_free()
+
+
+func _build_test_platform() -> void:
+    # Wide, bounded concrete lot with clear test lanes and labeled zones.
+    _mesh_box("TestLotFloor", Vector3(0.0, -0.18, 0.0), Vector3(116.0, 0.36, 104.0), Color(0.27, 0.30, 0.30), true)
+    for x in [-58.0, 58.0]:
+        _mesh_box("TestLotBoundary", Vector3(x, 1.0, 0.0), Vector3(0.7, 2.0, 104.0), Color(0.78, 0.57, 0.24), true)
+    for z in [-52.0, 52.0]:
+        _mesh_box("TestLotBoundary", Vector3(0.0, 1.0, z), Vector3(116.0, 2.0, 0.7), Color(0.78, 0.57, 0.24), true)
+    # Painted parking bays and a central driving lane.
+    for x in [-36.0, -24.0, -12.0, 12.0, 24.0, 36.0]:
+        _mesh_box("ParkingLine", Vector3(x, 0.015, -27.0), Vector3(0.12, 0.025, 17.0), Color(0.88, 0.86, 0.74), false)
+    _mesh_box("DriveLane", Vector3(0.0, 0.012, -5.0), Vector3(7.5, 0.025, 82.0), Color(0.19, 0.21, 0.21), false)
+    for z in [-39.0, -27.0, -15.0, 9.0, 21.0, 33.0]:
+        _mesh_box("LaneDash", Vector3(0.0, 0.035, z), Vector3(0.18, 0.025, 5.0), Color(0.91, 0.82, 0.57), false)
+    # Simple obstacle course for movement, collisions and vehicle handling.
+    _mesh_box("TestRamp", Vector3(-43.0, 0.65, 17.0), Vector3(9.0, 1.3, 13.0), Color(0.48, 0.49, 0.46), true)
+    _mesh_box("TestBarrier", Vector3(43.0, 0.85, 16.0), Vector3(2.0, 1.7, 17.0), Color(0.82, 0.43, 0.20), true)
+    _mesh_box("TestBlock", Vector3(30.0, 0.8, -39.0), Vector3(7.0, 1.6, 7.0), Color(0.43, 0.47, 0.48), true)
+    _world_label("NPC • ДИАЛОГИ", Vector3(-40.0, 3.2, 39.0), 22)
+    _world_label("МАШИНЫ • ВОЖДЕНИЕ", Vector3(20.0, 3.2, -43.0), 22)
+    _world_label("ПАРКОВКА", Vector3(-30.0, 2.5, -17.0), 18)
 
 
 func _create_boot_screen() -> void:
@@ -1517,11 +1528,11 @@ func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color)
 
 func _build_vehicles() -> void:
     var specs := [
-        [Vector3(-88, 0.0, 78), Color(0.72, 0.15, 0.12), "Sedan", "sedan"],
-        [Vector3(78, 0.0, 72), Color(0.12, 0.35, 0.65), "Hatchback", "hatchback"],
-        [Vector3(128, 0.0, -44), Color(0.75, 0.62, 0.18), "Pickup", "truck"],
-        [Vector3(-145, 0.0, 135), Color(0.22, 0.42, 0.25), "Jeep", "suv"],
-        [Vector3(166, 0.0, 142), Color(0.68, 0.68, 0.65), "Farm Truck", "van"]
+        [Vector3(-30, 0.0, -27), Color(0.72, 0.15, 0.12), "Sedan", "sedan"],
+        [Vector3(-10, 0.0, -27), Color(0.12, 0.35, 0.65), "Hatchback", "hatchback"],
+        [Vector3(10, 0.0, -27), Color(0.75, 0.62, 0.18), "Pickup", "truck"],
+        [Vector3(30, 0.0, -27), Color(0.22, 0.42, 0.25), "Jeep", "suv"],
+        [Vector3(0, 0.0, -43), Color(0.68, 0.68, 0.65), "Van", "van"]
     ]
     for spec in specs:
         var paint: Color = spec[1]
@@ -1603,11 +1614,11 @@ func _build_vehicles() -> void:
 func _build_npcs() -> void:
     var base_names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита", "Даня", "Кира", "Лев", "Мила"]
     var positions: Array[Vector3] = [
-        Vector3(-125,1,-55),Vector3(-76,1,55),Vector3(-108,1,-16),Vector3(-90,1,-36),
-        Vector3(-55,1,-105),Vector3(-125,1,95),Vector3(78,1,162),Vector3(95,1,-95),
-        Vector3(115,1,55),Vector3(-170,1,150),Vector3(178,1,35),Vector3(65,1,90),
-        Vector3(-150,1,-120),Vector3(-20,1,-150),Vector3(-174,1,-80),Vector3(145,1,-50),
-        Vector3(-80,1,145),Vector3(90,1,145),Vector3(165,1,-145),Vector3(-160,1,30)
+        Vector3(-39,1,34), Vector3(-27,1,35), Vector3(-15,1,34), Vector3(-3,1,35),
+        Vector3(9,1,35), Vector3(21,1,34), Vector3(33,1,35), Vector3(43,1,25),
+        Vector3(-42,1,5), Vector3(42,1,3), Vector3(-25,1,-42), Vector3(25,1,-42),
+        Vector3(-38,1,-5), Vector3(38,1,-8), Vector3(-12,1,15), Vector3(12,1,15),
+        Vector3(-18,1,-25), Vector3(18,1,-25), Vector3(-45,1,-35), Vector3(45,1,-35)
     ]
     # Only use anime models supplied in this folder. Never fall back to the
     # old blocky Kenney characters or procedural capsule people.
@@ -1622,7 +1633,7 @@ func _build_npcs() -> void:
         push_warning("No anime NPC models found. Add .glb files to res://assets/characters/anime_npcs/")
         return
 
-    var npc_count := 100
+    var npc_count := 16
     var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58),Color(0.68,0.58,0.25),Color(0.25,0.55,0.58)]
     var skin_colors := [Color(0.82,0.65,0.5),Color(0.55,0.38,0.28),Color(0.91,0.73,0.58)]
     for i in range(npc_count):
@@ -1710,7 +1721,7 @@ func _build_physics_props() -> void:
     for i in range(24):
         var prop := RigidBody3D.new()
         prop.name = "PhysicsCrate_%02d" % i
-        prop.position = Vector3(rng.randf_range(-145, 145), 1.0, rng.randf_range(-145, 145))
+        prop.position = Vector3(rng.randf_range(-48, 48), 1.0, rng.randf_range(-44, 44))
         var shape_node := CollisionShape3D.new()
         var shape := BoxShape3D.new()
         shape.size = Vector3(0.9, 0.9, 0.9)
@@ -2880,7 +2891,7 @@ func _return_to_menu() -> void:
     start_layer.visible = true
     if is_instance_valid(character_select_layer):
         character_select_layer.hide()
-    player.global_position = Vector3(-126, 1.1, 84)
+    player.global_position = Vector3(0.0, 1.15, 13.0)
     player.visible = true
     if is_instance_valid(player_visual):
         player_visual.visible = true
@@ -2906,7 +2917,7 @@ func _load_game(slot: int) -> void:
     if result != OK:
         _show_message("Слот %d пока пуст." % slot)
         return
-    player.global_position = cfg.get_value("player", "position", Vector3(-126, 1.2, 84))
+    player.global_position = cfg.get_value("player", "position", Vector3(0.0, 1.15, 13.0))
     clock = float(cfg.get_value("world", "clock", 9.0))
     money = int(cfg.get_value("world", "money", 250))
     _show_message("Загружен слот %d." % slot)
