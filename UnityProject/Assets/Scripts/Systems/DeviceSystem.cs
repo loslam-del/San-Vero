@@ -82,6 +82,15 @@ namespace SanVero
             Add(new DeviceApp("world_editor", "San Vero World Editor", 640f, DeviceKind.HomeComputer, 32, 4, 4));
         }
 
+        public List<DeviceApp> GetCatalog(DeviceKind kind)
+        {
+            List<DeviceApp> result = new List<DeviceApp>();
+            foreach (DeviceApp app in catalog.Values)
+                if (app.device == kind) result.Add(app);
+            result.Sort((a, b) => string.Compare(a.displayName, b.displayName, StringComparison.Ordinal));
+            return result;
+        }
+
         private void Add(DeviceApp app) => catalog[app.id] = app;
 
         public bool IsInstalled(string appId, DeviceKind kind)
