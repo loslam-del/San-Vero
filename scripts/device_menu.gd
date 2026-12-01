@@ -5,6 +5,12 @@ var root_panel: PanelContainer
 var content_box: VBoxContainer
 var status_label: Label
 var active_device := "phone"
+var phone_shell: PanelContainer
+var phone_screen: VBoxContainer
+var phone_home: VBoxContainer
+var phone_app_view: VBoxContainer
+var phone_status: Label
+signal request_map
 
 func _ready() -> void:
     layer = 20
@@ -12,45 +18,91 @@ func _ready() -> void:
     visible = false
     DeviceManager.device_changed.connect(_refresh)
     DeviceManager.notice.connect(_show_notice)
+    _update_phone_status()
 
 func open_menu() -> void:
     visible = true
-    _refresh()
+    _show_phone_home()
 
 func close_menu() -> void:
     visible = false
 
 func _build_ui() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     var shade := ColorRect.new()
-    shade.color = Color(0.015, 0.025, 0.05, 0.94)
+    shade.color = Color(0.008,0.016,0.028,0.88)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(shade)
 
-    var panel := PanelContainer.new()
-    panel.anchor_left = 0.04
-    panel.anchor_top = 0.04
-    panel.anchor_right = 0.96
-    panel.anchor_bottom = 0.96
-    add_child(panel)
-    root_panel = panel
+    phone_shell = PanelContainer.new()
+    phone_shell.anchor_left = 0.5
+    phone_shell.anchor_right = 0.5
+    phone_shell.anchor_top = 0.5
+    phone_shell.anchor_bottom = 0.5
+    phone_shell.offset_left = -226
+    phone_shell.offset_right = 226
+    phone_shell.offset_top = -326
+    phone_shell.offset_bottom = 326
+    phone_shell.add_theme_stylebox_override("panel", _phone_panel_style())
+    add_child(phone_shell)
 
+    phone_screen = VBoxContainer.new()
+    phone_screen.add_theme_constant_override("separation", 10)
+    phone_shell.add_child(phone_screen)
+
+    var status_row := HBoxContainer.new()
+    phone_screen.add_child(status_row)
+    phone_status = Label.new()
+    phone_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    phone_status.add_theme_font_size_override("font_size", 12)
+    phone_status.add_theme_color_override("font_color", Color(0.84,0.91,0.89))
+    status_row.add_child(phone_status)
+    var close := Button.new()
+    close.text = "✕"
+    close.custom_minimum_size = Vector2(42,36)
+    close.pressed.connect(close_menu)
+    status_row.add_child(close)
+
+    var brand := Label.new()
+    brand.text = "VERO  •  SAN VERO"
+    brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    brand.add_theme_font_size_override("font_size", 22)
+    brand.add_theme_color_override("font_color", Color(0.93,0.84,0.62))
+    phone_screen.add_child(brand)
+
+    phone_home = VBoxContainer.new()
+    phone_home.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    phone_home.add_theme_constant_override("separation", 12)
+    phone_screen.add_child(phone_home)
+    _build_phone_home()
+
+    phone_app_view = VBoxContainer.new()
+    phone_app_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    phone_app_view.visible = false
+    phone_app_view.add_theme_constant_override("separation", 12)
+    phone_screen.add_child(phone_app_view)
+
+    # Device maintenance and shopping remain available from the phone's settings.
+    root_panel = PanelContainer.new()
+    root_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    root_panel.add_theme_stylebox_override("panel", _phone_panel_style())
+    add_child(root_panel)
+    root_panel.visible = false
     var outer := VBoxContainer.new()
     outer.add_theme_constant_override("separation", 12)
-    panel.add_child(outer)
-
+    root_panel.add_child(outer)
     var header := HBoxContainer.new()
     outer.add_child(header)
     var heading := Label.new()
-    heading.text = "SAN VERO  /  УСТРОЙСТВА"
+    heading.text = "НАСТРОЙКИ УСТРОЙСТВ"
     heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    heading.add_theme_font_size_override("font_size", 25)
+    heading.add_theme_font_size_override("font_size", 22)
     header.add_child(heading)
-    var close := Button.new()
-    close.text = "ЗАКРЫТЬ  ✕"
-    close.custom_minimum_size = Vector2(150, 48)
-    close.pressed.connect(close_menu)
-    header.add_child(close)
-
+    var back := Button.new()
+    back.text = "← К ТЕЛЕФОНУ"
+    back.custom_minimum_size = Vector2(150,44)
+    back.pressed.connect(_show_phone_home)
+    header.add_child(back)
     var tabs := TabContainer.new()
     tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
     outer.add_child(tabs)
@@ -62,9 +114,138 @@ func _build_ui() -> void:
     tabs.add_child(_make_repair_tab())
 
     status_label = Label.new()
-    status_label.text = "Выбери приложение или комплектующую."
+    status_label.text = "Настройки и обслуживание устройств."
     status_label.custom_minimum_size.y = 28
     outer.add_child(status_label)
+
+func _phone_panel_style() -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025,0.045,0.065,0.98)
+    style.border_color = Color(0.24,0.43,0.48,0.95)
+    style.set_border_width_all(3)
+    style.set_corner_radius_all(28)
+    style.content_margin_left = 18
+    style.content_margin_right = 18
+    style.content_margin_top = 16
+    style.content_margin_bottom = 16
+    return style
+
+func _build_phone_home() -> void:
+    for child in phone_home.get_children():
+        child.queue_free()
+    var date_line := Label.new()
+    date_line.text = "ПОНЕДЕЛЬНИК  •  SAN VERO"
+    date_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    date_line.add_theme_font_size_override("font_size", 12)
+    date_line.add_theme_color_override("font_color", Color(0.66,0.78,0.78))
+    phone_home.add_child(date_line)
+    var clock := Label.new()
+    clock.text = "08:00"
+    clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    clock.add_theme_font_size_override("font_size", 40)
+    clock.add_theme_color_override("font_color", Color(0.96,0.94,0.85))
+    phone_home.add_child(clock)
+
+    var app_scroll := ScrollContainer.new()
+    app_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    phone_home.add_child(app_scroll)
+    var grid := GridContainer.new()
+    grid.columns = 3
+    grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    grid.add_theme_constant_override("h_separation", 12)
+    grid.add_theme_constant_override("v_separation", 12)
+    app_scroll.add_child(grid)
+    var icons := {
+        "phone_map":"⌖","phone_messages":"✉","phone_camera":"▣",
+        "phone_music":"♫","phone_market":"▤","phone_bank":"₡",
+        "phone_contacts":"♙","phone_calendar":"▦","phone_notes":"✎",
+        "phone_weather":"☼","phone_flashlight":"◉","phone_compass":"⌁",
+        "phone_recorder":"●","phone_social":"◎"
+    }
+    for entry in DeviceManager.get_app_catalog("phone"):
+        var app_id: String = entry["id"]
+        var app: Dictionary = entry["data"]
+        var installed: bool = DeviceManager.devices["phone"]["installed"].has(app_id)
+        if not installed:
+            continue
+        var tile := Button.new()
+        tile.custom_minimum_size = Vector2(116,92)
+        tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        tile.text = str(icons.get(app_id,"◇")) + "\n" + str(app["name"])
+        tile.add_theme_font_size_override("font_size", 13)
+        tile.pressed.connect(_open_phone_app.bind(app_id))
+        grid.add_child(tile)
+
+    var bottom := HBoxContainer.new()
+    phone_home.add_child(bottom)
+    var settings := Button.new()
+    settings.text = "⚙  НАСТРОЙКИ"
+    settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    settings.custom_minimum_size.y = 44
+    settings.pressed.connect(_show_device_settings)
+    bottom.add_child(settings)
+    var lock := Button.new()
+    lock.text = "ЗАБЛОКИРОВАТЬ"
+    lock.custom_minimum_size = Vector2(145,44)
+    lock.pressed.connect(close_menu)
+    bottom.add_child(lock)
+
+func _show_phone_home() -> void:
+    root_panel.visible = false
+    phone_shell.visible = true
+    phone_home.visible = true
+    phone_app_view.visible = false
+    _update_phone_status()
+
+func _show_device_settings() -> void:
+    phone_shell.visible = false
+    root_panel.visible = true
+    _refresh()
+
+func _open_phone_app(app_id: String) -> void:
+    var result: Dictionary = DeviceManager.launch_app("phone",app_id)
+    if not bool(result.get("ok",false)):
+        _show_notice(str(result.get("message","Не удалось открыть приложение.")))
+        _update_phone_status()
+        return
+    phone_home.visible = false
+    phone_app_view.visible = true
+    for child in phone_app_view.get_children():
+        child.queue_free()
+    var app_name := str(DeviceManager.APPS.get(app_id,{}).get("name",app_id))
+    var title := Label.new()
+    title.text = app_name.to_upper()
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",20)
+    title.add_theme_color_override("font_color",Color(0.95,0.85,0.62))
+    phone_app_view.add_child(title)
+    var content := RichTextLabel.new()
+    content.bbcode_enabled = true
+    content.fit_content = true
+    content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    content.text = "[center][color=#d7e5df]" + str(result.get("message","")) + "[/color][/center]"
+    phone_app_view.add_child(content)
+    if app_id == "phone_map":
+        var open_map := Button.new()
+        open_map.text = "ОТКРЫТЬ КАРТУ ОСТРОВА"
+        open_map.custom_minimum_size.y = 48
+        open_map.pressed.connect(func(): request_map.emit())
+        phone_app_view.add_child(open_map)
+    var back := Button.new()
+    back.text = "← НА ГЛАВНЫЙ ЭКРАН"
+    back.custom_minimum_size.y = 48
+    back.pressed.connect(_show_phone_home)
+    phone_app_view.add_child(back)
+    _update_phone_status()
+
+func _update_phone_status() -> void:
+    if not is_instance_valid(phone_status):
+        return
+    var phone: Dictionary = DeviceManager.devices["phone"]
+    var capacity := maxf(1.0,float(phone.get("battery_capacity",100)))
+    var percent := roundi(100.0*float(phone.get("battery",0))/capacity)
+    phone_status.text = "08:00   •   %s   •   %d%%" % [str(phone.get("name","VERO")),percent]
+
 
 func _make_device_tab(device_id: String) -> Control:
     var page := VBoxContainer.new()
