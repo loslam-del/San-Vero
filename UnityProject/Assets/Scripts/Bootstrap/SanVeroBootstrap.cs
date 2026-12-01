@@ -41,6 +41,7 @@ namespace SanVero
 
             var cycle = gameObject.AddComponent<DayNightCycle>();
             cycle.SetTime(10.5f);
+            gameObject.AddComponent<WeatherSystem>();
         }
 
         private static void ConfigureLighting()
