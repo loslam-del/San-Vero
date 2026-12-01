@@ -1564,17 +1564,8 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    # Every NPC is instantiated from a real anime GLB already stored in the repository.
-    # Broadside models are optional extras; the committed Miku GLB is the guaranteed base.
+    # Five distinct real anime models are mandatory: Miku plus four verified CC0 VRoid samples.
     var character_names := {
-        "ximena.glb": "Ximena",
-        "heloise.glb": "Heloise",
-        "yama.glb": "Yama",
-        "maelle.glb": "Maelle",
-        "neve.glb": "Neve",
-        "activity.glb": "Activity",
-        "perseus.glb": "Perseus",
-        "valery.glb": "Valery",
         "miku_nakano.glb": "Miku",
         "darkness_shibu.glb": "Shibu",
         "vivi.glb": "Vivi",
@@ -1605,7 +1596,8 @@ func _build_npcs() -> void:
         Vector3(42.0, 1.0, -30.0)
     ]
     # One NPC per distinct bundled model. Never fill missing slots with recolors or clones.
-    var target_count := mini(character_paths.size(), spawn_positions.size())
+    assert(character_paths.size() == spawn_positions.size(), "Expected five distinct bundled anime models; found %d" % character_paths.size())
+    var target_count := spawn_positions.size()
     for i in range(target_count):
         var character_path := character_paths[i]
         var file_name := character_path.get_file().to_lower()
@@ -1638,6 +1630,7 @@ func _build_npcs() -> void:
         add_child(npc)
         npcs.append(npc)
 
+    assert(npcs.size() == target_count, "Not all required anime models instantiated: %d/%d" % [npcs.size(), target_count])
     print("[ANIME_NPCS] Spawned ", npcs.size(), " unique anime-model NPCs from bundled, hash-verified assets.")
 
 
