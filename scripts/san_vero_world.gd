@@ -248,7 +248,7 @@ var game_started := false
 var game_paused := false
 var clock := 9.0
 var money := 250
-var hero_name := "Shibu"
+var hero_name := "Nico"
 var shirt_material: StandardMaterial3D
 var hair_material: StandardMaterial3D
 var pants_material: StandardMaterial3D
@@ -1060,9 +1060,9 @@ func _build_humanoid_model(
     root.name = "StylizedHero"
     parent.add_child(root)
 
-    # Every non-player preview is a real imported anime character model.
-    # The old procedural low-poly citizen/hero stand-ins are not allowed here.
-    if parent != player_visual:
+    # Original Nico/Sunny preview rigs are explicitly opted in by the roster.
+    # Other non-player previews must use their real imported character assets.
+    if parent != player_visual and not parent.has_meta("build_original_preview"):
         var preview_asset := character_asset_path
         if preview_asset.is_empty():
             preview_asset = "res://assets/characters/anime_npcs/miku_nakano.glb"
@@ -2605,27 +2605,33 @@ func _build_start_menu() -> void:
     menu_world.add_child(fill_light)
 
     var menu_models := [
-        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -2.15, "name": "Shibu"},
-        {"path": "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb", "x": 0.0, "name": "Sakurada"},
-        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 2.15, "name": "Vivi"}
+        {"id": "Nico", "path": "original://Nico", "x": -2.15},
+        {"id": "Miku", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": 0.0},
+        {"id": "Sunny", "path": "original://Sunny", "x": 2.15}
     ]
-    assert(menu_models.size() == 3, "The menu must show exactly three characters.")
-    var menu_paths: Dictionary = {}
+    assert(menu_models.size() == 3, "The main cast must contain exactly Nico, Miku and Sunny.")
+    var menu_ids: Dictionary = {}
     for model_data in menu_models:
-        var model_path := str(model_data["path"])
-        assert(not menu_paths.has(model_path), "Duplicate model in main-menu lineup: " + model_path)
-        menu_paths[model_path] = true
-    print("[MENU_CAST] Exactly three unique anime models configured.")
+        var model_id := str(model_data["id"])
+        assert(not menu_ids.has(model_id), "Duplicate main hero: " + model_id)
+        menu_ids[model_id] = true
+    print("[MENU_CAST] Main cast fixed: Nico, Miku Nakano, Sunny.")
     for model_data in menu_models:
         var model_holder := Node3D.new()
         model_holder.position = Vector3(float(model_data["x"]), 0.0, 0.0)
         menu_world.add_child(model_holder)
-        var model := _instantiate_character_asset(str(model_data["path"]), model_holder, 2.18)
+        var model_path := str(model_data["path"])
+        var model: Node3D
+        if model_path.begins_with("original://"):
+            model = _build_original_hero_preview(model_holder, str(model_data["id"]))
+        else:
+            model = _instantiate_character_asset(model_path, model_holder, 2.18)
+            if is_instance_valid(model):
+                _attach_character_preview_driver(menu_world, model)
         if is_instance_valid(model):
             model.rotation.y = deg_to_rad(-8.0)
-            _attach_character_preview_driver(menu_world, model)
         else:
-            push_error("Menu character model missing: " + str(model_data["path"]))
+            push_error("Main cast preview could not be created: " + str(model_data["id"]))
 
     _build_character_select_menu()
 
@@ -2736,6 +2742,26 @@ func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
     print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name, " (rigs: ", rig_skeletons.size(), ")")
 
 
+func _build_original_hero_preview(parent: Node3D, hero: String) -> Node3D:
+    parent.set_meta("build_original_preview", true)
+    var shirt := Color(0.13, 0.20, 0.32)
+    var hair := Color(0.035, 0.028, 0.026)
+    var pants := Color(0.10, 0.12, 0.17)
+    var skin := Color(0.78, 0.57, 0.43)
+    var style := 0
+    if hero == "Sunny":
+        shirt = Color(0.72, 0.61, 0.39)
+        hair = Color(0.20, 0.12, 0.075)
+        pants = Color(0.24, 0.27, 0.25)
+        skin = Color(0.84, 0.65, 0.49)
+        style = 1
+    _build_humanoid_model(parent, shirt, skin, hair, pants, false, null, "", style)
+    var model := parent.get_node_or_null("StylizedHero") as Node3D
+    if is_instance_valid(model):
+        model.name = hero + "OriginalPreview"
+    return model
+
+
 func _add_small_anime_preview(parent: Control, model_path: String, preview_size: Vector2) -> void:
     var preview_container := SubViewportContainer.new()
     preview_container.custom_minimum_size = preview_size
@@ -2775,10 +2801,15 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     key_light.shadow_enabled = false
     stage.add_child(key_light)
 
-    var model := _instantiate_character_asset(model_path, stage, 2.05)
+    var model: Node3D
+    if model_path.begins_with("original://"):
+        model = _build_original_hero_preview(stage, model_path.trim_prefix("original://"))
+    else:
+        model = _instantiate_character_asset(model_path, stage, 2.05)
+        if is_instance_valid(model):
+            _attach_character_preview_driver(stage, model)
     if is_instance_valid(model):
         model.rotation.y = deg_to_rad(-8.0)
-        _attach_character_preview_driver(stage, model)
     else:
         push_error("Character selection preview model missing: " + model_path)
 
@@ -2850,18 +2881,17 @@ func _build_character_select_menu() -> void:
 
 
     var heroes := [
-        {"name": "Shibu", "title": "DARKNESS SHIBU", "role": "МУЖСКОЙ ПЕРСОНАЖ", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Сила и выносливость."},
-        {"name": "Sakurada", "title": "SAKURADA FUMIRIYA", "role": "МУЖСКОЙ ПЕРСОНАЖ", "path": "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb", "detail": "Спокойный, собранный и внимательный."},
-        {"name": "Vivi", "title": "VIVI", "role": "БЫСТРАЯ", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
-        {"name": "Victoria", "title": "VICTORIA", "role": "УВЕРЕННАЯ", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
+        {"name": "Nico", "title": "NICO", "role": "ГЛАВНЫЙ ГЕРОЙ", "path": "original://Nico", "detail": "Чёрные волосы с чёлкой, спокойный характер."},
+        {"name": "Miku", "title": "MIKU NAKANO", "role": "ГЛАВНАЯ ГЕРОИНЯ", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "detail": "Настоящая модель Мику Накано."},
+        {"name": "Sunny", "title": "SUNNY", "role": "ГЛАВНЫЙ ГЕРОЙ", "path": "original://Sunny", "detail": "Более открытый и жизнерадостный образ."}
     ]
-    assert(heroes.size() == 4, "Character roster must contain four unique cards.")
-    var unique_hero_paths: Dictionary = {}
+    assert(heroes.size() == 3, "Playable roster must contain exactly Nico, Miku and Sunny.")
+    var unique_hero_ids: Dictionary = {}
     for hero_data in heroes:
-        var hero_path := str(hero_data["path"])
-        assert(not unique_hero_paths.has(hero_path), "Duplicate character preview: " + hero_path)
-        unique_hero_paths[hero_path] = true
-    print("[CHARACTER_SELECT] Four unique characters configured; three cards fit in the viewport at once.")
+        var hero_id := str(hero_data["name"])
+        assert(not unique_hero_ids.has(hero_id), "Duplicate playable hero: " + hero_id)
+        unique_hero_ids[hero_id] = true
+    print("[CHARACTER_SELECT] Exactly three playable heroes: Nico, Miku Nakano, Sunny.")
 
     var card_scroller := ScrollContainer.new()
     card_scroller.custom_minimum_size = Vector2(0, 370)
@@ -2872,7 +2902,7 @@ func _build_character_select_menu() -> void:
 
     var cards := HBoxContainer.new()
     cards.add_theme_constant_override("separation", 20)
-    cards.custom_minimum_size = Vector2(1270, 0)
+    cards.custom_minimum_size = Vector2(920, 0)
     cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     card_scroller.add_child(cards)
 
@@ -3024,21 +3054,17 @@ func _build_pause_menu() -> void:
 
 func _hero_model_path(hero: String) -> String:
     match hero:
-        "Shibu":
-            return "res://assets/characters/anime_npcs/Darkness_Shibu.glb"
-        "Sakurada":
-            return "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb"
-        "Vivi":
-            return "res://assets/characters/anime_npcs/Vivi.glb"
-        "Victoria":
-            return "res://assets/characters/anime_npcs/Victoria_Rubin.glb"
+        "Nico", "Sunny":
+            return ""
+        "Miku":
+            return "res://assets/characters/anime_npcs/miku_nakano.glb"
         _:
             return ""
 
 
 func _select_hero(hero: String) -> void:
-    if _hero_model_path(hero).is_empty():
-        push_error("Unknown playable anime character: " + hero)
+    if not ["Nico", "Miku", "Sunny"].has(hero):
+        push_error("Unknown playable hero: " + hero)
         return
     hero_name = hero
     GameData.active_hero = hero
@@ -3050,25 +3076,53 @@ func _select_hero(hero: String) -> void:
 
 
 func _replace_player_character_asset(hero: String) -> void:
+    var placeholder := player_visual.get_node_or_null("StylizedHero") as Node3D
     if is_instance_valid(player_external_model):
         player_external_model.queue_free()
     player_external_model = null
 
-    # Delete the former low-poly stand-in. Only the selected production anime GLB remains.
-    var old_placeholder := player_visual.get_node_or_null("StylizedHero")
-    if is_instance_valid(old_placeholder):
-        old_placeholder.queue_free()
-
     var path := _hero_model_path(hero)
-    if path.is_empty() or not ResourceLoader.exists(path):
-        push_error("Required playable anime model is unavailable: " + path)
+    if path.is_empty():
+        # Nico and Sunny use the game's articulated original character rig;
+        # never substitute an unrelated VRoid model for either of them.
+        if is_instance_valid(placeholder):
+            placeholder.visible = true
+        _apply_original_hero_appearance(hero)
         return
+
+    if not ResourceLoader.exists(path):
+        push_error("Required playable anime model is unavailable: " + path)
+        if is_instance_valid(placeholder):
+            placeholder.visible = true
+        return
+    if is_instance_valid(placeholder):
+        placeholder.visible = false
     player_external_model = _instantiate_character_asset(path, player_visual, 2.2)
     if not is_instance_valid(player_external_model):
         push_error("Failed to instantiate playable anime character: " + path)
+        if is_instance_valid(placeholder):
+            placeholder.visible = true
         return
     player_external_model.name = "SelectedPlayableAnimeCharacter"
     _set_external_character_animation(player_external_model, false)
+
+
+func _apply_original_hero_appearance(hero: String) -> void:
+    if hero == "Nico":
+        if is_instance_valid(shirt_material):
+            shirt_material.albedo_color = Color(0.13, 0.20, 0.32)
+        if is_instance_valid(hair_material):
+            hair_material.albedo_color = Color(0.035, 0.028, 0.026)
+        if is_instance_valid(pants_material):
+            pants_material.albedo_color = Color(0.10, 0.12, 0.17)
+    elif hero == "Sunny":
+        if is_instance_valid(shirt_material):
+            shirt_material.albedo_color = Color(0.72, 0.61, 0.39)
+        if is_instance_valid(hair_material):
+            hair_material.albedo_color = Color(0.20, 0.12, 0.075)
+        if is_instance_valid(pants_material):
+            pants_material.albedo_color = Color(0.24, 0.27, 0.25)
+
 
 
 func _start_game() -> void:
