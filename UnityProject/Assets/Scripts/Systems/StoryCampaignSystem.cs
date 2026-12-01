@@ -379,7 +379,7 @@ namespace SanVero
         private void OnGUI()
         {
             SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
-            if (world != null && !world.GameStarted) return;
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             EnsureStyles();
             float scale = Mathf.Clamp(Screen.width / 1100f, 0.72f, 1.15f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
