@@ -24,6 +24,7 @@ namespace SanVero
 
             ConfigureLighting();
             gameObject.AddComponent<DeviceSystem>();
+            gameObject.AddComponent<DeviceUIController>();
             gameObject.AddComponent<SkillProgression>();
             gameObject.AddComponent<WantedSystem>();
 
