@@ -298,7 +298,7 @@ var gear_label: Label
 var action_button: MobileActionButton
 var action_prompt := ""
 var gear_index := 0
-var gear_names := ["ПЕННАЯ ПУШКА", "ПУЗЫРЁК", "ИГРУШЕЧНЫЙ МОЛОТОК"]
+var gear_names := ["РУКА"]
 
 var boot_progress: ColorRect
 
@@ -1878,42 +1878,11 @@ func _add_prop_mesh(parent: Node3D,mesh: Mesh,at: Vector3,material: Material) ->
 
 
 func _rebuild_first_person_prop() -> void:
-    if not is_instance_valid(first_person_hands): return
-    if is_instance_valid(first_person_prop): first_person_prop.queue_free()
-    first_person_prop=Node3D.new()
-    first_person_prop.position=Vector3(0,-0.42,-0.91)
-    first_person_hands.add_child(first_person_prop)
-    var body_mat:=StandardMaterial3D.new()
-    body_mat.albedo_color=[Color(0.12,0.67,0.72),Color(0.28,0.72,0.48),Color(0.82,0.58,0.20)][gear_index]
-    var accent:=StandardMaterial3D.new()
-    accent.albedo_color=Color(0.95,0.76,0.35)
-    if gear_index==0:
-        var body:=BoxMesh.new()
-        body.size=Vector3(0.22,0.14,0.36)
-        _add_prop_mesh(first_person_prop,body,Vector3.ZERO,body_mat)
-        var nozzle:=CylinderMesh.new()
-        nozzle.top_radius=0.075
-        nozzle.bottom_radius=0.09
-        nozzle.height=0.19
-        _add_prop_mesh(first_person_prop,nozzle,Vector3(0,0.01,-0.23),accent).rotation.x=PI*0.5
-        _add_view_sphere(first_person_prop,Vector3(0,0.01,-0.34),Vector3(0.09,0.09,0.09),accent)
-    elif gear_index==1:
-        var stick_mesh:=CylinderMesh.new()
-        stick_mesh.top_radius=0.025
-        stick_mesh.bottom_radius=0.035
-        stick_mesh.height=0.32
-        _add_prop_mesh(first_person_prop,stick_mesh,Vector3(0,-0.06,0),body_mat)
-        var ring:=TorusMesh.new()
-        ring.inner_radius=0.08
-        ring.outer_radius=0.11
-        _add_prop_mesh(first_person_prop,ring,Vector3(0,0.09,-0.12),accent)
-    else:
-        var grip:=BoxMesh.new()
-        grip.size=Vector3(0.12,0.12,0.16)
-        _add_prop_mesh(first_person_prop,grip,Vector3(0,-0.08,0),body_mat)
-        var head:=BoxMesh.new()
-        head.size=Vector3(0.36,0.12,0.14)
-        _add_prop_mesh(first_person_prop,head,Vector3(0,0.12,0),accent)
+    # Current prototype is deliberately hand-only: no placeholder guns or props.
+    if is_instance_valid(first_person_prop):
+        first_person_prop.queue_free()
+    first_person_prop = null
+
 
 
 func _open_gear_menu() -> void:
