@@ -96,7 +96,7 @@ namespace SanVero
                 Vector2 position = touch.position;
                 if (IsTouchOnActionButton(position))
                 {
-                    if (touch.phase == TouchPhase.Began) jumpQueued = true;
+                    if (touch.phase == TouchPhase.Began && IsTouchOnJumpButton(position)) jumpQueued = true;
                     continue;
                 }
                 if (touch.phase == TouchPhase.Began)
@@ -143,10 +143,16 @@ namespace SanVero
             lookInput = Vector2.zero;
         }
 
+        private Vector2 ToGuiPosition(Vector2 screenPosition) =>
+            new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+
+        private bool IsTouchOnJumpButton(Vector2 screenPosition) =>
+            new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(ToGuiPosition(screenPosition));
+
         private bool IsTouchOnActionButton(Vector2 screenPosition)
         {
-            Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
-            return new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(guiPosition) ||
+            Vector2 guiPosition = ToGuiPosition(screenPosition);
+            return IsTouchOnJumpButton(screenPosition) ||
                    new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f).Contains(guiPosition) ||
                    new Rect(Screen.width - 172f, Screen.height - 292f, 148f, 104f).Contains(guiPosition);
         }
