@@ -48,11 +48,17 @@ class MiniMapDisplay extends Control:
         draw_rect(Rect2(Vector2.ZERO,size),Color(0.28,0.69,0.69),false,2.0)
         var pad := 12.0
         var area := Rect2(Vector2(pad,pad),size-Vector2(pad*2.0,pad*2.0))
-        for i in range(1,4):
-            var x := area.position.x+area.size.x*float(i)/4.0
-            var y := area.position.y+area.size.y*float(i)/4.0
-            draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),Color(0.48,0.57,0.54,0.8),2.0)
-            draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),Color(0.48,0.57,0.54,0.8),2.0)
+        # A readable street plan instead of a blank grid: avenues, side streets and a waterfront loop.
+        var road := Color(0.56, 0.66, 0.63, 0.82)
+        var avenue := Color(0.84, 0.72, 0.47, 0.95)
+        for i in range(1,5):
+            var x := area.position.x+area.size.x*float(i)/5.0
+            var y := area.position.y+area.size.y*float(i)/5.0
+            draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),road,3.0 if large_map else 1.4)
+            draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),road,3.0 if large_map else 1.4)
+        draw_line(Vector2(area.position.x+area.size.x*0.08,area.position.y+area.size.y*0.78),Vector2(area.position.x+area.size.x*0.88,area.position.y+area.size.y*0.20),avenue,5.0 if large_map else 2.0)
+        draw_line(Vector2(area.position.x+area.size.x*0.16,area.position.y+area.size.y*0.10),Vector2(area.position.x+area.size.x*0.82,area.position.y+area.size.y*0.90),avenue,5.0 if large_map else 2.0)
+        draw_line(Vector2(area.position.x+area.size.x*0.05,area.position.y+area.size.y*0.92),Vector2(area.position.x+area.size.x*0.95,area.position.y+area.size.y*0.92),road,4.0 if large_map else 1.8)
         for p in [Vector2(0.12,0.18),Vector2(0.25,0.73),Vector2(0.48,0.34),Vector2(0.72,0.22),Vector2(0.83,0.68),Vector2(0.56,0.82)]:
             draw_circle(Vector2(area.position.x+p.x*area.size.x,area.position.y+p.y*area.size.y),4.0 if large_map else 2.5,Color(0.92,0.69,0.34))
         var pos := Vector2(area.position.x+clampf((world_position.x+210.0)/420.0,0.0,1.0)*area.size.x,area.position.y+clampf((world_position.z+210.0)/420.0,0.0,1.0)*area.size.y)
@@ -236,6 +242,8 @@ var gear_overlay: CanvasLayer
 var map_overlay: CanvasLayer
 var map_widget: MiniMapDisplay
 var gear_label: Label
+var action_button: MobileActionButton
+var action_prompt := ""
 var gear_index := 0
 var gear_names := ["ПЕННАЯ ПУШКА", "ПУЗЫРЁК", "ИГРУШЕЧНЫЙ МОЛОТОК"]
 
@@ -374,6 +382,7 @@ func _process(delta: float) -> void:
         carried.global_rotation = Vector3.ZERO
     if status_label:
         status_label.text = "SAN VERO   •   %02d:%02d   •   ₡%d" % [int(clock), int(fposmod(clock * 60.0, 60.0)), money]
+    _refresh_context_action()
     if is_instance_valid(map_widget) and is_instance_valid(player):
         map_widget.world_position=player.global_position
         map_widget.heading=player.rotation.y
@@ -1439,6 +1448,38 @@ func _build_physics_props() -> void:
         add_child(prop)
         pickups.append(prop)
 
+func _refresh_context_action() -> void:
+    if not is_instance_valid(action_button) or not game_started or game_paused:
+        return
+    var prompt := ""
+    if carried and is_instance_valid(carried):
+        prompt = "БРОСИТЬ"
+    else:
+        var closest_npc := 999.0
+        for npc in npcs:
+            if is_instance_valid(npc):
+                closest_npc = minf(closest_npc, player.global_position.distance_to(npc.global_position))
+        var closest_vehicle := 999.0
+        for vehicle in vehicle_list:
+            if is_instance_valid(vehicle):
+                closest_vehicle = minf(closest_vehicle, player.global_position.distance_to(vehicle.global_position))
+        if closest_vehicle < 4.8:
+            prompt = "СЕСТЬ"
+        elif closest_npc < 3.2:
+            prompt = "ОБЩАТЬСЯ"
+        else:
+            var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 3.2)
+            query.exclude = [player.get_rid()]
+            var hit := get_world_3d().direct_space_state.intersect_ray(query)
+            if not hit.is_empty() and hit.collider is RigidBody3D:
+                prompt = "ВЗЯТЬ"
+    action_button.visible = not prompt.is_empty()
+    if prompt != action_prompt:
+        action_prompt = prompt
+        action_button.text_value = prompt
+        action_button.queue_redraw()
+
+
 func _interact() -> void:
     if carried and is_instance_valid(carried):
         carried.freeze = false
@@ -1549,7 +1590,8 @@ func _build_hud() -> void:
     hud.add_child(stamina_bar)
     _add_touch_button("ПРЫЖОК",Vector2(-188,-202),func(): jump_requested=true)
     _add_hold_button("БЕГ",Vector2(-188,-136),func(value: bool): sprint_held=value)
-    _add_touch_button("ДЕЙСТВИЕ",Vector2(-188,-70),func(): interact_requested=true)
+    action_button = _add_touch_button("ДЕЙСТВИЕ",Vector2(-188,-70),func(): interact_requested=true)
+    action_button.visible = false
     map_widget = MiniMapDisplay.new()
     map_widget.anchor_left=1.0
     map_widget.anchor_right=1.0
@@ -1631,11 +1673,10 @@ func _build_first_person_hands() -> void:
     var skin:=StandardMaterial3D.new()
     skin.albedo_color=Color(0.78,0.57,0.43)
     skin.roughness=0.92
-    _add_view_capsule(first_person_hands,Vector3(-0.30,-0.43,-0.55),0.105,0.44,sleeve,Vector3(0,0,-0.52))
-    _add_view_capsule(first_person_hands,Vector3(0.30,-0.43,-0.55),0.105,0.44,sleeve,Vector3(0,0,0.52))
-    _add_view_sphere(first_person_hands,Vector3(-0.17,-0.36,-0.78),Vector3(0.10,0.075,0.10),skin)
-    _add_view_sphere(first_person_hands,Vector3(0.17,-0.36,-0.78),Vector3(0.10,0.075,0.10),skin)
-    _rebuild_first_person_prop()
+    # Keep the first-person view clean like the reference: no oversized floating hands.
+    # The selected item remains managed by the equipment system and can be shown later
+    # when a proper animated first-person rig is available.
+    first_person_hands.visible = false
 
 
 func _add_view_capsule(parent: Node3D,at: Vector3,radius: float,height: float,material: Material,rot: Vector3) -> MeshInstance3D:
@@ -1803,7 +1844,7 @@ func _open_map_overlay() -> void:
     close.pressed.connect(func(): map_overlay.queue_free(); map_overlay=null)
     background.add_child(close)
     map.set_meta("tracks_player",true)
-func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
+func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> MobileActionButton:
     var button := MobileActionButton.new()
     button.text_value = text_value
     button.tint = Color(0.82, 0.57, 0.22) if text_value == "ПРЫЖОК" else Color(0.18, 0.55, 0.66)
@@ -1818,6 +1859,7 @@ func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) 
     button.offset_bottom = offset.y + 58
     button.tapped.connect(callback)
     hud.add_child(button)
+    return button
 
 
 func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -> void:
@@ -1841,12 +1883,18 @@ func _build_start_menu() -> void:
     start_layer=CanvasLayer.new()
     start_layer.layer=30
     add_child(start_layer)
+    # The menu is an independent opaque screen, never a transparent tab over gameplay.
+    var opaque_background := ColorRect.new()
+    opaque_background.color = Color(0.012, 0.026, 0.038, 1.0)
+    opaque_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    start_layer.add_child(opaque_background)
     var backdrop:=MenuBackdrop.new()
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
     start_layer.add_child(backdrop)
     var left:=ColorRect.new()
-    left.color=Color(0.018,0.035,0.052,0.97)
-    left.anchor_right=0.43
+    left.color=Color(0.018,0.035,0.052,0.99)
+    left.anchor_right=0.36
     left.anchor_bottom=1.0
     backdrop.add_child(left)
     var eyebrow:=Label.new()
@@ -1862,42 +1910,78 @@ func _build_start_menu() -> void:
     title.add_theme_color_override("font_color",Color(0.96,0.98,0.94))
     backdrop.add_child(title)
     var subtitle:=Label.new()
-    subtitle.text="ГОРОД, КОТОРЫЙ ЖИВЁТ СВОЕЙ ЖИЗНЬЮ"
+    subtitle.text="ОТКРЫТЫЙ ГОРОДСКОЙ SANDBOX"
     subtitle.position=Vector2(64,164)
     subtitle.add_theme_font_size_override("font_size",14)
     subtitle.add_theme_color_override("font_color",Color(0.69,0.82,0.82))
     backdrop.add_child(subtitle)
     var divider:=ColorRect.new()
-    divider.position=Vector2(64,205)
-    divider.size=Vector2(300,2)
+    divider.position=Vector2(64,190)
+    divider.size=Vector2(280,3)
     divider.color=Color(0.22,0.62,0.62)
     backdrop.add_child(divider)
-    var description:=Label.new()
-    description.text="Исследуй улицы, находи секреты,\nзнакомься с жителями и создавай\nсобственную историю."
-    description.position=Vector2(64,232)
-    description.add_theme_font_size_override("font_size",17)
-    description.add_theme_color_override("font_color",Color(0.78,0.86,0.85))
-    backdrop.add_child(description)
-    var portrait:=HeroPortrait.new()
-    portrait.position=Vector2(650,120)
-    portrait.size=Vector2(430,470)
-    portrait.shirt=Color(0.17,0.42,0.64)
-    portrait.hair=Color(0.055,0.045,0.04)
-    portrait.skin=Color(0.78,0.57,0.43)
-    backdrop.add_child(portrait)
-    var caption:=Label.new()
-    caption.text="ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ"
-    caption.position=Vector2(690,604)
-    caption.add_theme_font_size_override("font_size",15)
-    caption.add_theme_color_override("font_color",Color(0.76,0.89,0.85))
-    backdrop.add_child(caption)
-    var start:=_make_button("НОВАЯ ИГРА     →",Vector2(64,390),Vector2(300,58))
-    start.add_theme_font_size_override("font_size",18)
+    var preview_frame := Panel.new()
+    preview_frame.position = Vector2(560, 62)
+    preview_frame.size = Vector2(520, 600)
+    var preview_style := StyleBoxFlat.new()
+    preview_style.bg_color = Color(0.035, 0.085, 0.105, 0.42)
+    preview_style.border_color = Color(0.18, 0.48, 0.50, 0.72)
+    preview_style.set_border_width_all(1)
+    preview_style.set_corner_radius_all(20)
+    preview_frame.add_theme_stylebox_override("panel", preview_style)
+    backdrop.add_child(preview_frame)
+    var preview_container := SubViewportContainer.new()
+    preview_container.position = Vector2(575, 72)
+    preview_container.size = Vector2(490, 570)
+    preview_container.stretch = true
+    preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    backdrop.add_child(preview_container)
+    var menu_viewport := SubViewport.new()
+    menu_viewport.size = Vector2i(640, 720)
+    menu_viewport.transparent_bg = true
+    menu_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    preview_container.add_child(menu_viewport)
+    var menu_world := Node3D.new()
+    menu_viewport.add_child(menu_world)
+    var menu_environment := WorldEnvironment.new()
+    var menu_env := Environment.new()
+    menu_env.background_mode = Environment.BG_COLOR
+    menu_env.background_color = Color(0.025, 0.065, 0.082, 0.0)
+    menu_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    menu_env.ambient_light_color = Color(0.72, 0.82, 0.88)
+    menu_env.ambient_light_energy = 0.8
+    menu_environment.environment = menu_env
+    menu_world.add_child(menu_environment)
+    var menu_camera := Camera3D.new()
+    menu_camera.position = Vector3(0.0, 1.72, 5.9)
+    menu_camera.fov = 34.0
+    menu_camera.look_at(Vector3(0.0, 1.12, 0.0), Vector3.UP)
+    menu_world.add_child(menu_camera)
+    menu_camera.current = true
+    var menu_light := DirectionalLight3D.new()
+    menu_light.rotation_degrees = Vector3(-28.0, -28.0, 0.0)
+    menu_light.light_energy = 1.35
+    menu_world.add_child(menu_light)
+    var rim_light := OmniLight3D.new()
+    rim_light.position = Vector3(2.2, 2.8, 1.5)
+    rim_light.light_color = Color(0.28, 0.82, 0.86)
+    rim_light.light_energy = 1.2
+    rim_light.omni_range = 7.0
+    menu_world.add_child(rim_light)
+    var menu_hero := Node3D.new()
+    menu_world.add_child(menu_hero)
+    _build_humanoid_model(menu_hero, Color(0.17, 0.42, 0.64), Color(0.78, 0.57, 0.43), Color(0.055, 0.045, 0.04), Color(0.10, 0.13, 0.19), false)
+    menu_hero.rotation.y = deg_to_rad(-10.0)
+    var start:=_make_button("ИГРАТЬ     ▶",Vector2(64,270),Vector2(300,64))
+    start.add_theme_font_size_override("font_size",21)
     start.pressed.connect(_open_character_select)
     backdrop.add_child(start)
-    var settings:=_make_button("НАСТРОЙКИ",Vector2(64,462),Vector2(300,50))
+    var settings:=_make_button("НАСТРОЙКИ",Vector2(64,350),Vector2(300,54))
     settings.pressed.connect(_open_settings_menu)
     backdrop.add_child(settings)
+    var exit_btn:=_make_button("ВЫХОД",Vector2(64,420),Vector2(300,50))
+    exit_btn.pressed.connect(func(): get_tree().quit())
+    backdrop.add_child(exit_btn)
     var footer:=Label.new()
     footer.text="SAN VERO  •  ANDROID EDITION"
     footer.position=Vector2(64,650)
