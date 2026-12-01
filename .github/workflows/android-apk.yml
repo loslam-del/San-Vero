@@ -102,13 +102,13 @@ jobs:
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          if ! grep -F "[MENU_CAST] Exactly three unique anime models configured." /tmp/godot-smoke.log; then
-            echo "::error::Main menu did not configure exactly three unique anime models."
+          if ! grep -F "[MENU_CAST] Main cast fixed: Nico, Miku Nakano, Sunny." /tmp/godot-smoke.log; then
+            echo "::error::Main menu did not configure Nico, Miku Nakano and Sunny."
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          if ! grep -F "[CHARACTER_SELECT] Four unique characters configured; three cards fit in the viewport at once." /tmp/godot-smoke.log; then
-            echo "::error::Character selection did not configure exactly three unique cards."
+          if ! grep -F "[CHARACTER_SELECT] Exactly three playable heroes: Nico, Miku Nakano, Sunny." /tmp/godot-smoke.log; then
+            echo "::error::Character selection does not contain exactly Nico, Miku and Sunny."
             cat /tmp/godot-smoke.log
             exit 1
           fi
@@ -122,7 +122,7 @@ jobs:
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          echo "Verified: five world NPCs, three unique menu models, four selectable characters (three visible at once) and live rig-pose drivers."
+          echo "Verified: five scattered world NPCs, Nico/Miku/Sunny menu lineup, exactly three selectable heroes and live rig-pose drivers."
 
       - name: Export Android ARM64 debug APK
         run: |
