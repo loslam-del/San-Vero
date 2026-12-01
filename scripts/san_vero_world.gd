@@ -1080,7 +1080,8 @@ func _build_humanoid_model(
     var lapel_right := _capsule_visual(root, Vector3(0.105, 1.60, -0.235), 0.045, 0.32, Color(0.92, 0.91, 0.84))
     lapel_left.rotation.z = -0.28
     lapel_right.rotation.z = 0.28
-    var tie_color := [Color(0.78,0.20,0.28), Color(0.16,0.40,0.72), Color(0.88,0.66,0.18), Color(0.35,0.62,0.48)][posmod(style_variant,4)]
+    var tie_colors: Array[Color] = [Color(0.78,0.20,0.28), Color(0.16,0.40,0.72), Color(0.88,0.66,0.18), Color(0.35,0.62,0.48)]
+    var tie_color: Color = tie_colors[posmod(style_variant, 4)]
     var tie := _capsule_visual(root, Vector3(0.0, 1.43, -0.285), 0.035, 0.36, tie_color)
     tie.scale = Vector3(0.72, 1.0, 0.58)
     for button_y in [1.48, 1.34, 1.20]:
