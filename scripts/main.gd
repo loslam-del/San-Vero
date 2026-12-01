@@ -9,6 +9,11 @@ var game_layer: CanvasLayer
 var status_label: Label
 var slap_cooldown := false
 var playing := false
+var miku_skeleton: Skeleton3D
+var gesture_time := 0.0
+var gesture_duration := 0.62
+var gesture_offsets: Dictionary = {}
+var gesture_bones: Dictionary = {}
 
 func _ready() -> void:
 	_build_world()
@@ -101,6 +106,8 @@ func _spawn_miku() -> void:
 	miku.rotation.y = 0.22
 	miku.scale = Vector3.ONE * 1.0
 	add_child(miku)
+	_find_miku_rig()
+	_play_walk_animation()
 
 	# A second, mirrored copy gives a clear mirror reflection placeholder.
 	mirror_miku = packed.instantiate() as Node3D
@@ -180,7 +187,7 @@ func _build_ui() -> void:
 	hud.add_child(back)
 
 	var slap := Button.new()
-	slap.text = "УДАР"
+	slap.text = "МАХНУТЬ"
 	slap.position = Vector2(1040, 540)
 	slap.size = Vector2(190, 120)
 	slap.add_theme_font_size_override("font_size", 26)
@@ -212,21 +219,88 @@ func _back_to_menu() -> void:
 	if mirror_miku:
 		mirror_miku.rotation.y = PI - 0.22
 
+func _find_miku_rig() -> void:
+	miku_skeleton = null
+	gesture_bones.clear()
+	if miku == null:
+		return
+	var skeletons := miku.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		push_warning("В модели Мику не найден Skeleton3D: анимация руки недоступна.")
+		return
+	miku_skeleton = skeletons[0] as Skeleton3D
+	var upper := -1
+	var lower := -1
+	var hand := -1
+	for i in range(miku_skeleton.get_bone_count()):
+		var bone_name := miku_skeleton.get_bone_name(i).to_lower().replace("_", "").replace("-", "")
+		if upper == -1 and (bone_name.contains("upperarm") or bone_name.contains("armupper") or bone_name.contains("shoulder")):
+			upper = i
+		elif lower == -1 and (bone_name.contains("lowerarm") or bone_name.contains("forearm") or bone_name.contains("armlower")):
+			lower = i
+		elif hand == -1 and (bone_name.contains("hand") or bone_name.contains("wrist")):
+			hand = i
+	if upper >= 0:
+		gesture_bones["upper"] = upper
+	if lower >= 0:
+		gesture_bones["lower"] = lower
+	if hand >= 0:
+		gesture_bones["hand"] = hand
+	if gesture_bones.is_empty():
+		push_warning("Кости руки Мику не распознаны. Нужны точные имена костей рига.")
+	else:
+		print("Miku arm bones found: ", gesture_bones)
+
+
+func _play_walk_animation() -> void:
+	if miku == null:
+		return
+	var players := miku.find_children("*", "AnimationPlayer", true, false)
+	for item in players:
+		var player := item as AnimationPlayer
+		for animation_name in player.get_animation_list():
+			if animation_name.to_lower().contains("walk"):
+				player.play(animation_name)
+				return
+
+
+func _process(_delta: float) -> void:
+	if miku_skeleton == null or gesture_offsets.is_empty():
+		return
+	for key in gesture_bones:
+		var bone_index: int = gesture_bones[key]
+		var previous: Quaternion = gesture_offsets.get(key, Quaternion.IDENTITY)
+		var current_pose := miku_skeleton.get_bone_pose_rotation(bone_index)
+		var base_pose := current_pose * previous.inverse()
+		var amount := 0.0
+		if gesture_time > 0.0:
+			var phase := clampf(gesture_time / gesture_duration, 0.0, 1.0)
+			amount = sin(phase * PI)
+		var target := Quaternion.IDENTITY
+		if key == "upper":
+			target = Quaternion(Vector3.RIGHT, -0.78 * amount)
+		elif key == "lower":
+			target = Quaternion(Vector3.RIGHT, -0.42 * amount)
+		elif key == "hand":
+			target = Quaternion(Vector3.FORWARD, 0.22 * amount)
+		miku_skeleton.set_bone_pose_rotation(bone_index, base_pose * target)
+		gesture_offsets[key] = target
+	if gesture_time > 0.0:
+		gesture_time = maxf(0.0, gesture_time - _delta)
+
+
 func _slap() -> void:
 	if slap_cooldown or not playing:
 		return
+	if miku_skeleton == null or gesture_bones.is_empty():
+		if status_label:
+			status_label.text = "Не удалось найти кости руки Мику"
+		return
 	slap_cooldown = true
+	gesture_time = gesture_duration
 	if status_label:
-		status_label.text = "ШЛЁП! Мику удивилась"
-	if miku:
-		var tween := create_tween()
-		tween.tween_property(miku, "rotation:y", miku.rotation.y + 0.32, 0.09)
-		tween.tween_property(miku, "rotation:y", miku.rotation.y, 0.16)
-	if mirror_miku:
-		var mirror_tween := create_tween()
-		mirror_tween.tween_property(mirror_miku, "rotation:y", mirror_miku.rotation.y - 0.32, 0.09)
-		mirror_tween.tween_property(mirror_miku, "rotation:y", mirror_miku.rotation.y, 0.16)
-	await get_tree().create_timer(0.45).timeout
+		status_label.text = "Мику тянет руку вперёд и машет"
+	await get_tree().create_timer(gesture_duration + 0.12).timeout
 	slap_cooldown = false
 	if status_label and playing:
 		status_label.text = "Мику смотрит на себя в зеркало"
