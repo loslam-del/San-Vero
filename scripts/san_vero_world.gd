@@ -1122,9 +1122,11 @@ func _build_humanoid_model(
     if parent != player_visual and not character_asset_path.is_empty():
         var imported_character := _instantiate_character_asset(character_asset_path, root, 2.2)
         if is_instance_valid(imported_character):
-            imported_character.name = "ImportedCharacter"
+            imported_character.name = "ImportedAnimeCharacter"
             parent.set_meta("external_character", imported_character)
             return [root, root, root, root]
+        root.queue_free()
+        return []
 
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
@@ -1607,6 +1609,19 @@ func _build_npcs() -> void:
         Vector3(-150,1,-120),Vector3(-20,1,-150),Vector3(-174,1,-80),Vector3(145,1,-50),
         Vector3(-80,1,145),Vector3(90,1,145),Vector3(165,1,-145),Vector3(-160,1,30)
     ]
+    # Only use anime models supplied in this folder. Never fall back to the
+    # old blocky Kenney characters or procedural capsule people.
+    var character_paths: Array[String] = []
+    var character_dir := DirAccess.open("res://assets/characters/anime_npcs")
+    if character_dir != null:
+        for file_name in character_dir.get_files():
+            if file_name.get_extension().to_lower() == "glb":
+                character_paths.append("res://assets/characters/anime_npcs/" + file_name)
+    character_paths.sort()
+    if character_paths.is_empty():
+        push_warning("No anime NPC models found. Add .glb files to res://assets/characters/anime_npcs/")
+        return
+
     var npc_count := 100
     var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58),Color(0.68,0.58,0.25),Color(0.25,0.55,0.58)]
     var skin_colors := [Color(0.82,0.65,0.5),Color(0.55,0.38,0.28),Color(0.91,0.73,0.58)]
@@ -1633,19 +1648,13 @@ func _build_npcs() -> void:
         var skin: Color = skin_colors[i % skin_colors.size()]
         var trousers := Color(0.13,0.16,0.2) if i % 2 == 0 else Color(0.27,0.23,0.19)
         var hair: Color = [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
-        var character_paths := [
-            "res://assets/characters/male-a.glb",
-            "res://assets/characters/female-a.glb",
-            "res://assets/characters/male-b.glb",
-            "res://assets/characters/female-b.glb",
-            "res://assets/characters/male-c.glb",
-            "res://assets/characters/female-c.glb"
-        ]
         var character_path: String = character_paths[i % character_paths.size()]
         var limbs := _build_humanoid_model(model, shirt, skin, hair, trousers, false, null, character_path)
+        if not model.has_meta("external_character"):
+            npc.queue_free()
+            continue
         npc.set_meta("limbs", limbs)
-        if model.has_meta("external_character"):
-            npc.set_meta("external_character", model.get_meta("external_character"))
+        npc.set_meta("external_character", model.get_meta("external_character"))
         npc.set_meta("walk_phase", float(i) * 0.71)
         npc.set_meta("anim_phase", rng.randf_range(0.0, TAU))
         npc.set_meta("anim_state", "idle")
