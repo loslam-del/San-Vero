@@ -391,8 +391,8 @@ func _build_test_platform() -> void:
     _mesh_box("TestRamp", Vector3(-43.0, 0.65, 17.0), Vector3(9.0, 1.3, 13.0), Color(0.48, 0.49, 0.46), true)
     _mesh_box("TestBarrier", Vector3(43.0, 0.85, 16.0), Vector3(2.0, 1.7, 17.0), Color(0.82, 0.43, 0.20), true)
     _mesh_box("TestBlock", Vector3(30.0, 0.8, -39.0), Vector3(7.0, 1.6, 7.0), Color(0.43, 0.47, 0.48), true)
-    _world_label("NPC • ДИАЛОГИ", Vector3(-40.0, 3.2, 39.0), 22)
-    _world_label("МАШИНЫ • ВОЖДЕНИЕ", Vector3(20.0, 3.2, -43.0), 22)
+    _world_label("NPC • ДИАЛОГИ", Vector3(0.0, 3.2, 39.0), 22)
+    _world_label("МАШИНЫ • ВОЖДЕНИЕ", Vector3(0.0, 3.2, -34.0), 22)
     _world_label("ПАРКОВКА", Vector3(-30.0, 2.5, -17.0), 18)
 
 
@@ -422,7 +422,7 @@ func _create_boot_screen() -> void:
     boot_layer.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "ГОРОДСКОЙ SANDBOX"
+    subtitle.text = "ТЕСТОВАЯ ПЛОЩАДКА"
     subtitle.position = Vector2(68, 151)
     subtitle.add_theme_font_size_override("font_size", 16)
     subtitle.add_theme_color_override("font_color", Color(0.77, 0.72, 0.62))
@@ -634,73 +634,35 @@ func _update_camera_follow(delta: float) -> void:
         camera.position = Vector3.ZERO
 
 func _build_environment() -> void:
+    # QA scene only: sky and lighting. No ocean, peninsula, bridge, city or old map terrain.
     var env_node := WorldEnvironment.new()
     env_node.name = "WorldEnvironment"
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
-
-    # Bright, readable stylized sandbox look with soft distance haze.
     var sky := Sky.new()
     var sky_mat := ProceduralSkyMaterial.new()
     sky_mat.sky_top_color = Color(0.10, 0.28, 0.52)
     sky_mat.sky_horizon_color = Color(0.78, 0.83, 0.82)
     sky_mat.ground_bottom_color = Color(0.18, 0.24, 0.22)
     sky_mat.ground_horizon_color = Color(0.58, 0.66, 0.62)
-    sky_mat.sun_angle_max = 18.0
-    sky_mat.sun_curve = 0.12
     sky.sky_material = sky_mat
     env.sky = sky
-
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.72, 0.78, 0.86)
     env.ambient_light_energy = 0.82
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-    env.tonemap_exposure = 1.0
-    env.tonemap_white = 1.15
-    env.adjustment_enabled = true
-    env.adjustment_brightness = 1.04
-    env.adjustment_contrast = 1.07
-    env.adjustment_saturation = 1.12
     env.fog_enabled = true
     env.fog_light_color = Color(0.66, 0.75, 0.78)
     env.fog_density = 0.0018
-    env.fog_sky_affect = 0.18
     env_node.environment = env
     add_child(env_node)
-
     var sun := DirectionalLight3D.new()
     sun.name = "Sun"
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_color = Color(1.0, 0.91, 0.78)
     sun.light_energy = 1.35
     sun.shadow_enabled = true
-    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-    sun.directional_shadow_max_distance = 150.0
-    sun.directional_shadow_blend_splits = true
-    sun.shadow_bias = 0.045
     add_child(sun)
-
-    _mesh_box("Ocean", Vector3(0, -2.0, 0), Vector3(1000, 1, 1000), Color(0.035, 0.19, 0.29), false)
-    _build_peninsula_ground()
-    _mesh_box("EurasiaApproachLand", Vector3(0, -0.55, -365), Vector3(300, 1.1, 150), Color(0.25, 0.35, 0.23), true)
-    _mesh_box("EurasiaBridgeDeck", Vector3(0, 0.48, -252), Vector3(24, 0.9, 100), Color(0.22, 0.24, 0.25), true)
-    _mesh_box("EurasiaBridgeLine", Vector3(0, 0.95, -252), Vector3(0.22, 0.025, 96), Color(0.94, 0.78, 0.38), false)
-    for side in [-1.0, 1.0]:
-        _mesh_box("EurasiaBridgeRail", Vector3(side * 12.0, 1.45, -252), Vector3(0.55, 1.9, 100), Color(0.14, 0.19, 0.22), true)
-        for z in [-286.0, -260.0, -234.0]:
-            _mesh_box("BridgeSupport", Vector3(side * 10.8, -2.4, z), Vector3(0.8, 6.0, 1.0), Color(0.42, 0.43, 0.41), true)
-    _mesh_box("ClosedTerritoryBarrier", Vector3(0, 1.25, -301), Vector3(20, 2.5, 0.7), Color(0.78, 0.22, 0.12), true)
-    for x in [-8.0, -4.0, 4.0, 8.0]:
-        _mesh_box("BarrierReflector", Vector3(x, 2.65, -301), Vector3(1.2, 0.18, 0.8), Color(0.95, 0.82, 0.48), false)
-    var border_sign := Label3D.new()
-    border_sign.name = "EurasiaClosedTerritorySign"
-    border_sign.text = "ЕВРАЗИЯ  •  ЗАКРЫТАЯ ТЕРРИТОРИЯ"
-    border_sign.position = Vector3(0, 5.2, -305)
-    border_sign.font_size = 34
-    border_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    border_sign.modulate = Color(0.98, 0.88, 0.63)
-    add_child(border_sign)
-
 
 func _build_peninsula_ground() -> void:
     # One broad peninsula: sea on the west, east and south; a single bridge
@@ -1065,7 +1027,7 @@ func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
     # Start on the open boulevard intersection, not inside the residential block.
-    player.position = Vector3(-126.0, 1.1, 84.0)
+    player.position = Vector3(0.0, 1.15, 13.0)
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
     capsule.radius = 0.36
@@ -1527,12 +1489,13 @@ func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color)
     return node
 
 func _build_vehicles() -> void:
+    # Vehicles are lined up separately from the NPCs for easy inspection.
     var specs := [
-        [Vector3(-30, 0.0, -27), Color(0.72, 0.15, 0.12), "Sedan", "sedan"],
-        [Vector3(-10, 0.0, -27), Color(0.12, 0.35, 0.65), "Hatchback", "hatchback"],
-        [Vector3(10, 0.0, -27), Color(0.75, 0.62, 0.18), "Pickup", "truck"],
-        [Vector3(30, 0.0, -27), Color(0.22, 0.42, 0.25), "Jeep", "suv"],
-        [Vector3(0, 0.0, -43), Color(0.68, 0.68, 0.65), "Van", "van"]
+        [Vector3(-24, 0.0, -23), Color(0.72, 0.15, 0.12), "Sedan", "sedan"],
+        [Vector3(-12, 0.0, -23), Color(0.12, 0.35, 0.65), "Hatchback", "hatchback"],
+        [Vector3(0, 0.0, -23), Color(0.75, 0.62, 0.18), "Pickup", "truck"],
+        [Vector3(12, 0.0, -23), Color(0.22, 0.42, 0.25), "Jeep", "suv"],
+        [Vector3(24, 0.0, -23), Color(0.68, 0.68, 0.65), "Van", "van"]
     ]
     for spec in specs:
         var paint: Color = spec[1]
@@ -1612,16 +1575,8 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    var base_names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита", "Даня", "Кира", "Лев", "Мила"]
-    var positions: Array[Vector3] = [
-        Vector3(-39,1,34), Vector3(-27,1,35), Vector3(-15,1,34), Vector3(-3,1,35),
-        Vector3(9,1,35), Vector3(21,1,34), Vector3(33,1,35), Vector3(43,1,25),
-        Vector3(-42,1,5), Vector3(42,1,3), Vector3(-25,1,-42), Vector3(25,1,-42),
-        Vector3(-38,1,-5), Vector3(38,1,-8), Vector3(-12,1,15), Vector3(12,1,15),
-        Vector3(-18,1,-25), Vector3(18,1,-25), Vector3(-45,1,-35), Vector3(45,1,-35)
-    ]
-    # Only use anime models supplied in this folder. Never fall back to the
-    # old blocky Kenney characters or procedural capsule people.
+    var base_names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита"]
+    # One clear straight row: no clustered/randomized spawn offsets.
     var character_paths: Array[String] = []
     var character_dir := DirAccess.open("res://assets/characters/anime_npcs")
     if character_dir != null:
@@ -1632,18 +1587,11 @@ func _build_npcs() -> void:
     if character_paths.is_empty():
         push_warning("No anime NPC models found. Add .glb files to res://assets/characters/anime_npcs/")
         return
-
-    var npc_count := 16
-    var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58),Color(0.68,0.58,0.25),Color(0.25,0.55,0.58)]
-    var skin_colors := [Color(0.82,0.65,0.5),Color(0.55,0.38,0.28),Color(0.91,0.73,0.58)]
+    var npc_count := mini(16, base_names.size())
     for i in range(npc_count):
-        var anchor_index := i % positions.size()
-        var group_index := int(i / positions.size())
-        var angle := float(i) * 2.39996323
-        var radius := 2.5 + float(group_index) * 1.65 + rng.randf_range(-0.65, 0.65)
-        var spawn_position: Vector3 = positions[anchor_index] + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+        var spawn_position := Vector3(-34.0 + float(i) * 4.5, 1.0, 29.0)
         var npc := CharacterBody3D.new()
-        npc.name = "%s_%02d" % [base_names[i % base_names.size()], i + 1]
+        npc.name = "%s_%02d" % [base_names[i], i + 1]
         npc.position = spawn_position
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
@@ -1655,12 +1603,8 @@ func _build_npcs() -> void:
         model.name = "CitizenModel"
         model.position.y = -1.0
         npc.add_child(model)
-        var shirt: Color = colors[i % colors.size()]
-        var skin: Color = skin_colors[i % skin_colors.size()]
-        var trousers := Color(0.13,0.16,0.2) if i % 2 == 0 else Color(0.27,0.23,0.19)
-        var hair: Color = [Color(0.1,0.075,0.055),Color(0.24,0.14,0.08),Color(0.08,0.09,0.11),Color(0.42,0.27,0.14)][i % 4]
         var character_path: String = character_paths[i % character_paths.size()]
-        var limbs := _build_humanoid_model(model, shirt, skin, hair, trousers, false, null, character_path)
+        var limbs := _build_humanoid_model(model, Color.WHITE, Color.WHITE, Color.BLACK, Color.BLACK, false, null, character_path)
         if not model.has_meta("external_character"):
             npc.queue_free()
             continue
@@ -1670,52 +1614,27 @@ func _build_npcs() -> void:
         npc.set_meta("anim_phase", rng.randf_range(0.0, TAU))
         npc.set_meta("anim_state", "idle")
         npc.set_meta("anim_timer", rng.randf_range(1.0, 4.0))
-        var roam := 4.0 if base_names[i % base_names.size()] in ["Элиас", "Мара", "Виктор"] else 14.0
-        npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
+        npc.set_meta("walk_target", spawn_position)
+        npc.set_meta("fixed_test_row", true)
         add_child(npc)
         npcs.append(npc)
 
 func _update_npcs(delta: float) -> void:
+    # Keep the test lineup in place; only idle/talking gestures animate.
     for npc in npcs:
-        var target: Vector3 = npc.get_meta("walk_target")
-        var direction := target - npc.global_position
-        direction.y = 0.0
-        var walking := direction.length() >= 1.2
         var anim_phase := float(npc.get_meta("anim_phase")) + delta
         npc.set_meta("anim_phase", anim_phase)
         var anim_timer := float(npc.get_meta("anim_timer")) - delta
         var anim_state := String(npc.get_meta("anim_state"))
-        if walking:
-            anim_state = "run" if direction.length() > 5.0 else "walk"
-            anim_timer = rng.randf_range(1.0, 2.0)
-        elif anim_timer <= 0.0:
-            var idle_actions := ["idle", "idle", "wave", "talk", "phone", "stretch", "cheer", "dance", "look", "read", "shrug", "clap", "yawn", "point", "sit"]
+        if anim_timer <= 0.0:
+            var idle_actions := ["idle", "idle", "wave", "talk", "phone", "look", "shrug", "point"]
             anim_state = idle_actions[rng.randi_range(0, idle_actions.size() - 1)]
-            anim_timer = rng.randf_range(2.5, 6.5)
+            anim_timer = rng.randf_range(2.5, 5.5)
         npc.set_meta("anim_state", anim_state)
         npc.set_meta("anim_timer", anim_timer)
+        npc.velocity = Vector3.ZERO
         if npc.has_meta("external_character"):
             _animate_external_character_state(npc.get_meta("external_character") as Node3D, anim_state, anim_phase)
-        if not walking:
-            var short_roam := npc.name.begins_with("Элиас") or npc.name.begins_with("Мара") or npc.name.begins_with("Виктор")
-            var roam := 4.0 if short_roam else 16.0
-            target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
-            npc.set_meta("walk_target", target)
-        else:
-            npc.velocity.x = direction.normalized().x * (2.1 if anim_state == "run" else 1.25)
-            npc.velocity.z = direction.normalized().z * (2.1 if anim_state == "run" else 1.25)
-            npc.velocity.y = -0.5
-            npc.move_and_slide()
-            npc.rotation.y = atan2(-direction.x, -direction.z)
-        if not npc.has_meta("external_character"):
-            var limbs: Array = npc.get_meta("limbs")
-            var phase := float(npc.get_meta("walk_phase")) + float(Time.get_ticks_msec()) * 0.008
-            var gait := sin(phase) * (0.42 if walking else 0.04)
-            for limb_index in range(limbs.size()):
-                var limb = limbs[limb_index]
-                if is_instance_valid(limb):
-                    var sign := 1.0 if limb_index == 0 or limb_index == 3 else -1.0
-                    limb.rotation.x = gait * sign
 
 func _build_physics_props() -> void:
     for i in range(24):
@@ -2012,54 +1931,40 @@ func _build_first_person_hands() -> void:
     first_person_hands = Node3D.new()
     first_person_hands.name = "FirstPersonViewModel"
     camera.add_child(first_person_hands)
-
-    # One clear first-person arm, deliberately extended into the centre of
-    # the screen like the simple slap/hand pose in Dude Theft Wars.
     slap_pivot = Node3D.new()
-    slap_pivot.name = "SlapArmPivot"
-    slap_pivot.position = Vector3(0.34, -0.43, -0.40)
+    slap_pivot.name = "MikuArmSwingPivot"
+    slap_pivot.position = Vector3(0.30, -0.42, -0.62)
     slap_pivot.rotation = Vector3(0.0, 0.0, -0.10)
     first_person_hands.add_child(slap_pivot)
 
-    var sleeve := StandardMaterial3D.new()
-    sleeve.albedo_color = Color(0.16, 0.37, 0.62)
-    sleeve.roughness = 0.9
-    var cuff := StandardMaterial3D.new()
-    cuff.albedo_color = Color(0.10, 0.23, 0.39)
-    cuff.roughness = 0.9
-    var skin := StandardMaterial3D.new()
-    skin.albedo_color = Color(0.78, 0.57, 0.43)
-    skin.roughness = 0.95
-
-    # Cleaner, connected first-person arm: a single sleeve, wrist and palm,
-    # with four readable fingers and a naturally angled thumb.
-    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.245), 0.105, 0.60, sleeve, Vector3(-PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(slap_pivot, Vector3(0.0, -0.002, -0.515), 0.075, 0.15, cuff, Vector3(-PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(slap_pivot, Vector3(0.0, -0.002, -0.585), 0.061, 0.16, skin, Vector3(-PI * 0.5, 0.0, 0.0))
-
-    # Palm is broad across the screen and slightly cupped toward the target.
-    _add_view_sphere(slap_pivot, Vector3(0.0, -0.006, -0.685), Vector3(0.142, 0.064, 0.155), skin)
-    var finger_lengths := [0.155, 0.185, 0.178, 0.145]
-    for finger_index in range(4):
-        var finger_x := -0.105 + float(finger_index) * 0.070
-        var finger_length: float = finger_lengths[finger_index]
-        var finger_radius := 0.022 if finger_index == 0 or finger_index == 3 else 0.024
-        var finger_mid_z := -0.765 - finger_length * 0.48
-        _add_view_capsule(slap_pivot, Vector3(finger_x, -0.004, finger_mid_z),
-            finger_radius, finger_length, skin, Vector3(-PI * 0.5, 0.0, 0.0))
-        _add_view_sphere(slap_pivot, Vector3(finger_x, -0.004, -0.765 - finger_length),
-            Vector3(finger_radius, finger_radius, finger_radius), skin)
-    # Thumb emerges from the palm edge instead of floating beside it.
-    _add_view_capsule(slap_pivot, Vector3(-0.153, -0.002, -0.716),
-        0.030, 0.125, skin, Vector3(-PI * 0.5, 0.0, -0.78))
-    _add_view_capsule(slap_pivot, Vector3(-0.203, -0.002, -0.778),
-        0.027, 0.105, skin, Vector3(-PI * 0.5, 0.0, -0.88))
-    _add_view_sphere(slap_pivot, Vector3(-0.229, -0.003, -0.822),
-        Vector3(0.027, 0.027, 0.027), skin)
-
-    first_person_hands.visible = false
+    # Use the actual Miku GLB supplied by the user. Prefer separately named
+    # arm/hand mesh nodes so only her extended arm is shown in first person.
+    var miku_path := "res://assets/characters/anime_npcs/miku_nakano.glb"
+    var miku := _instantiate_character_asset(miku_path, slap_pivot, 1.65)
+    if is_instance_valid(miku):
+        miku.name = "MikuFirstPersonArm"
+        miku.scale *= 0.48
+        miku.position = Vector3(-0.06, -0.24, -0.10)
+        miku.rotation = Vector3(0.0, PI, 0.0)
+        var meshes := miku.find_children("*", "MeshInstance3D", true, false)
+        var arm_mesh_count := 0
+        for mesh_node in meshes:
+            var mesh_instance := mesh_node as MeshInstance3D
+            var mesh_label := String(mesh_instance.name).to_lower()
+            if mesh_instance.mesh != null:
+                mesh_label += " " + String(mesh_instance.mesh.resource_name).to_lower()
+            var is_arm_part := mesh_label.contains("arm") or mesh_label.contains("hand") or mesh_label.contains("wrist") or mesh_label.contains("forearm")
+            mesh_instance.visible = is_arm_part
+            if is_arm_part:
+                arm_mesh_count += 1
+        if arm_mesh_count == 0:
+            for mesh_node in meshes:
+                (mesh_node as MeshInstance3D).visible = true
+            push_warning("Miku GLB has no separately named arm meshes; first-person crop may need a split arm export.")
+    else:
+        push_warning("Miku GLB missing: " + miku_path)
+    first_person_hands.visible = true
     _rebuild_first_person_prop()
-
 
 func _slap() -> void:
     if slap_busy or not game_started or game_paused or not is_instance_valid(slap_pivot):
