@@ -38,6 +38,24 @@ namespace SanVero
             if (Input.GetKeyDown(KeyCode.Escape)) menuOpen = false;
         }
 
+        public int GetLatestSlotIndex()
+        {
+            int latest = -1;
+            string latestStamp = string.Empty;
+            for (int i = 0; i < 3; i++)
+            {
+                SaveSlotData data = GetSlot(i);
+                if (data == null) continue;
+                string stamp = data.savedAt ?? string.Empty;
+                if (latest < 0 || string.CompareOrdinal(stamp, latestStamp) > 0)
+                {
+                    latest = i;
+                    latestStamp = stamp;
+                }
+            }
+            return latest;
+        }
+
         public SaveSlotData GetSlot(int slot)
         {
             if (slot < 0 || slot > 2) return null;
@@ -55,7 +73,7 @@ namespace SanVero
             if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return; }
             var data = new SaveSlotData
             {
-                schemaVersion = 2,
+                schemaVersion = 3,
                 slot = slot,
                 savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
                 playerPosition = player.transform.position,
