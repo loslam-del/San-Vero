@@ -419,6 +419,20 @@ func _process(delta: float) -> void:
         return
     if game_paused:
         return
+    # The real Miku arm stays on-screen like a first-person held item.
+    # A tiny camera-relative idle sway runs only between slap tweens.
+    menu_idle_time += delta
+    if is_instance_valid(slap_pivot) and not slap_busy:
+        slap_pivot.position = Vector3(
+            0.30 + sin(menu_idle_time * 1.35) * 0.012,
+            -0.42 + sin(menu_idle_time * 2.1) * 0.009,
+            -0.62
+        )
+        slap_pivot.rotation = Vector3(
+            sin(menu_idle_time * 1.35) * 0.012,
+            0.0,
+            -0.10 + sin(menu_idle_time * 1.7) * 0.018
+        )
     clock = fposmod(clock + delta * 0.08, 24.0)
     if Input.is_action_just_pressed("music_toggle"):
         MusicPlayer.play_pause()
@@ -2090,18 +2104,30 @@ func _build_first_person_hands() -> void:
         return
 
     var skeleton := skeletons[0] as Skeleton3D
+    # GLB/VRM exporters use several naming conventions (J_Bip_L_UpperArm,
+    # mixamorig:LeftForeArm, upper_arm.L, etc.). Find the left arm roots first,
+    # then include every descendant bone so fingers and twist bones are retained.
+    var arm_roots: Array[int] = []
     var arm_bones: Array[int] = []
     var bone_names: Array[String] = []
     for bone_index in range(skeleton.get_bone_count()):
         var bone_name := skeleton.get_bone_name(bone_index).to_lower()
-        var is_left_bone := bone_name.contains("left") or bone_name.contains("_l_") or bone_name.begins_with("l_") or bone_name.ends_with("_l") or bone_name.ends_with(".l")
-        var is_arm_bone := bone_name.contains("arm") or bone_name.contains("shoulder") or bone_name.contains("hand") or bone_name.contains("wrist")
+        var normalized := bone_name.replace("j_bip_", "").replace("mixamorig:", "").replace(" ", "_")
+        var is_left_bone := normalized.contains("left") or normalized.contains("_l_") or normalized.begins_with("l_") or normalized.ends_with("_l") or normalized.ends_with(".l") or normalized.begins_with("l")
+        var is_arm_bone := normalized.contains("upperarm") or normalized.contains("upper_arm") or normalized.contains("lowerarm") or normalized.contains("lower_arm") or normalized.contains("forearm") or normalized.contains("shoulder") or normalized.contains("hand") or normalized.contains("wrist")
         if is_left_bone and is_arm_bone:
-            arm_bones.append(bone_index)
-            bone_names.append(skeleton.get_bone_name(bone_index))
+            arm_roots.append(bone_index)
+    for bone_index in range(skeleton.get_bone_count()):
+        var ancestor := bone_index
+        while ancestor >= 0:
+            if arm_roots.has(ancestor):
+                arm_bones.append(bone_index)
+                bone_names.append(skeleton.get_bone_name(bone_index))
+                break
+            ancestor = skeleton.get_bone_parent(ancestor)
     if arm_bones.is_empty():
         miku.queue_free()
-        push_error("Miku skeleton has no identifiable left arm/hand bones; refusing to show a fake low-poly replacement.")
+        push_error("Miku GLB left-arm bones were not found. The original model is not replaced with a fake hand.")
         return
 
     var extracted_triangles := 0
@@ -2126,15 +2152,20 @@ func _build_first_person_hands() -> void:
                 for vertex_index in range(vertices.size()):
                     indices.append(vertex_index)
             var filtered_indices := PackedInt32Array()
+            # Godot imports may store either four or eight skin influences per vertex.
+            # The previous fixed-four loop silently skipped arm weights in 8-weight GLBs.
+            var influences_per_vertex := maxi(1, int(bones.size() / maxi(1, vertices.size())))
             for tri in range(0, indices.size() - 2, 3):
                 var arm_score := 0.0
                 for corner in range(3):
                     var vertex_index := indices[tri + corner]
-                    for influence in range(4):
-                        var influence_index := vertex_index * 4 + influence
+                    for influence in range(influences_per_vertex):
+                        var influence_index := vertex_index * influences_per_vertex + influence
                         if influence_index < bones.size() and influence_index < weights.size() and arm_bones.has(bones[influence_index]):
                             arm_score += weights[influence_index]
-                if arm_score >= 0.75:
+                # Score is summed over all three vertices; a modest threshold keeps
+                # shoulder/upper-arm edge triangles connected to the forearm and hand.
+                if arm_score >= 0.30:
                     filtered_indices.append(indices[tri])
                     filtered_indices.append(indices[tri + 1])
                     filtered_indices.append(indices[tri + 2])
@@ -2156,13 +2187,14 @@ func _build_first_person_hands() -> void:
             arm_instance.material_override = source_mesh.get_active_material(surface_index)
             extracted_triangles += filtered_indices.size() / 3
 
-    # Keep the original imported skeleton and its animations, but hide every full-body mesh.
-    for mesh_node in meshes:
-        (mesh_node as MeshInstance3D).visible = false
+    # Do not hide the imported body until a real skinned arm mesh exists.
+    # This prevents a failed extraction from leaving an invisible hand rig.
     if extracted_triangles <= 0:
         miku.queue_free()
         push_error("Could not extract Miku arm polygons from her actual skin weights. No substitute arm will be shown.")
         return
+    for mesh_node in meshes:
+        (mesh_node as MeshInstance3D).visible = false
     miku.name = "MikuArmRig"
     miku.visible = true
     print("[MIKU_ARM] Extracted ", extracted_triangles, " real Miku arm triangles; bones=", ", ".join(bone_names))
