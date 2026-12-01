@@ -17,6 +17,8 @@ namespace SanVero
         public int selectedHero;
         public bool secretRevealed;
         public float playerHealth;
+        public Vector3 respawnPosition;
+        public float respawnYaw;
         public float timeOfDay;
         public int sunnyFriendship;
         public int mikuFriendship;
@@ -86,6 +88,8 @@ namespace SanVero
                 selectedHero = StoryCampaignSystem.Instance != null ? (int)StoryCampaignSystem.Instance.ActiveHero : 0,
                 secretRevealed = StoryCampaignSystem.Instance != null && StoryCampaignSystem.Instance.IsSecretRevealed,
                 playerHealth = FindFirstObjectByType<PlayerVitalsSystem>()?.Health ?? 100f,
+                respawnPosition = FindFirstObjectByType<PlayerVitalsSystem>()?.RespawnPosition ?? player.transform.position,
+                respawnYaw = FindFirstObjectByType<PlayerVitalsSystem>()?.RespawnYaw ?? player.transform.eulerAngles.y,
                 timeOfDay = FindFirstObjectByType<DayNightCycle>()?.CurrentHour ?? 10.5f,
                 sunnyFriendship = StoryCampaignSystem.Instance != null ? StoryCampaignSystem.Instance.SunnyFriendship : 0,
                 mikuFriendship = StoryCampaignSystem.Instance != null ? StoryCampaignSystem.Instance.MikuFriendship : 0
@@ -120,7 +124,13 @@ namespace SanVero
                 campaign.RestoreSaveState(data.campaignObjective, data.selectedHero, data.secretRevealed);
             }
             PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
-            if (vitals != null) vitals.SetHealth(data.schemaVersion >= 2 ? data.playerHealth : 100f);
+            if (vitals != null)
+            {
+                Vector3 checkpoint = data.schemaVersion >= 3 ? data.respawnPosition : player.transform.position;
+                float checkpointYaw = data.schemaVersion >= 3 ? data.respawnYaw : player.transform.eulerAngles.y;
+                vitals.SetRespawnPoint(checkpoint, checkpointYaw);
+                vitals.SetHealth(data.schemaVersion >= 2 ? data.playerHealth : 100f);
+            }
             DayNightCycle clock = FindFirstObjectByType<DayNightCycle>();
             if (clock != null) clock.SetTime(data.schemaVersion >= 2 ? data.timeOfDay : 10.5f);
             notice = "Loaded slot " + (slot + 1);
