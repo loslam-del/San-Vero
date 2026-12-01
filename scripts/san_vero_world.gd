@@ -264,7 +264,9 @@ func _physics_process(delta: float) -> void:
     right = right.normalized()
     var direction := (right * input_vec.x + forward * -input_vec.y).normalized()
     var sprinting := sprint_held or Input.is_action_pressed("sprint")
-    var speed := 7.4 if sprinting else 4.6
+    var hero_stats: Dictionary = GameData.get_hero_stats(hero_name)
+    var base_speed := 4.6 + (float(hero_stats.get("speed", 5)) - 5.0) * 0.22
+    var speed := base_speed * (1.6 if sprinting else 1.0)
     player.velocity.x = move_toward(player.velocity.x, direction.x * speed, 30.0 * delta)
     player.velocity.z = move_toward(player.velocity.z, direction.z * speed, 30.0 * delta)
 
@@ -278,7 +280,8 @@ func _physics_process(delta: float) -> void:
     else:
         coyote_timer = maxf(0.0, coyote_timer - delta)
     if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
-        player.velocity.y = 7.6
+        var agility: float = float(hero_stats.get("agility", 5))
+        player.velocity.y = 7.2 + (agility - 5.0) * 0.12
         jump_buffer_timer = 0.0
         coyote_timer = 0.0
     elif not player.is_on_floor():
