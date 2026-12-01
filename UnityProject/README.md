@@ -31,7 +31,10 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Three local save slots, plus F5 quick-save and F9 quick-load on desktop.
 - A first playable story-flow foundation: Sunny and Miku story actors, five sequential Chapter 1 objectives, persistent quest progress, a mission journal, an in-game city map with player/objective markers, and a hero-selection panel.
 - A front-end main menu with New Game, Continue, Settings and News / Patch Notes pages. The news feed identifies the current milestone as Alpha 2 and includes the earlier Alpha 1 foundation entry and an explicit development roadmap note.
-- A first gameplay HUD with health display, money and wanted-star readouts, current mission panel, compact city mini-map, and shortcuts to map, journal, hero selection and pause. A pause screen includes resume, save, patch notes and return-to-menu navigation.
+- A first gameplay HUD with health display, money and wanted-star readouts, mission compass with live waypoint distance, a mini-map showing the player heading and active objective, city clock and live weather status, plus shortcuts to map, journal, hero selection and pause.
+- Sunny and Miku now have a lightweight friendship progression (0–100), repeatable conversations with a cooldown, and small Observation skill rewards. Friendship values are included in versioned save slots.
+- Save slots now preserve player position, money, wanted heat, campaign objective, selected hero, hidden-signal discovery, health, city time and Sunny/Miku friendship. Versioned loading remains compatible with older save data.
+- The city simulation and gameplay overlays pause cleanly when returning to the main menu or opening pause.
 - Three selectable hero profiles with distinct prototype abilities: Niko focus, Sunny movement boost/dash, and Miku clue reveal. Selection and campaign progress persist locally.
 - A small underground metro-chamber story set piece and a scripted transition into/out of it for the first chapter. This is not yet the full 11–20-station metro or autonomous train network.
 - Canonical design specification in `../SAN_VERO_DESIGN_SPEC.md`.
