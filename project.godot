@@ -3,13 +3,15 @@ config_version=5
 
 [application]
 config/name="San Vero"
+config/description="Open-world 3D sandbox set in the mysterious city of San Vero."
+config/features=PackedStringArray("4.5", "GL Compatibility")
 run/main_scene="res://scenes/main.tscn"
 
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-window/handheld/orientation=0
+window/handheld/orientation=1
 
 [autoload]
 GameData="*res://scripts/game_data.gd"
