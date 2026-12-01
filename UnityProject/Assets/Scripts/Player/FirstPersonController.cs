@@ -31,6 +31,7 @@ namespace SanVero
         public bool IsInVehicle => currentVehicle != null;
         private float vehicleCameraYaw;
         private float vehicleCameraPitch;
+        private float heroSpeedMultiplier = 1f;
 
         private void Awake()
         {
@@ -73,7 +74,7 @@ namespace SanVero
             Vector3 horizontal = (forward * moveInput.y + right * moveInput.x);
             if (horizontal.sqrMagnitude > 1f) horizontal.Normalize();
 
-            float speed = sprintHeld ? sprintSpeed : walkSpeed;
+            float speed = (sprintHeld ? sprintSpeed : walkSpeed) * heroSpeedMultiplier;
             if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
             if (jumpQueued && controller.isGrounded) verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
             jumpQueued = false;
@@ -233,7 +234,9 @@ namespace SanVero
                 StreetCitizen citizen = hit.collider.GetComponentInParent<StreetCitizen>();
                 if (citizen != null) { citizen.Interact(); return; }
                 CityPet pet = hit.collider.GetComponentInParent<CityPet>();
-                if (pet != null) pet.Interact();
+                if (pet != null) { pet.Interact(); return; }
+                StoryActor storyActor = hit.collider.GetComponentInParent<StoryActor>();
+                if (storyActor != null) storyActor.Interact();
             }
         }
 
@@ -267,5 +270,14 @@ namespace SanVero
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
         public void SetSprint(bool value) => sprintHeld = value;
         public void QueueJump() => jumpQueued = true;
+
+        public void SetHeroSpeedMultiplier(float value) => heroSpeedMultiplier = Mathf.Clamp(value, 0.5f, 2f);
+
+        public void PerformDash(float distance)
+        {
+            if (controller == null || !controller.enabled || currentVehicle != null) return;
+            Vector3 dash = transform.forward * Mathf.Clamp(distance, 0f, 10f);
+            controller.Move(dash);
+        }
     }
 }
