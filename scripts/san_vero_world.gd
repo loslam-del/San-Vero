@@ -1364,7 +1364,8 @@ func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) 
     button.offset_right = offset.x + 144
     button.offset_top = offset.y
     button.offset_bottom = offset.y + 58
-    button.pressed.connect(callback)
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.button_down.connect(callback)
     hud.add_child(button)
 
 
