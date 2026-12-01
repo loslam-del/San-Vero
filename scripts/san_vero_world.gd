@@ -1841,29 +1841,31 @@ func _build_first_person_hands() -> void:
     skin.albedo_color = Color(0.78, 0.57, 0.43)
     skin.roughness = 0.95
 
-    # Forearm: a single tapered-looking sleeve section aligned toward view.
-    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.22), 0.115, 0.62, sleeve, Vector3(-PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.49), 0.09, 0.16, cuff, Vector3(-PI * 0.5, 0.0, 0.0))
+    # Cleaner, connected first-person arm: a single sleeve, wrist and palm,
+    # with four readable fingers and a naturally angled thumb.
+    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.245), 0.105, 0.60, sleeve, Vector3(-PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(slap_pivot, Vector3(0.0, -0.002, -0.515), 0.075, 0.15, cuff, Vector3(-PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(slap_pivot, Vector3(0.0, -0.002, -0.585), 0.061, 0.16, skin, Vector3(-PI * 0.5, 0.0, 0.0))
 
-    # Full open hand: palm, four separated fingers with visible joints, and a thumb.
-    _add_view_sphere(slap_pivot, Vector3(0.0, -0.004, -0.655), Vector3(0.15, 0.072, 0.17), skin)
-    var finger_lengths := [0.175, 0.215, 0.205, 0.165]
+    # Palm is broad across the screen and slightly cupped toward the target.
+    _add_view_sphere(slap_pivot, Vector3(0.0, -0.006, -0.685), Vector3(0.142, 0.064, 0.155), skin)
+    var finger_lengths := [0.155, 0.185, 0.178, 0.145]
     for finger_index in range(4):
-        var finger_x := -0.112 + float(finger_index) * 0.074
+        var finger_x := -0.105 + float(finger_index) * 0.070
         var finger_length: float = finger_lengths[finger_index]
-        var base_z := -0.755
-        var segment := finger_length / 3.0
-        for joint_index in range(3):
-            var segment_z := base_z - segment * (float(joint_index) + 0.5)
-            _add_view_capsule(slap_pivot, Vector3(finger_x, 0.0, segment_z),
-                0.024 if joint_index < 2 else 0.022, segment + 0.018, skin, Vector3(-PI * 0.5, 0.0, 0.0))
-        _add_view_sphere(slap_pivot, Vector3(finger_x, 0.0, base_z - finger_length), Vector3(0.023, 0.023, 0.023), skin)
-        _add_view_sphere(slap_pivot, Vector3(finger_x, -0.002, base_z - 0.018), Vector3(0.026, 0.025, 0.025), skin)
-    # Thumb angles outward from the palm and has two clear phalanges.
-    _add_view_capsule(slap_pivot, Vector3(-0.164, -0.004, -0.704), 0.033, 0.115, skin, Vector3(-PI * 0.5, 0.0, -0.62))
-    _add_view_capsule(slap_pivot, Vector3(-0.215, -0.004, -0.765), 0.029, 0.105, skin, Vector3(-PI * 0.5, 0.0, -0.82))
-    _add_view_sphere(slap_pivot, Vector3(-0.247, -0.004, -0.807), Vector3(0.028, 0.028, 0.028), skin)
-    _add_view_sphere(slap_pivot, Vector3(-0.156, -0.003, -0.716), Vector3(0.034, 0.034, 0.034), skin)
+        var finger_radius := 0.022 if finger_index == 0 or finger_index == 3 else 0.024
+        var finger_mid_z := -0.765 - finger_length * 0.48
+        _add_view_capsule(slap_pivot, Vector3(finger_x, -0.004, finger_mid_z),
+            finger_radius, finger_length, skin, Vector3(-PI * 0.5, 0.0, 0.0))
+        _add_view_sphere(slap_pivot, Vector3(finger_x, -0.004, -0.765 - finger_length),
+            Vector3(finger_radius, finger_radius, finger_radius), skin)
+    # Thumb emerges from the palm edge instead of floating beside it.
+    _add_view_capsule(slap_pivot, Vector3(-0.153, -0.002, -0.716),
+        0.030, 0.125, skin, Vector3(-PI * 0.5, 0.0, -0.78))
+    _add_view_capsule(slap_pivot, Vector3(-0.203, -0.002, -0.778),
+        0.027, 0.105, skin, Vector3(-PI * 0.5, 0.0, -0.88))
+    _add_view_sphere(slap_pivot, Vector3(-0.229, -0.003, -0.822),
+        Vector3(0.027, 0.027, 0.027), skin)
 
     first_person_hands.visible = false
     _rebuild_first_person_prop()
@@ -1887,16 +1889,43 @@ func _slap() -> void:
         if is_instance_valid(first_person_prop):
             first_person_prop.visible = true
     )
-    # Gentle cartoon push only; no damage or graphic effects.
-    var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 2.2)
+    # The hand can now strike NPCs, movable props and static building shells.
+    # Static scenery gets a small contact puff so the hit is visibly registered.
+    var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 2.8)
     query.exclude = [player.get_rid()]
     var hit := get_world_3d().direct_space_state.intersect_ray(query)
     if not hit.is_empty():
         var target = hit.get("collider")
+        var hit_position: Vector3 = hit.get("position", camera.global_position + (-camera.global_basis.z) * 1.5)
+        var hit_normal: Vector3 = hit.get("normal", Vector3.UP)
         if target is CharacterBody3D and target != player:
             target.velocity += (-camera.global_basis.z * 2.4) + Vector3.UP * 0.45
         elif target is RigidBody3D:
             target.apply_central_impulse(-camera.global_basis.z * 1.8 + Vector3.UP * 0.25)
+        elif target is StaticBody3D:
+            _spawn_hand_impact(hit_position, hit_normal)
+            if str(target.name).begins_with("Building_"):
+                _show_message("ТУК!")
+            else:
+                _show_message("УДАР!")
+
+
+func _spawn_hand_impact(at: Vector3, normal: Vector3) -> void:
+    var puff := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.055
+    mesh.height = 0.11
+    puff.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = Color(0.73, 0.64, 0.49, 0.62)
+    material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    puff.material_override = material
+    puff.global_position = at + normal * 0.035
+    add_child(puff)
+    var puff_tween := create_tween()
+    puff_tween.tween_property(puff, "scale", Vector3(2.2, 2.2, 2.2), 0.16)
+    puff_tween.tween_callback(puff.queue_free)
 
 
 func _add_view_capsule(parent: Node3D,at: Vector3,radius: float,height: float,material: Material,rot: Vector3) -> MeshInstance3D:
