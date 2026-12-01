@@ -63,8 +63,14 @@ class MiniMapDisplay extends Control:
         # One rectangle represents the QA platform; no old city roads or POIs.
         for x in [-36.0, -24.0, -12.0, 12.0, 24.0, 36.0]:
             draw_line(_world_to_map(Vector2(x, -35.0), area), _world_to_map(Vector2(x, -18.0), area), Color(0.88, 0.86, 0.74), 2.0 if large_map else 1.0)
-        for i in range(16):
-            var npc_pos := _world_to_map(Vector2(-34.0 + float(i) * 4.5, 29.0), area)
+        var npc_map_positions := [
+            Vector2(-42.0, -30.0), Vector2(-21.0, -30.0), Vector2(0.0, -30.0),
+            Vector2(21.0, -30.0), Vector2(42.0, -30.0),
+            Vector2(-42.0, 25.0), Vector2(-21.0, 25.0), Vector2(0.0, 25.0),
+            Vector2(21.0, 25.0), Vector2(42.0, 25.0)
+        ]
+        for npc_world_pos in npc_map_positions:
+            var npc_pos := _world_to_map(npc_world_pos, area)
             draw_circle(npc_pos, 5.0 if large_map else 2.2, Color(0.92, 0.66, 0.78))
         for x in [-24.0, -12.0, 0.0, 12.0, 24.0]:
             var car_pos := _world_to_map(Vector2(x, -23.0), area)
@@ -1588,7 +1594,14 @@ func _build_npcs() -> void:
         var file_name := character_path.get_file().to_lower()
         var npc := CharacterBody3D.new()
         npc.name = String(character_names[file_name])
-        npc.position = Vector3(-34.0 + float(i) * 7.5, 1.0, 29.0)
+        var spawn_positions: Array[Vector3] = [
+            Vector3(-42.0, 1.0, -30.0), Vector3(-21.0, 1.0, -30.0),
+            Vector3(0.0, 1.0, -30.0), Vector3(21.0, 1.0, -30.0),
+            Vector3(42.0, 1.0, -30.0), Vector3(-42.0, 1.0, 25.0),
+            Vector3(-21.0, 1.0, 25.0), Vector3(0.0, 1.0, 25.0),
+            Vector3(21.0, 1.0, 25.0), Vector3(42.0, 1.0, 25.0)
+        ]
+        npc.position = spawn_positions[i % spawn_positions.size()]
 
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
@@ -1962,6 +1975,19 @@ func _build_first_person_hands() -> void:
         miku.position = Vector3(-0.06, -0.24, -0.10)
         miku.rotation = Vector3(0.0, PI, 0.0)
         var meshes := miku.find_children("*", "MeshInstance3D", true, false)
+        var skeletons := miku.find_children("*", "Skeleton3D", true, false)
+        for mesh_node in meshes:
+            var mesh_instance := mesh_node as MeshInstance3D
+            if mesh_instance != null:
+                print("[MIKU_MODEL] mesh node=", mesh_instance.name,
+                    " mesh=", mesh_instance.mesh.resource_name if mesh_instance.mesh != null else "<none>")
+        for skeleton_node in skeletons:
+            var skeleton := skeleton_node as Skeleton3D
+            if skeleton != null:
+                var bone_names: Array[String] = []
+                for bone_index in range(skeleton.get_bone_count()):
+                    bone_names.append(skeleton.get_bone_name(bone_index))
+                print("[MIKU_MODEL] skeleton=", skeleton.name, " bones=", ", ".join(bone_names))
         var arm_mesh_count := 0
         var hidden_surface_material := StandardMaterial3D.new()
         hidden_surface_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
