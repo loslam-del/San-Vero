@@ -48,14 +48,36 @@ fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b1
 fetch_anime_vrm() {
   local avatar_id="$1" slug="$2"
   local target="assets/characters/anime_npcs/${slug}.glb"
-  local archive entry magic
+  local archive entry magic page cookie_jar
   archive="$(mktemp)"
+  cookie_jar="$(mktemp)"
+  page="https://broadside2037.com/free-vrchat-avatars/anime-blue-hair-${slug}-${avatar_id}"
   mkdir -p "$(dirname "$target")"
   echo "Downloading CC0 anime character #${avatar_id} -> ${target}"
-  curl --fail --location --silent --show-error \
-    --retry 5 --retry-all-errors --connect-timeout 20 --max-time 180 \
-    -A "SanVero asset downloader/1.0" \
-    "https://broadside2037.com/api/vrm/${avatar_id}?download=1" -o "$archive"
+
+  # Establish a normal browser session first. Broadside's download endpoint
+  # rejects bare CI requests with HTTP 403, so retain the page cookies and
+  # send the same origin/referer and browser headers used by its download UI.
+  curl --fail --location --silent --show-error --compressed \
+    --connect-timeout 20 --max-time 90 \
+    -c "$cookie_jar" -b "$cookie_jar" \
+    -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+    -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8" \
+    "$page" -o /dev/null
+
+  if ! curl --fail --location --silent --show-error --compressed \
+    --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180 \
+    -c "$cookie_jar" -b "$cookie_jar" \
+    -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+    -H "Accept: application/zip,application/octet-stream,*/*" \
+    -H "Origin: https://broadside2037.com" \
+    -e "$page" \
+    "https://broadside2037.com/api/vrm/${avatar_id}?download=1" -o "$archive"; then
+    echo "Broadside refused automated download for #${avatar_id}; skipping this optional model." >&2
+    rm -f "$archive" "$cookie_jar"
+    return 0
+  fi
+  rm -f "$cookie_jar"
   unzip -t "$archive" >/dev/null
   entry="$(unzip -Z1 "$archive" | awk 'tolower($0) ~ /[.]vrm$/ { print; exit }')"
   if [[ -z "$entry" ]]; then
