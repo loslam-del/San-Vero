@@ -43,29 +43,80 @@ class MiniMapDisplay extends Control:
     var world_position := Vector3.ZERO
     var heading := 0.0
     var large_map := false
+    const HALF := 210.0
+    const ROAD := Color(0.20, 0.25, 0.27)
+    const MAIN_ROAD := Color(0.72, 0.62, 0.40)
+    const LAND := Color(0.15, 0.25, 0.22)
+    const WATER := Color(0.035, 0.105, 0.15)
+    const POIS := [
+        {"name":"CITY HALL","pos":Vector2(-63,-147),"mark":"H"},
+        {"name":"HOTEL AURELIA","pos":Vector2(63,-147),"mark":"★"},
+        {"name":"FRIENDS' HOUSE","pos":Vector2(-63,147),"mark":"⌂"},
+        {"name":"AUTO WORKS","pos":Vector2(63,147),"mark":"A"},
+        {"name":"MINI MARKET","pos":Vector2(-63,105),"mark":"S"},
+        {"name":"DINER","pos":Vector2(63,105),"mark":"D"},
+        {"name":"GAS STATION","pos":Vector2(145,-20),"mark":"G"}
+    ]
+    func _world_to_map(p: Vector2, area: Rect2) -> Vector2:
+        return Vector2(area.position.x + (p.x + HALF) / (HALF * 2.0) * area.size.x,
+            area.position.y + (p.y + HALF) / (HALF * 2.0) * area.size.y)
     func _draw() -> void:
-        draw_rect(Rect2(Vector2.ZERO,size),Color(0.025,0.055,0.065,0.98))
-        draw_rect(Rect2(Vector2.ZERO,size),Color(0.28,0.69,0.69),false,2.0)
-        var pad := 12.0
-        var area := Rect2(Vector2(pad,pad),size-Vector2(pad*2.0,pad*2.0))
-        # A readable street plan instead of a blank grid: avenues, side streets and a waterfront loop.
-        var road := Color(0.56, 0.66, 0.63, 0.82)
-        var avenue := Color(0.84, 0.72, 0.47, 0.95)
-        for i in range(1,5):
-            var x := area.position.x+area.size.x*float(i)/5.0
-            var y := area.position.y+area.size.y*float(i)/5.0
-            draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),road,3.0 if large_map else 1.4)
-            draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),road,3.0 if large_map else 1.4)
-        draw_line(Vector2(area.position.x+area.size.x*0.08,area.position.y+area.size.y*0.78),Vector2(area.position.x+area.size.x*0.88,area.position.y+area.size.y*0.20),avenue,5.0 if large_map else 2.0)
-        draw_line(Vector2(area.position.x+area.size.x*0.16,area.position.y+area.size.y*0.10),Vector2(area.position.x+area.size.x*0.82,area.position.y+area.size.y*0.90),avenue,5.0 if large_map else 2.0)
-        draw_line(Vector2(area.position.x+area.size.x*0.05,area.position.y+area.size.y*0.92),Vector2(area.position.x+area.size.x*0.95,area.position.y+area.size.y*0.92),road,4.0 if large_map else 1.8)
-        for p in [Vector2(0.12,0.18),Vector2(0.25,0.73),Vector2(0.48,0.34),Vector2(0.72,0.22),Vector2(0.83,0.68),Vector2(0.56,0.82)]:
-            draw_circle(Vector2(area.position.x+p.x*area.size.x,area.position.y+p.y*area.size.y),4.0 if large_map else 2.5,Color(0.92,0.69,0.34))
-        var pos := Vector2(area.position.x+clampf((world_position.x+210.0)/420.0,0.0,1.0)*area.size.x,area.position.y+clampf((world_position.z+210.0)/420.0,0.0,1.0)*area.size.y)
-        draw_circle(pos,7.0 if large_map else 5.0,Color(0.25,0.91,0.83))
-        draw_line(pos,pos+Vector2(sin(heading),-cos(heading))*(14.0 if large_map else 9.0),Color(0.95,0.98,0.95),3.0)
-        if large_map and ThemeDB.fallback_font:
-            draw_string(ThemeDB.fallback_font,Vector2(18,size.y-18),"SAN VERO  •  СХЕМА РАЙОНОВ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,17,Color(0.78,0.90,0.88))
+        var bounds := Rect2(Vector2.ZERO, size)
+        draw_rect(bounds, WATER)
+        var inset := 8.0 if large_map else 4.0
+        var area := Rect2(Vector2(inset,inset), size - Vector2(inset*2.0,inset*2.0))
+        # Land silhouette and shoreline, aligned to the actual 420 x 420 island road grid.
+        var land := PackedVector2Array([
+            _world_to_map(Vector2(-188,-175),area),_world_to_map(Vector2(-164,-202),area),
+            _world_to_map(Vector2(155,-196),area),_world_to_map(Vector2(190,-165),area),
+            _world_to_map(Vector2(202,145),area),_world_to_map(Vector2(174,184),area),
+            _world_to_map(Vector2(-155,190),area),_world_to_map(Vector2(-194,158),area)
+        ])
+        draw_colored_polygon(land, LAND)
+        draw_polyline(land + PackedVector2Array([land[0]]), Color(0.30,0.57,0.52), 2.0 if large_map else 1.0, true)
+        # Exact major roads from _build_island_roads(), not a decorative random grid.
+        for x in [-168.0,-126.0,-84.0,-42.0,42.0,84.0,126.0,168.0]:
+            var a := _world_to_map(Vector2(x,-175),area)
+            var b := _world_to_map(Vector2(x,175),area)
+            draw_line(a,b,ROAD,5.0 if large_map else 1.5)
+        for z in [-168.0,-126.0,-84.0,-42.0,42.0,84.0,126.0,168.0]:
+            var a := _world_to_map(Vector2(-175,z),area)
+            var b := _world_to_map(Vector2(175,z),area)
+            draw_line(a,b,ROAD,5.0 if large_map else 1.5)
+        for x in [-147.0,-105.0,-63.0,63.0,105.0,147.0]:
+            for z in [-147.0,-63.0,21.0,105.0,147.0]:
+                var p := _world_to_map(Vector2(x,z),area)
+                var q := _world_to_map(Vector2(x,z+35.0),area)
+                draw_line(p,q,Color(0.29,0.34,0.31,0.9),2.2 if large_map else 0.8)
+        # District blocks and labels correspond to the world generation coordinates.
+        var district_data := [
+            {"name":"OLD TOWN","pos":Vector2(-105,-105)},
+            {"name":"RESIDENTIAL","pos":Vector2(-105,63)},
+            {"name":"CITY CENTER","pos":Vector2(105,-105)},
+            {"name":"INDUSTRIAL","pos":Vector2(105,63)}
+        ]
+        for district in district_data:
+            var p := _world_to_map(district["pos"],area)
+            draw_circle(p, 5.0 if large_map else 2.0, Color(0.76,0.67,0.48))
+            if large_map:
+                draw_string(ThemeDB.fallback_font,p+Vector2(8,4),str(district["name"]),HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(0.84,0.88,0.78))
+        for poi in POIS:
+            var p := _world_to_map(poi["pos"],area)
+            draw_circle(p, 7.0 if large_map else 3.2, Color(0.96,0.70,0.30))
+            if large_map:
+                draw_string(ThemeDB.fallback_font,p+Vector2(9,5),str(poi["mark"])+"  "+str(poi["name"]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color(0.97,0.91,0.74))
+        var player_pos := _world_to_map(Vector2(world_position.x,world_position.z),area)
+        var direction := Vector2(sin(heading),-cos(heading))
+        var tip := player_pos + direction * (18.0 if large_map else 9.0)
+        var left := player_pos + direction.rotated(2.45) * (9.0 if large_map else 5.0)
+        var right := player_pos + direction.rotated(-2.45) * (9.0 if large_map else 5.0)
+        draw_colored_polygon(PackedVector2Array([tip,left,right]),Color(0.22,0.96,0.82))
+        draw_circle(player_pos, 5.0 if large_map else 2.5, Color(0.95,1.0,0.94))
+        if large_map:
+            draw_rect(Rect2(Vector2(14,size.y-72),Vector2(size.x-28,54)),Color(0.015,0.035,0.045,0.94))
+            var legend := "▲ ТЫ     ━ ДОРОГИ     ● МЕСТА     H МЭРИЯ     ★ ОТЕЛЬ     ⌂ ДОМ     A АВТОСЕРВИС"
+            draw_string(ThemeDB.fallback_font,Vector2(26,size.y-39),legend,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color(0.88,0.92,0.88))
+            draw_string(ThemeDB.fallback_font,Vector2(18,25),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color(0.96,0.94,0.82))
 
 
 class MenuBackdrop extends Control:
@@ -1876,39 +1927,46 @@ func _select_gear(index: int) -> void:
 
 
 func _open_map_overlay() -> void:
-    if is_instance_valid(map_overlay): map_overlay.queue_free()
-    map_overlay=CanvasLayer.new()
-    map_overlay.layer=45
-    map_overlay.process_mode=Node.PROCESS_MODE_ALWAYS
+    if is_instance_valid(map_overlay):
+        map_overlay.queue_free()
+    map_overlay = CanvasLayer.new()
+    map_overlay.layer = 45
+    map_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(map_overlay)
-    var background:=ColorRect.new()
-    background.color=Color(0.012,0.03,0.04,0.99)
+    var background := ColorRect.new()
+    background.color = Color(0.012,0.03,0.04,0.98)
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     map_overlay.add_child(background)
-    var title:=Label.new()
-    title.text="КАРТА  /  SAN VERO"
-    title.position=Vector2(40,24)
-    title.add_theme_font_size_override("font_size",30)
+    var title := Label.new()
+    title.text = "SAN VERO  /  КАРТА ОСТРОВА"
+    title.position = Vector2(32,18)
+    title.add_theme_font_size_override("font_size",26)
     title.add_theme_color_override("font_color",Color(0.9,0.96,0.93))
     background.add_child(title)
-    var map:=MiniMapDisplay.new()
-    map.large_map=true
+    var map := MiniMapDisplay.new()
+    map.large_map = true
+    map.world_position = player.global_position if is_instance_valid(player) else Vector3.ZERO
+    map.heading = player.rotation.y if is_instance_valid(player) else 0.0
     map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    map.offset_left=70
-    map.offset_top=82
-    map.offset_right=-70
-    map.offset_bottom=-82
+    map.offset_left = 24
+    map.offset_top = 62
+    map.offset_right = -24
+    map.offset_bottom = -24
     background.add_child(map)
-    var close:=_make_button("ЗАКРЫТЬ",Vector2.ZERO,Vector2(150,48))
-    close.anchor_left=1.0
-    close.anchor_right=1.0
-    close.offset_left=-190
-    close.offset_right=-40
-    close.offset_top=22
-    close.offset_bottom=70
-    close.pressed.connect(func(): map_overlay.queue_free(); map_overlay=null)
+    var close := _make_button("НАЗАД  ✕",Vector2.ZERO,Vector2(138,46))
+    close.anchor_left = 1.0
+    close.anchor_right = 1.0
+    close.offset_left = -166
+    close.offset_right = -24
+    close.offset_top = 14
+    close.offset_bottom = 60
+    close.pressed.connect(func():
+        map_overlay.queue_free()
+        map_overlay = null
+    )
     background.add_child(close)
     map.set_meta("tracks_player",true)
+
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> MobileActionButton:
     var button := MobileActionButton.new()
     button.text_value = text_value
