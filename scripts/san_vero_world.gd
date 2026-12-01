@@ -1904,7 +1904,9 @@ func _build_start_menu() -> void:
     footer.add_theme_font_size_override("font_size",11)
     footer.add_theme_color_override("font_color",Color(0.42,0.59,0.61))
     backdrop.add_child(footer)
-    _build_character_select_menu()func _open_settings_menu() -> void:
+    _build_character_select_menu()
+
+func _open_settings_menu() -> void:
     if is_instance_valid(settings_layer):
         settings_layer.queue_free()
     settings_layer = CanvasLayer.new()
