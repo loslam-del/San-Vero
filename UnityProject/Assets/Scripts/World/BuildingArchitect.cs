@@ -1,14 +1,21 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SanVero
 {
     public static class BuildingArchitect
     {
+        private static readonly Dictionary<Color, Material> MaterialCache = new Dictionary<Color, Material>();
+
         public static Material CreateMaterial(Color color)
         {
+            if (MaterialCache.TryGetValue(color, out Material cached) && cached != null) return cached;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            return new Material(shader) { color = color };
+            if (shader == null) shader = Shader.Find("Hidden/InternalErrorShader");
+            var material = new Material(shader) { color = color };
+            MaterialCache[color] = material;
+            return material;
         }
 
         public static GameObject Create(Transform parent, string name, Vector3 position, Vector3 size, Color wallColor, int seed)
