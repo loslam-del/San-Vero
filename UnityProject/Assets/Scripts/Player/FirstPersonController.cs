@@ -85,6 +85,7 @@ namespace SanVero
                                      Input.GetAxis("Mouse Y") * mouseSensitivity);
             sprintHeld = Input.GetKey(KeyCode.LeftShift) || sprintTouchHeld;
             if (Input.GetKeyDown(KeyCode.Space)) jumpQueued = true;
+            if (Input.GetKeyDown(KeyCode.E)) TryInteract();
         }
 
         private void ReadTouchInput()
@@ -146,7 +147,8 @@ namespace SanVero
         {
             Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
             return new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(guiPosition) ||
-                   new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f).Contains(guiPosition);
+                   new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f).Contains(guiPosition) ||
+                   new Rect(Screen.width - 172f, Screen.height - 292f, 148f, 104f).Contains(guiPosition);
         }
 
         private void OnGUI()
@@ -158,8 +160,20 @@ namespace SanVero
             GUI.Box(new Rect(Screen.width * 0.55f, 24f, Screen.width * 0.36f, Screen.height - 210f), "LOOK");
             GUI.color = new Color(0.12f, 0.18f, 0.22f, 0.82f);
             if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "JUMP")) jumpQueued = true;
+            if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 262f, 148f, 96f), "INTERACT")) TryInteract();
             sprintTouchHeld = GUI.RepeatButton(new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f), "RUN");
             GUI.color = old;
+        }
+
+        private void TryInteract()
+        {
+            if (playerCamera == null) return;
+            Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            if (Physics.Raycast(ray, out RaycastHit hit, 3.2f))
+            {
+                DoorInteractable door = hit.collider.GetComponentInParent<DoorInteractable>();
+                if (door != null) door.Interact();
+            }
         }
 
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
