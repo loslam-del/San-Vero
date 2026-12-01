@@ -87,7 +87,7 @@ namespace SanVero
             {
                 schemaVersion = 3,
                 slot = slot,
-                savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+                savedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"),
                 playerPosition = player.transform.position,
                 playerYaw = player.transform.eulerAngles.y,
                 money = FindFirstObjectByType<EconomySystem>()?.Balance ?? 0,
