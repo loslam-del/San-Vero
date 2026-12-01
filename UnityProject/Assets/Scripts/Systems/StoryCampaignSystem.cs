@@ -61,6 +61,7 @@ namespace SanVero
         public bool IsSecretRevealed => secretRevealed;
         public string CurrentObjective => objectiveIndex >= objectiveNames.Length ? "Chapter 1 complete" : objectiveNames[objectiveIndex];
         public int CurrentObjectiveIndex => objectiveIndex;
+        public Vector3 CurrentObjectivePosition => objectiveIndex < objectivePositions.Length ? objectivePositions[objectiveIndex] : (player != null ? player.transform.position : Vector3.zero);
         public static void ResetCampaignProgress()
         {
             PlayerPrefs.DeleteKey("SanVero.Campaign.Objective");
