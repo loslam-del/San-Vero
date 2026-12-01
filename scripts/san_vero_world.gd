@@ -1564,10 +1564,6 @@ func _build_hud() -> void:
     status_row.add_child(status_label)
 
     # Compact utility controls live under the status card.
-    var music_btn := _make_button("♫  МУЗЫКА", Vector2.ZERO, Vector2(112, 38))
-    music_btn.position = Vector2(22, 84)
-    music_btn.pressed.connect(MusicPlayer.play_pause)
-    hud.add_child(music_btn)
     var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(112, 38))
     phone_btn.position = Vector2(142, 84)
     phone_btn.pressed.connect(func(): device_menu.open_menu())
