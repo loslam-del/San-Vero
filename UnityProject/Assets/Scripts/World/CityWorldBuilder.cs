@@ -11,7 +11,12 @@ namespace SanVero
         public void Build()
         {
             CreateBox("Peninsula Ground", new Vector3(0f, -0.65f, 0f), new Vector3(360f, 1f, 300f), new Color(0.28f, 0.39f, 0.31f));
-            CreateBox("Surrounding Sea", new Vector3(0f, -1.35f, 0f), new Vector3(1400f, 0.2f, 1400f), new Color(0.08f, 0.35f, 0.48f));
+            Color ocean = new Color(0.055f, 0.29f, 0.43f);
+            // Visible ocean surrounds three sides of the land without flooding the playable terrain.
+            CreateBox("West Ocean", new Vector3(-360f, -0.10f, 0f), new Vector3(360f, 0.1f, 1400f), ocean);
+            CreateBox("East Ocean", new Vector3(360f, -0.10f, 0f), new Vector3(360f, 0.1f, 1400f), ocean);
+            CreateBox("South Ocean", new Vector3(0f, -0.10f, -500f), new Vector3(1400f, 0.1f, 700f), ocean);
+            CreateBox("North Ocean", new Vector3(0f, -0.10f, 500f), new Vector3(1400f, 0.1f, 700f), ocean);
             CreateBox("Central Avenue", new Vector3(0f, -0.08f, 0f), new Vector3(15f, 0.18f, 260f), Asphalt);
             CreateBox("Cross Avenue", new Vector3(0f, -0.07f, 0f), new Vector3(330f, 0.18f, 14f), Asphalt);
 
