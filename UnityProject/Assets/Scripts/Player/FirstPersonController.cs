@@ -301,6 +301,29 @@ namespace SanVero
             controller.Move(dash);
         }
 
+        public void ExitCurrentVehicle()
+        {
+            if (currentVehicle != null) currentVehicle.ExitDriver();
+        }
+
+        public void ResetForNewGame(Vector3 position, float yaw)
+        {
+            ExitCurrentVehicle();
+            controller.enabled = false;
+            transform.SetParent(null, true);
+            transform.position = position;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            pitch = 0f;
+            verticalSpeed = 0f;
+            peakFallSpeed = 0f;
+            moveInput = Vector2.zero;
+            lookInput = Vector2.zero;
+            jumpQueued = false;
+            if (playerCamera != null) playerCamera.transform.localRotation = Quaternion.identity;
+            controller.enabled = true;
+            enabled = true;
+        }
+
         public void TeleportTo(Vector3 position, float yaw)
         {
             if (currentVehicle != null) return;
