@@ -40,76 +40,37 @@ fetch_asset car-kit truck.glb assets/vehicles/truck.glb ab33daad2e0b7d32f4ab1016
 fetch_asset car-kit suv-luxury.glb assets/vehicles/suv.glb 804c8660db7a08ee2debece31e4f487567c3d83e
 fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b16f6e4e2ea902
 
-# Additional pedestrian models are downloaded from the CC0 anime collection below.
+# Four distinct VRoid beta sample characters, each explicitly CC0 by pixiv.
+# The source repository and commit are pinned; Git blob hashes are verified.
+readonly VROID_REV="e16eb187100149a315ad92c3c9968f1d5baa6c7d"
+readonly VROID_BASE="https://raw.githubusercontent.com/madjin/vrm-samples/${VROID_REV}"
 
-# CC0 anime-style VRM characters from Broadside 2037.
-# Each source page identifies the individual avatar as CC0 and the model as rigged VRM 0.x.
-# Godot's glTF importer reads the GLB container; VRM files use the same GLB container.
-fetch_anime_vrm() {
-  local avatar_id="$1" slug="$2" page_slug="$3"
-  local target="assets/characters/anime_npcs/${slug}.glb"
-  local archive entry magic page cookie_jar
-  archive="$(mktemp)"
-  cookie_jar="$(mktemp)"
-  page="https://broadside2037.com/free-vrchat-avatars/${page_slug}"
+fetch_vroid_cc0() {
+  local model="$1" source="$2" expected_blob_sha="$3"
+  local target="assets/characters/anime_npcs/${model}.glb"
   mkdir -p "$(dirname "$target")"
-  echo "Downloading CC0 anime character #${avatar_id} -> ${target}"
-
-  # Establish a normal browser session first. Broadside's download endpoint
-  # rejects bare CI requests with HTTP 403, so retain the page cookies and
-  # send the same origin/referer and browser headers used by its download UI.
-  if ! curl --fail --location --silent --show-error --compressed \
-    --connect-timeout 20 --max-time 90 \
-    -c "$cookie_jar" -b "$cookie_jar" \
-    -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
-    -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8" \
-    "$page" -o /dev/null; then
-    echo "Broadside page unavailable for #${avatar_id}; skipping this model. No procedural NPC replacement will be used." >&2
-    rm -f "$archive" "$cookie_jar"
-    return 0
-  fi
-
-  if ! curl --fail --location --silent --show-error --compressed \
-    --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180 \
-    -c "$cookie_jar" -b "$cookie_jar" \
-    -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
-    -H "Accept: application/zip,application/octet-stream,*/*" \
-    -H "Origin: https://broadside2037.com" \
-    -e "$page" \
-    "https://broadside2037.com/api/vrm/${avatar_id}?download=1" -o "$archive"; then
-    echo "Broadside refused automated download for #${avatar_id}; skipping this optional model." >&2
-    rm -f "$archive" "$cookie_jar"
-    return 0
-  fi
-  rm -f "$cookie_jar"
-  unzip -t "$archive" >/dev/null
-  entry="$(unzip -Z1 "$archive" | awk 'tolower($0) ~ /[.]vrm$/ { print; exit }')"
-  if [[ -z "$entry" ]]; then
-    echo "No VRM model found in downloaded archive for #${avatar_id}" >&2
-    unzip -Z1 "$archive" >&2
-    rm -f "$archive"
+  echo "Downloading CC0 VRoid character ${model} -> ${target}"
+  curl --fail --location --silent --show-error \
+    --retry 5 --retry-all-errors --connect-timeout 20 --max-time 240 \
+    "${VROID_BASE}/${source}" -o "${target}"
+  local actual_blob_sha
+  actual_blob_sha="$(git hash-object "${target}")"
+  if [[ "${actual_blob_sha}" != "${expected_blob_sha}" ]]; then
+    echo "Git blob SHA mismatch for ${target}: expected ${expected_blob_sha}, got ${actual_blob_sha}" >&2
+    rm -f "${target}"
     exit 1
   fi
-  unzip -p "$archive" "$entry" > "$target"
-  rm -f "$archive"
-  magic="$(head -c 4 "$target")"
-  if [[ "$magic" != "glTF" || ! -s "$target" ]]; then
-    echo "Invalid GLB/VRM payload for #${avatar_id}" >&2
-    rm -f "$target"
+  if [[ "$(head -c 4 "${target}")" != "glTF" ]]; then
+    echo "Invalid VRM/GLB container for ${target}" >&2
+    rm -f "${target}"
     exit 1
   fi
-  sha256sum "$target"
+  echo "Verified ${model} ($(du -h "${target}" | cut -f1))"
 }
 
-# Anime-style characters with rigged humanoid skeletons and facial expressions.
-fetch_anime_vrm 5392 ximena anime-blue-hair-ximena-5392
-fetch_anime_vrm 6272 heloise anime-blue-hair-heloise-6272
-fetch_anime_vrm 6361 yama anime-blue-hair-yama-6361
-fetch_anime_vrm 3494 maelle anime-blue-hair-maelle-3494
-fetch_anime_vrm 1833 neve anime-blue-hair-neve-1833
-fetch_anime_vrm 100 activity anime-pink-hair-activity-100
-fetch_anime_vrm 3016 perseus anime-pink-hair-perseus-3016
-fetch_anime_vrm 5361 valery anime-pink-hair-valery-5361
-fetch_anime_vrm 243 adagio anime-pink-hair-adagio-243
+fetch_vroid_cc0 "Darkness_Shibu" "vroid/beta/Darkness_Shibu.vrm" "2ad516e5f7a3b1f72937eaa33f22b59e90bd0041"
+fetch_vroid_cc0 "Vivi" "vroid/beta/Vivi.vrm" "bed294ca40452e8703b530f93db4c5fc015e307d"
+fetch_vroid_cc0 "Vita" "vroid/beta/Vita.vrm" "1d0e68333e7cee8f3df13b036aa55dc00a63282a"
+fetch_vroid_cc0 "Victoria_Rubin" "vroid/beta/Victoria_Rubin.vrm" "3c59603eee2028756ed41ed4930dca6d99330f1e"
 
-echo "All CC0 environment, vehicle and character assets downloaded and verified."
+echo "All CC0 environment, vehicle and four distinct anime character assets downloaded and verified."
