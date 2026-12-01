@@ -1541,20 +1541,101 @@ func _build_hud() -> void:
     hud = CanvasLayer.new()
     hud.layer = 5
     add_child(hud)
+
+    # Top-left player/status card.
+    var status_panel := _make_hud_panel()
+    status_panel.position = Vector2(22, 18)
+    status_panel.custom_minimum_size = Vector2(300, 58)
+    status_panel.size = Vector2(300, 58)
+    hud.add_child(status_panel)
+    var status_row := HBoxContainer.new()
+    status_row.add_theme_constant_override("separation", 12)
+    status_panel.add_child(status_row)
+    var status_accent := ColorRect.new()
+    status_accent.custom_minimum_size = Vector2(4, 34)
+    status_accent.color = Color(0.95, 0.62, 0.25)
+    status_row.add_child(status_accent)
     status_label = Label.new()
-    status_label.position = Vector2(24,16)
-    status_label.add_theme_font_size_override("font_size",17)
-    status_label.add_theme_color_override("font_color",Color(0.96,0.98,0.98))
-    hud.add_child(status_label)
-    message_label = Label.new()
-    message_label.anchor_left = 0.22
-    message_label.anchor_right = 0.78
-    message_label.offset_top = 72
-    message_label.offset_bottom = 112
-    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    message_label.add_theme_font_size_override("font_size",18)
-    message_label.add_theme_color_override("font_color",Color(1.0,0.88,0.58))
-    hud.add_child(message_label)
+    status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    status_label.add_theme_font_size_override("font_size", 17)
+    status_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.94))
+    status_label.text = "SAN VERO   •   08:00   •   ₡%d" % money
+    status_row.add_child(status_label)
+
+    # Compact utility controls live under the status card.
+    var music_btn := _make_button("♫  МУЗЫКА", Vector2.ZERO, Vector2(112, 38))
+    music_btn.position = Vector2(22, 84)
+    music_btn.pressed.connect(MusicPlayer.play_pause)
+    hud.add_child(music_btn)
+    var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(112, 38))
+    phone_btn.position = Vector2(142, 84)
+    phone_btn.pressed.connect(func(): device_menu.open_menu())
+    hud.add_child(phone_btn)
+
+    # Mini-map gets its own framed card instead of floating over the world.
+    var map_panel := _make_hud_panel()
+    map_panel.anchor_left = 1.0
+    map_panel.anchor_right = 1.0
+    map_panel.offset_left = -202
+    map_panel.offset_right = -18
+    map_panel.offset_top = 18
+    map_panel.offset_bottom = 202
+    hud.add_child(map_panel)
+    map_widget = MiniMapDisplay.new()
+    map_widget.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    map_widget.offset_left = 8
+    map_widget.offset_top = 8
+    map_widget.offset_right = -8
+    map_widget.offset_bottom = -8
+    map_panel.add_child(map_widget)
+
+    var map_btn := _make_button("КАРТА  ↗", Vector2.ZERO, Vector2(184, 38))
+    map_btn.anchor_left = 1.0
+    map_btn.anchor_right = 1.0
+    map_btn.offset_left = -202
+    map_btn.offset_right = -18
+    map_btn.offset_top = 210
+    map_btn.offset_bottom = 248
+    map_btn.pressed.connect(_open_map_overlay)
+    hud.add_child(map_btn)
+
+    var pause_btn := _make_button("Ⅱ", Vector2.ZERO, Vector2(48, 44))
+    pause_btn.anchor_left = 1.0
+    pause_btn.anchor_right = 1.0
+    pause_btn.offset_left = -70
+    pause_btn.offset_right = -18
+    pause_btn.offset_top = 264
+    pause_btn.offset_bottom = 310
+    pause_btn.pressed.connect(_toggle_pause)
+    hud.add_child(pause_btn)
+
+    # A subtle centre reticle helps orient touch aiming without obscuring play.
+    var reticle := Control.new()
+    reticle.name = "AimReticle"
+    reticle.anchor_left = 0.5
+    reticle.anchor_right = 0.5
+    reticle.anchor_top = 0.5
+    reticle.anchor_bottom = 0.5
+    reticle.offset_left = -9
+    reticle.offset_right = 9
+    reticle.offset_top = -9
+    reticle.offset_bottom = 9
+    reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    hud.add_child(reticle)
+    for spec in [
+        [Vector2(-1, -9), Vector2(2, 6)],
+        [Vector2(-1, 3), Vector2(2, 6)],
+        [Vector2(-9, -1), Vector2(6, 2)],
+        [Vector2(3, -1), Vector2(6, 2)]
+    ]:
+        var tick := ColorRect.new()
+        tick.position = spec[0]
+        tick.size = spec[1]
+        tick.color = Color(0.96, 0.94, 0.84, 0.9)
+        reticle.add_child(tick)
+
+    # Left thumb zone: movement and stamina.
     stick = MobileStick.new()
     stick.anchor_left = 0.025
     stick.anchor_top = 1.0
@@ -1563,10 +1644,11 @@ func _build_hud() -> void:
     stick.offset_top = -214
     stick.offset_right = 184
     stick.offset_bottom = -30
-    stick.custom_minimum_size = Vector2(184,184)
-    stick.size = Vector2(184,184)
+    stick.custom_minimum_size = Vector2(184, 184)
+    stick.size = Vector2(184, 184)
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
+
     stamina_bar = ProgressBar.new()
     stamina_bar.show_percentage = false
     stamina_bar.min_value = 0.0
@@ -1579,88 +1661,63 @@ func _build_hud() -> void:
     stamina_bar.offset_right = 176
     stamina_bar.offset_top = -246
     stamina_bar.offset_bottom = -236
-    var fill := StyleBoxFlat.new()
-    fill.bg_color = Color(0.30,0.78,0.69)
-    fill.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("fill",fill)
-    var bg := StyleBoxFlat.new()
-    bg.bg_color = Color(0.025,0.055,0.065,0.82)
-    bg.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("background",bg)
+    var stamina_fill := StyleBoxFlat.new()
+    stamina_fill.bg_color = Color(0.95, 0.62, 0.25)
+    stamina_fill.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
+    var stamina_bg := StyleBoxFlat.new()
+    stamina_bg.bg_color = Color(0.015, 0.025, 0.032, 0.78)
+    stamina_bg.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("background", stamina_bg)
     hud.add_child(stamina_bar)
-    _add_touch_button("ПРЫЖОК",Vector2(-188,-202),func(): jump_requested=true)
-    _add_hold_button("БЕГ",Vector2(-188,-136),func(value: bool): sprint_held=value)
-    action_button = _add_touch_button("ДЕЙСТВИЕ",Vector2(-188,-70),func(): interact_requested=true)
+
+    # Right thumb zone: context action, jump and sprint.
+    _add_touch_button("ПРЫЖОК", Vector2(-176, -202), func(): jump_requested = true)
+    _add_hold_button("БЕГ", Vector2(-176, -136), func(value: bool): sprint_held = value)
+    action_button = _add_touch_button("ДЕЙСТВИЕ", Vector2(-176, -70), func(): interact_requested = true)
     action_button.visible = false
-    map_widget = MiniMapDisplay.new()
-    map_widget.anchor_left=1.0
-    map_widget.anchor_right=1.0
-    map_widget.offset_left=-174
-    map_widget.offset_right=-18
-    map_widget.offset_top=76
-    map_widget.offset_bottom=232
-    hud.add_child(map_widget)
-    var map_btn := _make_button("КАРТА",Vector2.ZERO,Vector2(156,42))
-    map_btn.anchor_left=1.0
-    map_btn.anchor_right=1.0
-    map_btn.offset_left=-174
-    map_btn.offset_right=-18
-    map_btn.offset_top=238
-    map_btn.offset_bottom=280
-    map_btn.pressed.connect(_open_map_overlay)
-    hud.add_child(map_btn)
-    var pause_btn := _make_button("Ⅱ",Vector2.ZERO,Vector2(54,46))
-    pause_btn.anchor_left=1.0
-    pause_btn.anchor_right=1.0
-    pause_btn.offset_left=-70
-    pause_btn.offset_right=-16
-    pause_btn.offset_top=14
-    pause_btn.offset_bottom=60
-    pause_btn.pressed.connect(_toggle_pause)
-    hud.add_child(pause_btn)
-    var phone_btn := _make_button("ТЕЛЕФОН",Vector2.ZERO,Vector2(112,42))
-    phone_btn.anchor_left=1.0
-    phone_btn.anchor_right=1.0
-    phone_btn.offset_left=-190
-    phone_btn.offset_right=-74
-    phone_btn.offset_top=14
-    phone_btn.offset_bottom=56
-    phone_btn.pressed.connect(func(): device_menu.open_menu())
-    hud.add_child(phone_btn)
-    var music_btn := _make_button("♫",Vector2.ZERO,Vector2(48,42))
-    music_btn.anchor_left=1.0
-    music_btn.anchor_right=1.0
-    music_btn.offset_left=-246
-    music_btn.offset_right=-196
-    music_btn.offset_top=14
-    music_btn.offset_bottom=56
-    music_btn.pressed.connect(MusicPlayer.play_pause)
-    hud.add_child(music_btn)
-    var gear_btn := _make_button("СНАРЯЖЕНИЕ",Vector2.ZERO,Vector2(168,48))
-    gear_btn.anchor_left=1.0
-    gear_btn.anchor_right=1.0
-    gear_btn.anchor_top=1.0
-    gear_btn.anchor_bottom=1.0
-    gear_btn.offset_left=-188
-    gear_btn.offset_right=-18
-    gear_btn.offset_top=-296
-    gear_btn.offset_bottom=-248
-    gear_btn.pressed.connect(_open_gear_menu)
-    hud.add_child(gear_btn)
+
+    # Weapon/equipment selector sits in a dedicated bottom strip.
+    var gear_panel := _make_hud_panel()
+    gear_panel.anchor_left = 0.5
+    gear_panel.anchor_right = 0.5
+    gear_panel.anchor_top = 1.0
+    gear_panel.anchor_bottom = 1.0
+    gear_panel.offset_left = -178
+    gear_panel.offset_right = 178
+    gear_panel.offset_top = -76
+    gear_panel.offset_bottom = -18
+    hud.add_child(gear_panel)
+    var gear_row := HBoxContainer.new()
+    gear_row.add_theme_constant_override("separation", 6)
+    gear_panel.add_child(gear_row)
     gear_label = Label.new()
-    gear_label.anchor_left=1.0
-    gear_label.anchor_right=1.0
-    gear_label.anchor_top=1.0
-    gear_label.anchor_bottom=1.0
-    gear_label.offset_left=-250
-    gear_label.offset_right=-18
-    gear_label.offset_top=-324
-    gear_label.offset_bottom=-300
-    gear_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-    gear_label.add_theme_font_size_override("font_size",12)
-    gear_label.add_theme_color_override("font_color",Color(0.91,0.85,0.62))
-    gear_label.text=gear_names[gear_index]
-    hud.add_child(gear_label)
+    gear_label.text = gear_names[gear_index]
+    gear_label.custom_minimum_size = Vector2(124, 0)
+    gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    gear_label.add_theme_font_size_override("font_size", 11)
+    gear_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.48))
+    gear_row.add_child(gear_label)
+    for i in range(gear_names.size()):
+        var slot := _make_button(str(i + 1), Vector2.ZERO, Vector2(48, 40))
+        slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        slot.pressed.connect(_select_gear.bind(i))
+        gear_row.add_child(slot)
+
+
+func _make_hud_panel() -> PanelContainer:
+    var panel := PanelContainer.new()
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.012, 0.026, 0.034, 0.84)
+    style.border_color = Color(0.72, 0.78, 0.73, 0.24)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(9)
+    style.content_margin_left = 10
+    style.content_margin_right = 10
+    style.content_margin_top = 7
+    style.content_margin_bottom = 7
+    panel.add_theme_stylebox_override("panel", style)
+    return panel
 
 
 func _build_first_person_hands() -> void:
