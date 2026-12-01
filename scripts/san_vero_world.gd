@@ -1558,55 +1558,63 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    var base_names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита"]
-    # One clear straight row: no clustered/randomized spawn offsets.
+    # Only the newly selected anime GLB models are allowed as NPCs.
+    # Never create the old procedural citizens as a fallback.
+    var character_names := {
+        "ximena.glb": "Ximena",
+        "heloise.glb": "Heloise",
+        "yama.glb": "Yama",
+        "maelle.glb": "Maelle",
+        "neve.glb": "Neve",
+        "activity.glb": "Activity",
+        "perseus.glb": "Perseus",
+        "valery.glb": "Valery",
+        "adagio.glb": "Adagio"
+    }
     var character_paths: Array[String] = []
     var character_dir := DirAccess.open("res://assets/characters/anime_npcs")
     if character_dir != null:
         for file_name in character_dir.get_files():
-            if file_name.get_extension().to_lower() == "glb":
+            var normalized_name := file_name.to_lower()
+            if character_names.has(normalized_name):
                 character_paths.append("res://assets/characters/anime_npcs/" + file_name)
     character_paths.sort()
     if character_paths.is_empty():
-        push_warning("No anime NPC GLB files found. Spawning stylized anime fallback characters instead.")
-    var npc_count := mini(16, base_names.size())
-    for i in range(npc_count):
-        var spawn_position := Vector3(-34.0 + float(i) * 4.5, 1.0, 29.0)
+        push_warning("No new anime NPC models are installed; old procedural NPCs are disabled.")
+        return
+
+    for i in range(character_paths.size()):
+        var character_path := character_paths[i]
+        var file_name := character_path.get_file().to_lower()
         var npc := CharacterBody3D.new()
-        npc.name = "%s_%02d" % [base_names[i], i + 1]
-        npc.position = spawn_position
+        npc.name = String(character_names[file_name])
+        npc.position = Vector3(-34.0 + float(i) * 7.5, 1.0, 29.0)
+
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
         shape.radius = 0.32
         shape.height = 1.7
         shape_node.shape = shape
         npc.add_child(shape_node)
-        var model := Node3D.new()
-        model.name = "CitizenModel"
-        model.position.y = -1.0
-        npc.add_child(model)
-        # If only Miku is present, use her once; the remaining slots become distinct original anime-style citizens.
-        var character_path: String = ""
-        if character_paths.size() > 1:
-            character_path = character_paths[i % character_paths.size()]
-        elif character_paths.size() == 1 and i == 0:
-            character_path = character_paths[0]
-        var outfit_palette := [Color(0.20, 0.43, 0.72), Color(0.72, 0.24, 0.39), Color(0.28, 0.58, 0.48), Color(0.58, 0.39, 0.75), Color(0.82, 0.55, 0.22), Color(0.24, 0.58, 0.68)]
-        var hair_palette := [Color(0.08, 0.10, 0.18), Color(0.22, 0.55, 0.82), Color(0.78, 0.35, 0.48), Color(0.88, 0.72, 0.36), Color(0.36, 0.22, 0.16), Color(0.50, 0.42, 0.72)]
-        var palette_index := i % outfit_palette.size()
-        var limbs := _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path, i)
-        if not model.has_meta("external_character"):
-            model.set_meta("external_character", null)
-        npc.set_meta("limbs", limbs)
-        npc.set_meta("external_character", model.get_meta("external_character"))
+
+        var external_character := _instantiate_character_asset(character_path, npc, 2.2)
+        if not is_instance_valid(external_character):
+            npc.queue_free()
+            push_warning("Could not import anime NPC model: " + character_path)
+            continue
+
+        external_character.name = "AnimeNPCModel"
+        npc.set_meta("limbs", [])
+        npc.set_meta("external_character", external_character)
         npc.set_meta("walk_phase", float(i) * 0.71)
         npc.set_meta("anim_phase", rng.randf_range(0.0, TAU))
         npc.set_meta("anim_state", "idle")
         npc.set_meta("anim_timer", rng.randf_range(1.0, 4.0))
-        npc.set_meta("walk_target", spawn_position)
+        npc.set_meta("walk_target", npc.position)
         npc.set_meta("fixed_test_row", true)
         add_child(npc)
         npcs.append(npc)
+
 
 func _update_npcs(delta: float) -> void:
     # Keep the test lineup in place; only idle/talking gestures animate.
