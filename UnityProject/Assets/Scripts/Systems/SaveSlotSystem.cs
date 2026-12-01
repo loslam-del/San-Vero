@@ -81,6 +81,8 @@ namespace SanVero
 
         private void OnGUI()
         {
+            SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
+            if (world != null && !world.GameStarted) return;
             if (Application.isMobilePlatform && GUI.Button(new Rect(Screen.width - 132f, 20f, 112f, 52f), "SAVES"))
                 menuOpen = !menuOpen;
             if (!menuOpen) return;
