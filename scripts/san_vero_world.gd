@@ -1141,7 +1141,7 @@ func _build_humanoid_model(
         _mesh_sphere_child(root, Vector3(eye_x, 2.044, -0.248), 0.031, iris_color)
         _mesh_sphere_child(root, Vector3(eye_x, 2.043, -0.271), 0.016, Color(0.035, 0.045, 0.075))
         _mesh_sphere_child(root, Vector3(eye_x - 0.009, 2.058, -0.284), 0.009, Color(1.0, 1.0, 1.0))
-        var lash := _add_box_visual(root, Vector3(eye_x, 2.094, -0.222), Vector3(0.095, 0.018, 0.018), hair_color)
+        var lash := _capsule_visual(root, Vector3(eye_x, 2.094, -0.222), 0.012, 0.10, hair_color)
         lash.rotation.z = -signf(eye_x) * 0.10
     _mesh_sphere_child(root, Vector3(0.0, 1.995, -0.236), 0.018, skin_color.darkened(0.06))
     _add_box_visual(root, Vector3(0.0, 1.955, -0.232), Vector3(0.055, 0.012, 0.014), Color(0.48, 0.20, 0.25))
