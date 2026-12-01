@@ -23,6 +23,8 @@ namespace SanVero
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             ConfigureLighting();
+            gameObject.AddComponent<DeviceSystem>();
+
             var city = new GameObject("City Slice");
             city.transform.SetParent(transform, false);
             city.AddComponent<CityWorldBuilder>().Build();
