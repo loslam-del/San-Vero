@@ -17,6 +17,9 @@ namespace SanVero
         private Transform driverSeat;
         private FirstPersonController driver;
         private Rigidbody body;
+        private float mobileThrottle;
+        private float mobileSteer;
+        private bool mobileBrake;
 
         private void Awake()
         {
@@ -41,6 +44,8 @@ namespace SanVero
             {
                 if (child == transform || child.name != "Car Wheel") continue;
                 wheelVisuals.Add(child);
+                Collider visualCollider = child.GetComponent<Collider>();
+                if (visualCollider != null) Object.Destroy(visualCollider);
                 var wheelObject = new GameObject(child.name + " Collider");
                 wheelObject.transform.SetParent(transform, false);
                 wheelObject.transform.localPosition = child.localPosition;
@@ -59,7 +64,11 @@ namespace SanVero
                 wheels.Add(wheel);
             }
 
-            wheels.Sort((a, b) => a.transform.localPosition.x.CompareTo(b.transform.localPosition.x));
+            wheels.Sort((a, b) =>
+            {
+                int x = a.transform.localPosition.x.CompareTo(b.transform.localPosition.x);
+                return x != 0 ? x : b.transform.localPosition.z.CompareTo(a.transform.localPosition.z);
+            });
             // Visual wheels are sorted to match collider order by their local X/Z coordinates.
             wheelVisuals.Sort((a, b) =>
             {
@@ -93,9 +102,11 @@ namespace SanVero
             if (driver == null) return;
             if (Input.GetKeyDown(KeyCode.F)) ExitDriver();
             float speed = body.velocity.magnitude * 3.6f;
-            float steer = Input.GetAxis("Horizontal") * maximumSteerAngle;
-            float throttle = Input.GetAxis("Vertical");
-            float brake = Input.GetKey(KeyCode.Space) ? brakeTorque : 0f;
+            float steerInput = Application.isMobilePlatform ? mobileSteer : Input.GetAxis("Horizontal");
+            float throttleInput = Application.isMobilePlatform ? mobileThrottle : Input.GetAxis("Vertical");
+            float steer = steerInput * maximumSteerAngle;
+            float throttle = throttleInput;
+            float brake = (Input.GetKey(KeyCode.Space) || mobileBrake) ? brakeTorque : 0f;
 
             if (frontLeft != null) frontLeft.steerAngle = steer;
             if (frontRight != null) frontRight.steerAngle = steer;
@@ -105,6 +116,21 @@ namespace SanVero
             if (rearRight != null) { rearRight.motorTorque = torque; rearRight.brakeTorque = brake; }
             if (frontLeft != null) frontLeft.brakeTorque = brake;
             if (frontRight != null) frontRight.brakeTorque = brake;
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isMobilePlatform || driver == null) return;
+            mobileSteer = 0f;
+            mobileThrottle = 0f;
+            mobileBrake = false;
+            float bottom = Screen.height - 138f;
+            if (GUI.RepeatButton(new Rect(24f, bottom, 105f, 105f), "LEFT")) mobileSteer = -1f;
+            if (GUI.RepeatButton(new Rect(142f, bottom, 105f, 105f), "RIGHT")) mobileSteer = 1f;
+            if (GUI.RepeatButton(new Rect(Screen.width - 145f, bottom - 118f, 120f, 105f), "GAS")) mobileThrottle = 1f;
+            if (GUI.RepeatButton(new Rect(Screen.width - 280f, bottom - 118f, 120f, 105f), "REVERSE")) mobileThrottle = -1f;
+            if (GUI.RepeatButton(new Rect(Screen.width - 280f, bottom, 120f, 105f), "BRAKE")) mobileBrake = true;
+            if (GUI.Button(new Rect(Screen.width - 125f, 24f, 105f, 72f), "EXIT")) ExitDriver();
         }
 
         private void LateUpdate()
