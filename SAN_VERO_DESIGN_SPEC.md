@@ -92,6 +92,15 @@ This document consolidates the user's approved answers from questions 1–100 an
 - Police wanted-star system, simplified fire response, hospitals and city services.
 - A beta-test panel and diagnostic report are desirable for later testing.
 
+## Current Unity implementation status (not yet device-tested)
+- First-person movement, landscape setup and basic Android touch controls are implemented.
+- The generated first district now includes roads, crossings, lamps, a park, canal, beach, harbor pier, ocean edges and a closed bridge approach.
+- Generated buildings have hollow entrance shells, basic interior surfaces and hinged doors.
+- A small set of generated cars can be entered and driven with WheelCollider physics and Android touch controls.
+- Smartphone and home-PC prototype screens support app installation, storage limits, hardware checks, paid repairs and paid PC upgrades.
+- Money, skill progression, wanted level and three local save slots have persistent data foundations.
+- These are prototype systems, not final production-quality assets or a complete game. They still require Unity Editor compilation, Android builds, on-device testing, balancing and replacement/refinement of placeholder art.
+
 ## Development principles
 1. Do not overwrite or delete the Godot prototype on `main`.
 2. Build the Unity version incrementally in `UnityProject/` on the `unity-foundation` branch.
