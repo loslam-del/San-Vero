@@ -154,6 +154,8 @@ var jump_requested := false
 var jump_buffer_timer := 0.0
 var coyote_timer := 0.0
 var sprint_held := false
+var sprint_stamina := 100.0
+var stamina_bar: ProgressBar
 var interact_requested := false
 var camera_drag_index := -1
 var last_drag := Vector2.ZERO
@@ -343,8 +345,15 @@ func _physics_process(delta: float) -> void:
     right.y = 0.0
     right = right.normalized()
     var direction := (right * input_vec.x + forward * -input_vec.y).normalized()
-    var sprinting := sprint_held or Input.is_action_pressed("sprint")
     var hero_stats: Dictionary = GameData.get_hero_stats(hero_name)
+    var sprint_requested := (sprint_held or Input.is_action_pressed("sprint")) and input_vec.length() > 0.12
+    var sprinting := sprint_requested and sprint_stamina > 0.5
+    if sprinting:
+        sprint_stamina = maxf(0.0, sprint_stamina - 30.0 * delta)
+    else:
+        sprint_stamina = minf(100.0, sprint_stamina + 19.0 * delta)
+    if is_instance_valid(stamina_bar):
+        stamina_bar.value = sprint_stamina
     var base_speed := 4.6 + (float(hero_stats.get("speed", 5)) - 5.0) * 0.22
     var speed := base_speed * (1.6 if sprinting else 1.0)
     player.velocity.x = move_toward(player.velocity.x, direction.x * speed, 30.0 * delta)
@@ -1469,6 +1478,27 @@ func _build_hud() -> void:
     stick.size = Vector2(184, 184)
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
+    stamina_bar = ProgressBar.new()
+    stamina_bar.show_percentage = false
+    stamina_bar.min_value = 0.0
+    stamina_bar.max_value = 100.0
+    stamina_bar.value = sprint_stamina
+    stamina_bar.anchor_left = 0.025
+    stamina_bar.anchor_top = 1.0
+    stamina_bar.anchor_bottom = 1.0
+    stamina_bar.offset_left = 8
+    stamina_bar.offset_right = 176
+    stamina_bar.offset_top = -246
+    stamina_bar.offset_bottom = -236
+    var stamina_fill := StyleBoxFlat.new()
+    stamina_fill.bg_color = Color(0.30, 0.78, 0.69)
+    stamina_fill.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
+    var stamina_bg := StyleBoxFlat.new()
+    stamina_bg.bg_color = Color(0.025, 0.055, 0.065, 0.82)
+    stamina_bg.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("background", stamina_bg)
+    hud.add_child(stamina_bar)
     _add_touch_button("ПРЫЖОК", Vector2(-188, -202), func(): jump_requested = true)
     _add_hold_button("БЕГ", Vector2(-188, -136), func(value: bool): sprint_held = value)
     _add_touch_button("ДЕЙСТВИЕ", Vector2(-188, -70), func(): interact_requested = true)
