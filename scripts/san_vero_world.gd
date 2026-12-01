@@ -360,16 +360,85 @@ func _build_environment() -> void:
     sun.shadow_bias = 0.045
     add_child(sun)
 
-    _mesh_box("Ocean", Vector3(0, -1.5, 0), Vector3(900, 1, 900), Color(0.035, 0.19, 0.29), false)
-    _mesh_box("IslandBase", Vector3(0, -0.45, 0), Vector3(410, 1, 410), Color(0.26, 0.38, 0.23), true)
-    _mesh_box("GrassInterior", Vector3(0, 0.08, 0), Vector3(390, 0.18, 390), Color(0.34, 0.46, 0.28), false)
-    _mesh_box("CentralWaterway", Vector3(0, 0.12, 0), Vector3(19, 0.12, 350), Color(0.055, 0.31, 0.43), false)
-    for z in [-112.0, 0.0, 112.0]:
-        _mesh_box("BridgeDeck", Vector3(0, 0.55, z), Vector3(27, 0.75, 11), Color(0.35, 0.35, 0.33), true)
-        for side in [-1.0, 1.0]:
-            _mesh_box("BridgeRail", Vector3(0, 1.35, z + side * 4.8), Vector3(27, 0.22, 0.3), Color(0.16, 0.19, 0.21), true)
-        for x in range(-10, 12, 4):
-            _mesh_box("BridgeStripe", Vector3(float(x), 0.96, z), Vector3(1.2, 0.035, 0.18), Color(0.92, 0.78, 0.42), false)
+    _mesh_box("Ocean", Vector3(0, -2.0, 0), Vector3(1000, 1, 1000), Color(0.035, 0.19, 0.29), false)
+    _build_peninsula_ground()
+    _mesh_box("EurasiaApproachLand", Vector3(0, -0.55, -365), Vector3(300, 1.1, 150), Color(0.25, 0.35, 0.23), true)
+    _mesh_box("EurasiaBridgeDeck", Vector3(0, 0.48, -252), Vector3(24, 0.9, 100), Color(0.22, 0.24, 0.25), true)
+    _mesh_box("EurasiaBridgeLine", Vector3(0, 0.95, -252), Vector3(0.22, 0.025, 96), Color(0.94, 0.78, 0.38), false)
+    for side in [-1.0, 1.0]:
+        _mesh_box("EurasiaBridgeRail", Vector3(side * 12.0, 1.45, -252), Vector3(0.55, 1.9, 100), Color(0.14, 0.19, 0.22), true)
+        for z in [-286.0, -260.0, -234.0]:
+            _mesh_box("BridgeSupport", Vector3(side * 10.8, -2.4, z), Vector3(0.8, 6.0, 1.0), Color(0.42, 0.43, 0.41), true)
+    _mesh_box("ClosedTerritoryBarrier", Vector3(0, 1.25, -301), Vector3(20, 2.5, 0.7), Color(0.78, 0.22, 0.12), true)
+    for x in [-8.0, -4.0, 4.0, 8.0]:
+        _mesh_box("BarrierReflector", Vector3(x, 2.65, -301), Vector3(1.2, 0.18, 0.8), Color(0.95, 0.82, 0.48), false)
+    var border_sign := Label3D.new()
+    border_sign.name = "EurasiaClosedTerritorySign"
+    border_sign.text = "ЕВРАЗИЯ  •  ЗАКРЫТАЯ ТЕРРИТОРИЯ"
+    border_sign.position = Vector3(0, 5.2, -305)
+    border_sign.font_size = 34
+    border_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    border_sign.modulate = Color(0.98, 0.88, 0.63)
+    add_child(border_sign)
+
+
+func _build_peninsula_ground() -> void:
+    # One broad peninsula: sea on the west, east and south; a single bridge
+    # crosses the northern inlet toward the closed Eurasian territory.
+    var outline := PackedVector2Array([
+        Vector2(-155, -205), Vector2(-190, -170), Vector2(-205, -120),
+        Vector2(-205, 145), Vector2(-165, 205), Vector2(165, 205),
+        Vector2(205, 145), Vector2(205, -120), Vector2(190, -170),
+        Vector2(155, -205)
+    ])
+    var top_indices := Geometry2D.triangulate_polygon(outline)
+    if top_indices.is_empty():
+        push_error("San Vero peninsula outline could not be triangulated.")
+        return
+
+    var vertices := PackedVector3Array()
+    for point in outline:
+        vertices.append(Vector3(point.x, 0.0, point.y))
+    for point in outline:
+        vertices.append(Vector3(point.x, -5.0, point.y))
+
+    var indices := PackedInt32Array()
+    for index in top_indices:
+        indices.append(index)
+    var count := outline.size()
+    for i in range(count):
+        var next := (i + 1) % count
+        indices.append(i)
+        indices.append(next)
+        indices.append(count + next)
+        indices.append(i)
+        indices.append(count + next)
+        indices.append(count + i)
+
+    var arrays: Array = []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var terrain_mesh := ArrayMesh.new()
+    terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+    var terrain_material := StandardMaterial3D.new()
+    terrain_material.albedo_color = Color(0.31, 0.43, 0.27)
+    terrain_material.roughness = 1.0
+    terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+    var terrain_visual := MeshInstance3D.new()
+    terrain_visual.name = "SanVeroPeninsula"
+    terrain_visual.mesh = terrain_mesh
+    terrain_visual.material_override = terrain_material
+    add_child(terrain_visual)
+
+    var terrain_body := StaticBody3D.new()
+    terrain_body.name = "PeninsulaCollision"
+    var terrain_collision := CollisionShape3D.new()
+    terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+    terrain_body.add_child(terrain_collision)
+    add_child(terrain_body)
 
 func _build_island_roads() -> void:
     # A connected street grid with a proper hierarchy: boulevard, avenues,
