@@ -342,6 +342,10 @@ func _ready() -> void:
     _set_boot_status("Почти готово…", 0.96)
     device_menu = SanVeroDeviceMenu.new()
     add_child(device_menu)
+    device_menu.request_map.connect(func():
+        device_menu.close_menu()
+        _open_map_overlay()
+    )
     _build_hud()
     _build_start_menu()
     _show_message("Добро пожаловать в San Vero. Исследуй остров.")
