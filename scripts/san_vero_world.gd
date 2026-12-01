@@ -288,6 +288,8 @@ var expansion: Node
 var boot_layer: CanvasLayer
 var boot_status: Label
 var first_person_hands: Node3D
+var slap_pivot: Node3D
+var slap_busy := false
 var first_person_prop: Node3D
 var gear_overlay: CanvasLayer
 var map_overlay: CanvasLayer
@@ -1016,7 +1018,8 @@ func _tree(pos: Vector3, scale_value: float) -> void:
 func _build_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
-    player.position = Vector3(-102.0, 1.1, 74.0)
+    # Start on the open boulevard intersection, not inside the residential block.
+    player.position = Vector3(-126.0, 1.1, 84.0)
     var collision := CollisionShape3D.new()
     var capsule := CapsuleShape3D.new()
     capsule.radius = 0.36
@@ -1752,6 +1755,7 @@ func _build_hud() -> void:
     _add_hold_button("БЕГ", Vector2(-176, -136), func(value: bool): sprint_held = value)
     action_button = _add_touch_button("ДЕЙСТВИЕ", Vector2(-176, -70), func(): interact_requested = true)
     action_button.visible = false
+    _add_touch_button("ШЛЁП", Vector2(-278, -82), _slap)
 
 
 func _make_hud_panel() -> PanelContainer:
@@ -1774,34 +1778,70 @@ func _build_first_person_hands() -> void:
     first_person_hands.name = "FirstPersonViewModel"
     camera.add_child(first_person_hands)
 
+    # One clear first-person arm, deliberately extended into the centre of
+    # the screen like the simple slap/hand pose in Dude Theft Wars.
+    slap_pivot = Node3D.new()
+    slap_pivot.name = "SlapArmPivot"
+    slap_pivot.position = Vector3(0.34, -0.43, -0.40)
+    slap_pivot.rotation = Vector3(0.0, 0.0, -0.10)
+    first_person_hands.add_child(slap_pivot)
+
     var sleeve := StandardMaterial3D.new()
     sleeve.albedo_color = Color(0.16, 0.37, 0.62)
-    sleeve.roughness = 0.88
+    sleeve.roughness = 0.9
     var cuff := StandardMaterial3D.new()
     cuff.albedo_color = Color(0.10, 0.23, 0.39)
-    cuff.roughness = 0.84
+    cuff.roughness = 0.9
     var skin := StandardMaterial3D.new()
     skin.albedo_color = Color(0.78, 0.57, 0.43)
-    skin.roughness = 0.92
+    skin.roughness = 0.95
 
-    # Two forearms enter the frame from the lower corners and meet around
-    # the held item. The view model is parented to the camera, so it remains
-    # stable while the player looks and moves.
-    for side in [-1.0, 1.0]:
-        var arm := Node3D.new()
-        arm.name = "LeftFirstPersonArm" if side < 0.0 else "RightFirstPersonArm"
-        arm.position = Vector3(side * 0.37, -0.43, -0.48)
-        arm.rotation = Vector3(1.02, 0.0, -side * 0.48)
-        first_person_hands.add_child(arm)
-        _add_view_capsule(arm, Vector3(0.0, -0.18, 0.0), 0.105, 0.58, sleeve, Vector3.ZERO)
-        _add_view_capsule(arm, Vector3(0.0, -0.40, -0.015), 0.082, 0.19, cuff, Vector3.ZERO)
-        _add_view_sphere(first_person_hands,
-            Vector3(side * 0.17, -0.48, -0.88),
-            Vector3(0.105, 0.085, 0.12), skin)
+    # Forearm: a single tapered-looking sleeve section aligned toward view.
+    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.22), 0.115, 0.62, sleeve, Vector3(-PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.49), 0.09, 0.16, cuff, Vector3(-PI * 0.5, 0.0, 0.0))
 
-    # Keep the view model hidden on the title screen; enable it only in play.
+    # Open palm and four separated fingers; no bulky gloves or second arm.
+    _add_view_sphere(slap_pivot, Vector3(0.0, -0.005, -0.64), Vector3(0.145, 0.065, 0.16), skin)
+    for finger in range(4):
+        var finger_x := -0.105 + float(finger) * 0.07
+        var finger_length := 0.20 if finger == 1 or finger == 2 else 0.17
+        _add_view_capsule(slap_pivot,
+            Vector3(finger_x, 0.0, -0.79 - (finger_length - 0.17) * 0.5),
+            0.026, finger_length, skin, Vector3(-PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(slap_pivot, Vector3(-0.17, -0.005, -0.65), 0.031, 0.19, skin, Vector3(-PI * 0.5, 0.0, -0.72))
+
     first_person_hands.visible = false
     _rebuild_first_person_prop()
+
+
+func _slap() -> void:
+    if slap_busy or not game_started or game_paused or not is_instance_valid(slap_pivot):
+        return
+    slap_busy = true
+    if is_instance_valid(first_person_prop):
+        first_person_prop.visible = false
+    var tween := create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(slap_pivot, "position", Vector3(0.02, -0.31, -0.96), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tween.tween_property(slap_pivot, "rotation", Vector3(-0.22, 0.0, -0.32), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tween.chain().set_parallel(true)
+    tween.tween_property(slap_pivot, "position", Vector3(0.34, -0.43, -0.40), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(slap_pivot, "rotation", Vector3(0.0, 0.0, -0.10), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.chain().tween_callback(func():
+        slap_busy = false
+        if is_instance_valid(first_person_prop):
+            first_person_prop.visible = true
+    )
+    # Gentle cartoon push only; no damage or graphic effects.
+    var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + (-camera.global_basis.z) * 2.2)
+    query.exclude = [player.get_rid()]
+    var hit := get_world_3d().direct_space_state.intersect_ray(query)
+    if not hit.is_empty():
+        var target = hit.get("collider")
+        if target is CharacterBody3D and target != player:
+            target.velocity += (-camera.global_basis.z * 2.4) + Vector3.UP * 0.45
+        elif target is RigidBody3D:
+            target.apply_central_impulse(-camera.global_basis.z * 1.8 + Vector3.UP * 0.25)
 
 
 func _add_view_capsule(parent: Node3D,at: Vector3,radius: float,height: float,material: Material,rot: Vector3) -> MeshInstance3D:
@@ -2605,7 +2645,7 @@ func _return_to_menu() -> void:
     start_layer.visible = true
     if is_instance_valid(character_select_layer):
         character_select_layer.hide()
-    player.global_position = Vector3(-102, 1.1, 74)
+    player.global_position = Vector3(-126, 1.1, 84)
     player.visible = true
     if is_instance_valid(player_visual):
         player_visual.visible = true
@@ -2631,7 +2671,7 @@ func _load_game(slot: int) -> void:
     if result != OK:
         _show_message("Слот %d пока пуст." % slot)
         return
-    player.global_position = cfg.get_value("player", "position", Vector3(-102, 1.2, 74))
+    player.global_position = cfg.get_value("player", "position", Vector3(-126, 1.2, 84))
     clock = float(cfg.get_value("world", "clock", 9.0))
     money = int(cfg.get_value("world", "money", 250))
     _show_message("Загружен слот %d." % slot)
