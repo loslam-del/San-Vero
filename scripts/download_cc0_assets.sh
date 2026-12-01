@@ -72,5 +72,6 @@ fetch_vroid_cc0 "Darkness_Shibu" "vroid/beta/Darkness_Shibu.vrm" "2ad516e5f7a3b1
 fetch_vroid_cc0 "Vivi" "vroid/beta/Vivi.vrm" "bed294ca40452e8703b530f93db4c5fc015e307d"
 fetch_vroid_cc0 "Vita" "vroid/beta/Vita.vrm" "1d0e68333e7cee8f3df13b036aa55dc00a63282a"
 fetch_vroid_cc0 "Victoria_Rubin" "vroid/beta/Victoria_Rubin.vrm" "3c59603eee2028756ed41ed4930dca6d99330f1e"
+fetch_vroid_cc0 "Sakurada_Fumiriya" "vroid/beta/Sakurada_Fumiriya.vrm" "99839f8daf465bab05ac0ca7959373468bb9ce35"
 
-echo "All CC0 environment, vehicle and four distinct anime character assets downloaded and verified."
+echo "All CC0 environment, vehicle and five distinct VRoid anime character assets downloaded and verified."
