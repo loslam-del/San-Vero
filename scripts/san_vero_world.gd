@@ -1611,6 +1611,13 @@ func _build_character_select_menu() -> void:
         detail.add_theme_font_size_override("font_size", 11)
         detail.add_theme_color_override("font_color", Color(0.70,0.78,0.80))
         card_col.add_child(detail)
+        var hero_stats: Dictionary = GameData.get_hero_stats(str(data["name"]))
+        var stats_label := Label.new()
+        stats_label.text = "СКОР. %d/10  •  ЛОВК. %d/10" % [int(hero_stats.get("speed", 5)), int(hero_stats.get("agility", 5))]
+        stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        stats_label.add_theme_font_size_override("font_size", 10)
+        stats_label.add_theme_color_override("font_color", Color(0.58,0.78,0.79))
+        card_col.add_child(stats_label)
         var choose := _make_button("ВЫБРАТЬ", Vector2.ZERO, Vector2(0, 42))
         choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         choose.pressed.connect(_select_hero.bind(data["name"]))
