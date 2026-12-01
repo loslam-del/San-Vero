@@ -1393,21 +1393,21 @@ func _build_hud() -> void:
     stick.anchor_top = 1.0
     stick.anchor_bottom = 1.0
     stick.offset_left = 0
-    stick.offset_top = -204
+    stick.offset_top = -214
     stick.offset_right = 184
-    stick.offset_bottom = -20
+    stick.offset_bottom = -30
     stick.custom_minimum_size = Vector2(184, 184)
     stick.size = Vector2(184, 184)
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
-    _add_touch_button("ПРЫЖОК", Vector2(-174, -202), func(): jump_requested = true)
-    _add_hold_button("БЕГ", Vector2(-174, -136), func(value: bool): sprint_held = value)
-    _add_touch_button("ДЕЙСТВИЕ", Vector2(-174, -70), func(): interact_requested = true)
+    _add_touch_button("ПРЫЖОК", Vector2(-188, -202), func(): jump_requested = true)
+    _add_hold_button("БЕГ", Vector2(-188, -136), func(value: bool): sprint_held = value)
+    _add_touch_button("ДЕЙСТВИЕ", Vector2(-188, -70), func(): interact_requested = true)
     var pause_btn := _make_button("Ⅱ", Vector2.ZERO, Vector2(64, 50))
     pause_btn.anchor_left = 1.0
     pause_btn.anchor_right = 1.0
-    pause_btn.offset_left = -78
-    pause_btn.offset_right = -14
+    pause_btn.offset_left = -94
+    pause_btn.offset_right = -30
     pause_btn.offset_top = 14
     pause_btn.offset_bottom = 64
     pause_btn.pressed.connect(_toggle_pause)
@@ -1415,8 +1415,8 @@ func _build_hud() -> void:
     var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(116, 46))
     phone_btn.anchor_left = 1.0
     phone_btn.anchor_right = 1.0
-    phone_btn.offset_left = -210
-    phone_btn.offset_right = -88
+    phone_btn.offset_left = -226
+    phone_btn.offset_right = -104
     phone_btn.offset_top = 14
     phone_btn.offset_bottom = 60
     phone_btn.pressed.connect(func(): device_menu.open_menu())
@@ -1424,8 +1424,8 @@ func _build_hud() -> void:
     var music_btn := _make_button("МУЗЫКА", Vector2.ZERO, Vector2(104, 46))
     music_btn.anchor_left = 1.0
     music_btn.anchor_right = 1.0
-    music_btn.offset_left = -322
-    music_btn.offset_right = -218
+    music_btn.offset_left = -338
+    music_btn.offset_right = -234
     music_btn.offset_top = 14
     music_btn.offset_bottom = 60
     music_btn.pressed.connect(MusicPlayer.play_pause)
