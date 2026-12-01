@@ -35,12 +35,21 @@ namespace SanVero
         private Vector2 newsScroll;
         private bool showControls = true;
         private bool showMinimap = true;
+        private float masterVolume = 0.85f;
+        private int qualityLevel;
         private float toastUntil;
         private string toast = "";
 
         private void Awake()
         {
             world = GetComponent<SanVeroWorldRoot>();
+            masterVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("SanVero.Settings.Volume", 0.85f));
+            qualityLevel = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Settings.Quality", QualitySettings.GetQualityLevel()),
+                0, Mathf.Max(0, QualitySettings.names.Length - 1));
+            AudioListener.volume = masterVolume;
+            QualitySettings.SetQualityLevel(qualityLevel, true);
+            showControls = PlayerPrefs.GetInt("SanVero.Settings.Controls", 1) == 1;
+            showMinimap = PlayerPrefs.GetInt("SanVero.Settings.Minimap", 1) == 1;
         }
 
         public void OnWorldBuilt()
@@ -210,10 +219,55 @@ namespace SanVero
             GUI.Label(new Rect(panel.x + 26f, panel.y + 28f, panel.width - 52f, 28f), "DISPLAY", subtitle);
             GUI.Label(new Rect(panel.x + 26f, panel.y + 76f, panel.width - 52f, 26f), "Screen orientation: Landscape", body);
             GUI.Label(new Rect(panel.x + 26f, panel.y + 112f, panel.width - 52f, 26f), "Target frame rate: 60 FPS (device-dependent)", body);
-            GUI.Label(new Rect(panel.x + 26f, panel.y + 168f, panel.width - 52f, 26f), "GAMEPLAY", subtitle);
-            showControls = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 210f, panel.width - 52f, 30f), showControls, "Show control hints");
-            showMinimap = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 246f, panel.width - 52f, 30f), showMinimap, "Show mini-map");
+            GUI.Label(new Rect(panel.x + 26f, panel.y + 156f, panel.width - 52f, 26f), "AUDIO", subtitle);
+            GUI.Label(new Rect(panel.x + 26f, panel.y + 190f, 112f, 24f), "MASTER VOLUME", body);
+            float nextVolume = GUI.HorizontalSlider(new Rect(panel.x + 150f, panel.y + 198f, panel.width - 205f, 18f), masterVolume, 0f, 1f);
+            if (Mathf.Abs(nextVolume - masterVolume) > 0.01f)
+            {
+                masterVolume = nextVolume;
+                AudioListener.volume = masterVolume;
+                PlayerPrefs.SetFloat("SanVero.Settings.Volume", masterVolume);
+                PlayerPrefs.Save();
+            }
+            GUI.Label(new Rect(panel.x + panel.width - 52f, panel.y + 190f, 38f, 24f), Mathf.RoundToInt(masterVolume * 100f) + "%", muted);
+            GUI.Label(new Rect(panel.x + 26f, panel.y + 224f, 112f, 24f), "GRAPHICS", subtitle);
+            GUI.Label(new Rect(panel.x + 150f, panel.y + 224f, 170f, 24f), QualityLabel(), body);
+            if (GUI.Button(new Rect(panel.x + panel.width - 154f, panel.y + 220f, 54f, 34f), "−", button))
+                ChangeQuality(-1);
+            if (GUI.Button(new Rect(panel.x + panel.width - 92f, panel.y + 220f, 66f, 34f), "+", button))
+                ChangeQuality(1);
+            GUI.Label(new Rect(panel.x + 26f, panel.y + 268f, panel.width - 52f, 26f), "GAMEPLAY", subtitle);
+            bool nextControls = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 300f, panel.width - 52f, 26f), showControls, "Show control hints");
+            bool nextMinimap = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 330f, panel.width - 52f, 26f), showMinimap, "Show mini-map");
+            if (nextControls != showControls)
+            {
+                showControls = nextControls;
+                PlayerPrefs.SetInt("SanVero.Settings.Controls", showControls ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+            if (nextMinimap != showMinimap)
+            {
+                showMinimap = nextMinimap;
+                PlayerPrefs.SetInt("SanVero.Settings.Minimap", showMinimap ? 1 : 0);
+                PlayerPrefs.Save();
+            }
             if (GUI.Button(new Rect(w * 0.8f, h * 0.1f, w * 0.12f, 44f), "BACK", button)) mode = newsReturnMode;
+        }
+
+        private string QualityLabel()
+        {
+            string[] names = QualitySettings.names;
+            return names.Length == 0 ? "DEFAULT" : names[Mathf.Clamp(qualityLevel, 0, names.Length - 1)].ToUpper();
+        }
+
+        private void ChangeQuality(int direction)
+        {
+            int count = QualitySettings.names.Length;
+            if (count <= 0) return;
+            qualityLevel = (qualityLevel + direction + count) % count;
+            QualitySettings.SetQualityLevel(qualityLevel, true);
+            PlayerPrefs.SetInt("SanVero.Settings.Quality", qualityLevel);
+            PlayerPrefs.Save();
         }
 
         private void DrawGameplayHUD()
