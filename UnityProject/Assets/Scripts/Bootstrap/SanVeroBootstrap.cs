@@ -43,12 +43,25 @@ namespace SanVero
                 SaveSlotSystem saves = GetComponent<SaveSlotSystem>();
                 if (saves != null)
                 {
-                    int slot = -1;
-                    for (int i = 0; i < 3; i++)
-                        if (saves.GetSlot(i) != null) { slot = i; break; }
+                    int slot = saves.GetLatestSlotIndex();
                     if (slot >= 0) saves.LoadSlot(slot);
                 }
             }
+        }
+
+        public void ResetNewGameState()
+        {
+            StoryCampaignSystem.ResetCampaignProgress();
+            EconomySystem economy = GetComponent<EconomySystem>();
+            if (economy != null) economy.ResetToStartingBalance();
+            WantedSystem wanted = GetComponent<WantedSystem>();
+            if (wanted != null) wanted.SetHeat(0f);
+            PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
+            if (vitals != null) vitals.Restore();
+            DayNightCycle clock = GetComponent<DayNightCycle>();
+            if (clock != null) clock.SetTime(10.5f);
+            FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
+            if (player != null) player.TeleportTo(new Vector3(0f, 1.1f, -24f), 0f);
         }
 
         public void ReturnToMainMenu()
@@ -78,6 +91,7 @@ namespace SanVero
             city.AddComponent<CityWorldBuilder>().Build();
             city.AddComponent<StreetLifeSystem>().Build(city.transform);
             city.AddComponent<TrafficSystem>().Build(city.transform);
+            HealthStation.Create(city.transform, new Vector3(17f, 0f, -16f));
 
             var player = new GameObject("Niko — Player");
             player.transform.position = new Vector3(0f, 1.1f, -24f);
