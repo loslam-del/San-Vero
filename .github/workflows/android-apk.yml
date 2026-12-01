@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: san-vero-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     name: Validate and export Android ARM64 APK
