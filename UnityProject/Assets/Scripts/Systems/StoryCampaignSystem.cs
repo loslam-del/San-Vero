@@ -49,6 +49,10 @@ namespace SanVero
         private bool mapOpen;
         private bool heroPanelOpen;
         private bool secretRevealed;
+        private int sunnyFriendship;
+        private int mikuFriendship;
+        private float sunnyTalkReady;
+        private float mikuTalkReady;
         private float focusUntil;
         private HeroIdentity activeHero = HeroIdentity.Niko;
         private FirstPersonController player;
@@ -61,12 +65,16 @@ namespace SanVero
         public bool IsSecretRevealed => secretRevealed;
         public string CurrentObjective => objectiveIndex >= objectiveNames.Length ? "Chapter 1 complete" : objectiveNames[objectiveIndex];
         public int CurrentObjectiveIndex => objectiveIndex;
+        public int SunnyFriendship => sunnyFriendship;
+        public int MikuFriendship => mikuFriendship;
         public Vector3 CurrentObjectivePosition => objectiveIndex < objectivePositions.Length ? objectivePositions[objectiveIndex] : (player != null ? player.transform.position : Vector3.zero);
         public static void ResetCampaignProgress()
         {
             PlayerPrefs.DeleteKey("SanVero.Campaign.Objective");
             PlayerPrefs.DeleteKey("SanVero.Campaign.Started");
             PlayerPrefs.DeleteKey("SanVero.Campaign.Secret");
+            PlayerPrefs.DeleteKey("SanVero.Bond.Sunny");
+            PlayerPrefs.DeleteKey("SanVero.Bond.Miku");
             PlayerPrefs.SetInt("SanVero.Hero", 0);
             PlayerPrefs.Save();
             if (Instance != null)
@@ -74,6 +82,8 @@ namespace SanVero
                 Instance.objectiveIndex = 0;
                 Instance.campaignStarted = false;
                 Instance.secretRevealed = false;
+                Instance.sunnyFriendship = 0;
+                Instance.mikuFriendship = 0;
                 Instance.activeHero = HeroIdentity.Niko;
                 Instance.notice = "New story started";
                 Instance.ApplyHero();
@@ -85,6 +95,8 @@ namespace SanVero
             objectiveIndex = Mathf.Clamp(savedObjective, 0, objectiveNames.Length);
             activeHero = (HeroIdentity)Mathf.Clamp(savedHero, 0, 2);
             secretRevealed = savedSecret;
+            sunnyFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Sunny", sunnyFriendship), 0, 100);
+            mikuFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Miku", mikuFriendship), 0, 100);
             campaignStarted = objectiveIndex > 0;
             PlayerPrefs.SetInt("SanVero.Campaign.Objective", objectiveIndex);
             PlayerPrefs.SetInt("SanVero.Campaign.Started", campaignStarted ? 1 : 0);
@@ -105,6 +117,8 @@ namespace SanVero
             objectiveIndex = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Campaign.Objective", 0), 0, objectiveNames.Length);
             campaignStarted = PlayerPrefs.GetInt("SanVero.Campaign.Started", 0) == 1;
             secretRevealed = PlayerPrefs.GetInt("SanVero.Campaign.Secret", 0) == 1;
+            sunnyFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Sunny", 0), 0, 100);
+            mikuFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Miku", 0), 0, 100);
             activeHero = (HeroIdentity)Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Hero", 0), 0, 2);
         }
 
@@ -250,12 +264,37 @@ namespace SanVero
                          (objectiveIndex == 4 && actorName == "Underground signal" && secretRevealed);
             if (!valid)
             {
+                if (actorName == "Sunny" || actorName == "Miku")
+                {
+                    bool isSunny = actorName == "Sunny";
+                    ref int bond = ref (isSunny ? ref sunnyFriendship : ref mikuFriendship);
+                    ref float ready = ref (isSunny ? ref sunnyTalkReady : ref mikuTalkReady);
+                    if (Time.time < ready)
+                    {
+                        notice = actorName + " is busy. Come back in a moment.";
+                        return;
+                    }
+                    bond = Mathf.Clamp(bond + 5, 0, 100);
+                    ready = Time.time + 8f;
+                    PlayerPrefs.SetInt(isSunny ? "SanVero.Bond.Sunny" : "SanVero.Bond.Miku", bond);
+                    PlayerPrefs.Save();
+                    FindFirstObjectByType<SkillProgression>()?.AddExperience(SkillKind.Observation, 3);
+                    notice = bond >= 50
+                        ? actorName + ": " + (isSunny ? "You can always count on me." : "I found another clue. Let's investigate together.")
+                        : actorName + ": " + (isSunny ? "Good to see you! What's the plan?" : "I have a few more things to tell you.");
+                    return;
+                }
                 notice = actorName == "Underground signal" && !secretRevealed
                     ? "The signal is hidden. Switch to Miku and use her observation ability."
                     : "This is interesting, but it is not the next story objective.";
                 return;
             }
 
+            if (actorName == "Sunny") sunnyFriendship = Mathf.Clamp(sunnyFriendship + 10, 0, 100);
+            if (actorName == "Miku") mikuFriendship = Mathf.Clamp(mikuFriendship + 10, 0, 100);
+            PlayerPrefs.SetInt("SanVero.Bond.Sunny", sunnyFriendship);
+            PlayerPrefs.SetInt("SanVero.Bond.Miku", mikuFriendship);
+            PlayerPrefs.Save();
             objectiveIndex++;
             if (actorName == "Sealed metro terminal" && player != null)
             {
@@ -418,6 +457,8 @@ namespace SanVero
             GUI.Box(panel, GUIContent.none);
             GUI.color = Color.white;
             GUI.Label(new Rect(panel.x + 24f, panel.y + 16f, 500f, 34f), "MISSION JOURNAL", titleStyle);
+            GUI.Label(new Rect(panel.x + 24f, panel.y + 46f, panel.width - 48f, 22f),
+                "FRIENDSHIP   SUNNY " + sunnyFriendship + "/100   •   MIKU " + mikuFriendship + "/100", smallStyle);
             for (int i = 0; i < objectiveNames.Length; i++)
             {
                 float y = panel.y + 65f + i * 76f;
