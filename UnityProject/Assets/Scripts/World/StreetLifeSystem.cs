@@ -73,6 +73,10 @@ namespace SanVero
         private CharacterController controller;
         private Transform leftArm;
         private Transform rightArm;
+        private Transform leftLeg;
+        private Transform rightLeg;
+        private Transform torso;
+        private Vector3 torsoRestPosition;
         private Vector3 home;
         private Vector3 destination;
         private float speed;
@@ -100,11 +104,15 @@ namespace SanVero
 
             Color skin = new Color(0.72f, 0.51f, 0.38f);
             Color hair = seed % 2 == 0 ? new Color(0.16f, 0.12f, 0.1f) : new Color(0.34f, 0.22f, 0.14f);
-            Part("Torso", PrimitiveType.Capsule, new Vector3(0f, 1.12f, 0f), new Vector3(0.55f, 0.48f, 0.32f), shirt);
+            torso = Part("Torso", PrimitiveType.Capsule, new Vector3(0f, 1.12f, 0f),
+                new Vector3(0.55f, 0.48f, 0.32f), shirt).transform;
+            torsoRestPosition = torso.localPosition;
             Part("Head", PrimitiveType.Sphere, new Vector3(0f, 1.83f, 0f), new Vector3(0.39f, 0.43f, 0.37f), skin);
             Part("Hair", PrimitiveType.Sphere, new Vector3(0f, 2.02f, -0.035f), new Vector3(0.4f, 0.2f, 0.38f), hair);
-            Part("Left Leg", PrimitiveType.Capsule, new Vector3(-0.15f, 0.48f, 0f), new Vector3(0.19f, 0.48f, 0.2f), trousers);
-            Part("Right Leg", PrimitiveType.Capsule, new Vector3(0.15f, 0.48f, 0f), new Vector3(0.19f, 0.48f, 0.2f), trousers);
+            leftLeg = Part("Left Leg", PrimitiveType.Capsule, new Vector3(-0.15f, 0.48f, 0f),
+                new Vector3(0.19f, 0.48f, 0.2f), trousers).transform;
+            rightLeg = Part("Right Leg", PrimitiveType.Capsule, new Vector3(0.15f, 0.48f, 0f),
+                new Vector3(0.19f, 0.48f, 0.2f), trousers).transform;
             leftArm = Part("Left Arm", PrimitiveType.Capsule, new Vector3(-0.36f, 1.13f, 0f), new Vector3(0.15f, 0.39f, 0.15f), skin).transform;
             rightArm = Part("Right Arm", PrimitiveType.Capsule, new Vector3(0.36f, 1.13f, 0f), new Vector3(0.15f, 0.39f, 0.15f), skin).transform;
             Part("Shoes", PrimitiveType.Cube, new Vector3(-0.15f, 0.1f, 0.08f), new Vector3(0.24f, 0.16f, 0.38f), new Color(0.12f, 0.13f, 0.15f));
@@ -151,9 +159,15 @@ namespace SanVero
             verticalSpeed += Physics.gravity.y * Time.deltaTime;
             float moving = direction.sqrMagnitude > 0.05f ? 1f : 0f;
             controller.Move((direction * speed * moving + Vector3.up * verticalSpeed) * Time.deltaTime);
-            float swing = Mathf.Sin(Time.time * 7f + phase) * 24f * moving;
-            if (leftArm != null) leftArm.localRotation = Quaternion.Euler(0f, 0f, swing);
-            if (rightArm != null) rightArm.localRotation = Quaternion.Euler(0f, 0f, -swing);
+            float gait = Mathf.Sin(Time.time * 7f + phase) * moving;
+            float armSwing = gait * 24f;
+            float legSwing = gait * 28f;
+            if (leftArm != null) leftArm.localRotation = Quaternion.Euler(armSwing, 0f, 0f);
+            if (rightArm != null) rightArm.localRotation = Quaternion.Euler(-armSwing, 0f, 0f);
+            if (leftLeg != null) leftLeg.localRotation = Quaternion.Euler(-legSwing, 0f, 0f);
+            if (rightLeg != null) rightLeg.localRotation = Quaternion.Euler(legSwing, 0f, 0f);
+            if (torso != null)
+                torso.localPosition = torsoRestPosition + Vector3.up * (Mathf.Abs(gait) * 0.035f);
         }
 
         private void ChooseDestination()
@@ -164,14 +178,14 @@ namespace SanVero
             if (hour >= 7f && hour < 17f)
             {
                 activity = "Working nearby";
-                routineAnchor = home + new Vector3(2.6f, 0f, 1.8f);
-                radius = 2.2f;
+                routineAnchor = home + new Vector3(5.5f, 0f, 3.8f);
+                radius = 5.2f;
             }
             else if (hour >= 17f && hour < 22f)
             {
                 activity = "Taking a break";
-                routineAnchor = home + new Vector3(-2.2f, 0f, 1.4f);
-                radius = 2.8f;
+                routineAnchor = home + new Vector3(-5f, 0f, 4f);
+                radius = 4.4f;
             }
             else
             {
