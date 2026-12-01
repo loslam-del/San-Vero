@@ -2,16 +2,6 @@ using UnityEngine;
 
 namespace SanVero
 {
-    public sealed class PlayerVitalsSystem : MonoBehaviour
-    {
-        public float MaximumHealth { get; private set; } = 100f;
-        public float Health { get; private set; } = 100f;
-        public void ApplyDamage(float amount) => Health = Mathf.Clamp(Health - Mathf.Max(0f, amount), 0f, MaximumHealth);
-        public void Heal(float amount) => Health = Mathf.Clamp(Health + Mathf.Max(0f, amount), 0f, MaximumHealth);
-        public void Restore() => Health = MaximumHealth;
-        public void SetHealth(float value) => Health = Mathf.Clamp(value, 0f, MaximumHealth);
-    }
-
     public sealed class SanVeroGameShell : MonoBehaviour
     {
         private enum ScreenMode { MainMenu, News, Settings, Pause, Playing }
@@ -134,9 +124,9 @@ namespace SanVero
             GUI.Label(new Rect(card.x + 22f, card.y + 16f, card.width - 44f, 30f), "YOUR STORY STARTS HERE", subtitle);
             if (GUI.Button(new Rect(card.x + 22f, card.y + 60f, card.width - 44f, 56f), "NEW GAME", bigButton))
             {
-                StoryCampaignSystem.ResetCampaignProgress();
                 mode = ScreenMode.Playing;
                 world.BeginGame(false);
+                world.ResetNewGameState();
             }
             bool hasSave = HasAnySave();
             GUI.enabled = hasSave;
