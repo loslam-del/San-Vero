@@ -42,6 +42,7 @@ namespace SanVero
             if (slot < 0 || slot > 2) return;
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
             if (player == null) { notice = "Player not found"; return; }
+            if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return; }
             var data = new SaveSlotData
             {
                 slot = slot,
@@ -62,6 +63,7 @@ namespace SanVero
             if (data == null) { notice = "Slot " + (slot + 1) + " is empty"; return; }
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
             if (player == null) { notice = "Player not found"; return; }
+            if (player.IsInVehicle) { notice = "Exit the vehicle before loading"; return; }
             CharacterController character = player.GetComponent<CharacterController>();
             if (character != null) character.enabled = false;
             player.transform.SetParent(null, true);
