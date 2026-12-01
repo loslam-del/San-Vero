@@ -1385,7 +1385,10 @@ func _animate_external_character_state(root: Node3D, state: String, phase: float
         "yawn": ["yawn"],
         "point": ["point", "indicate"]
     }
-    var keywords: Array[String] = keyword_sets.get(state, ["idle", "stand"])
+    var keywords: Array[String] = []
+    var selected_keywords: Array = keyword_sets.get(state, ["idle", "stand"])
+    for keyword in selected_keywords:
+        keywords.append(String(keyword))
     if _play_external_character_clip(root, keywords):
         return
     _apply_procedural_character_pose(root, state, phase)
@@ -2559,7 +2562,7 @@ func _build_start_menu() -> void:
     menu_world.add_child(fill_light)
 
     var menu_models := [
-        {"path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": -1.45, "name": "Miku"},
+        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -1.45, "name": "Shibu"},
         {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "name": "Vivi"},
         {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.45, "name": "Victoria"}
     ]
@@ -2680,7 +2683,9 @@ func _close_settings_menu() -> void:
 
 func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
     var rig_skeletons: Array = model.find_children("*", "Skeleton3D", true, false)
-    assert(not rig_skeletons.is_empty(), "Anime preview model has no usable Skeleton3D rig: " + model.name)
+    if rig_skeletons.is_empty():
+        push_error("Selected menu model has no skeleton and cannot be animated: " + model.name)
+        return
     var driver := CharacterPreviewDriver.new()
     driver.character_root = model
     driver.animation_callback = Callable(self, "_animate_external_character_state")
@@ -2717,8 +2722,8 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     var camera_node := Camera3D.new()
     camera_node.position = Vector3(0.0, 1.10, 4.1)
     camera_node.fov = 31.0
-    camera_node.look_at(Vector3(0.0, 1.02, 0.0), Vector3.UP)
     stage.add_child(camera_node)
+    camera_node.look_at_from_position(camera_node.position, Vector3(0.0, 1.02, 0.0), Vector3.UP)
     camera_node.current = true
 
     var key_light := DirectionalLight3D.new()
@@ -2802,7 +2807,7 @@ func _build_character_select_menu() -> void:
 
 
     var heroes := [
-        {"name": "Miku", "title": "МИКУ", "role": "Внимательная", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "detail": "Лучше замечает детали."},
+        {"name": "Shibu", "title": "SHIBU", "role": "Выносливая", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Сильная и стойкая."},
         {"name": "Vivi", "title": "VIVI", "role": "Быстрая", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
         {"name": "Victoria", "title": "VICTORIA", "role": "Уверенная", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
     ]
@@ -2967,8 +2972,8 @@ func _build_pause_menu() -> void:
 
 func _hero_model_path(hero: String) -> String:
     match hero:
-        "Miku":
-            return "res://assets/characters/anime_npcs/miku_nakano.glb"
+        "Shibu":
+            return "res://assets/characters/anime_npcs/Darkness_Shibu.glb"
         "Vivi":
             return "res://assets/characters/anime_npcs/Vivi.glb"
         "Victoria":
