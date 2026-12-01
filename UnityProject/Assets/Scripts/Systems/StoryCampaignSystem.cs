@@ -61,6 +61,24 @@ namespace SanVero
         public bool IsSecretRevealed => secretRevealed;
         public string CurrentObjective => objectiveIndex >= objectiveNames.Length ? "Chapter 1 complete" : objectiveNames[objectiveIndex];
         public int CurrentObjectiveIndex => objectiveIndex;
+        public static void ResetCampaignProgress()
+        {
+            PlayerPrefs.DeleteKey("SanVero.Campaign.Objective");
+            PlayerPrefs.DeleteKey("SanVero.Campaign.Started");
+            PlayerPrefs.DeleteKey("SanVero.Campaign.Secret");
+            PlayerPrefs.SetInt("SanVero.Hero", 0);
+            PlayerPrefs.Save();
+            if (Instance != null)
+            {
+                Instance.objectiveIndex = 0;
+                Instance.campaignStarted = false;
+                Instance.secretRevealed = false;
+                Instance.activeHero = HeroIdentity.Niko;
+                Instance.notice = "New story started";
+                Instance.ApplyHero();
+            }
+        }
+
         public void ToggleMap() => mapOpen = !mapOpen;
         public void ToggleJournal() => journalOpen = !journalOpen;
         public void ToggleHeroPanel() => heroPanelOpen = !heroPanelOpen;
