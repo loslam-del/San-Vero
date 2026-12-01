@@ -142,6 +142,8 @@ namespace SanVero
                 mesh.RecalculateBounds();
                 target.AddComponent<MeshFilter>().sharedMesh = mesh;
                 target.AddComponent<MeshRenderer>().sharedMaterial = material;
+                if (target.name == "Facade")
+                    target.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
         }
     }
