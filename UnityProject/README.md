@@ -60,3 +60,9 @@ The first alpha is a testable public milestone, not a feature-complete version. 
 - [ ] Pause/resume does not leave the simulation frozen or the player controls disabled.
 - [ ] No blocking crashes, missing critical assets or soft-locks in the first playable route.
 - [ ] A short device test records frame pacing, memory use and thermal behaviour before wider distribution.
+
+
+## Building the Android APK
+The supported Android build uses Unity 6.0.0f1 and targets arm64. GitHub Actions runs source validation first, then invokes `SanVero.Editor.BuildCommand.BuildAndroid` and uploads `UnityProject/build/Android/SanVero.apk` as the `San-Vero-Android-arm64` workflow artifact.
+
+The repository owner must add a Unity Personal license XML as the GitHub Actions repository secret named `UNITY_LICENSE` (Settings → Secrets and variables → Actions). The build intentionally fails with a clear message if that secret is absent. The APK is not considered built until the Unity workflow succeeds and the artifact has been verified and installed on a real Android device.
