@@ -97,7 +97,7 @@ This document consolidates the user's approved answers from questions 1–100 an
 - The generated first district now includes roads, crossings, lamps, a park, canal, beach, harbor pier, ocean edges and a closed bridge approach.
 - Generated buildings have hollow entrance shells, basic interior surfaces and hinged doors.
 - Building facades now use framed glazing, mullions and a limited procedural balcony variation; this is still generated placeholder architecture, not final bespoke art.
-- An ambient city-life prototype spawns 16 roaming residents and four friendly cats/dogs. Residents use simple procedural limb motion and can be spoken to for short dialogue and Observation experience; pets respond to interaction. Full schedules, persistent relationships, complex pathfinding and companion behaviour are not implemented.
+- An ambient city-life prototype spawns 16 roaming residents and four friendly cats/dogs. Residents use simple procedural limb motion and basic local time-of-day routines (workday, evening break, night/home), and can be spoken to for short dialogue and Observation experience; pets respond to interaction. Full work/shopping schedules, persistent relationships, complex pathfinding and companion behaviour are not implemented.
 - A small set of generated cars can be entered and driven with WheelCollider physics and Android touch controls.
 - Smartphone and home-PC prototype screens support app installation, storage limits, hardware checks, paid repairs and paid PC upgrades.
 - Money, skill progression, wanted level and three local save slots have persistent data foundations.
