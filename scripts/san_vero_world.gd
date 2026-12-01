@@ -2026,9 +2026,6 @@ func _build_first_person_hands() -> void:
         return
 
     var extracted_triangles := 0
-    var arm_mesh_root := Node3D.new()
-    arm_mesh_root.name = "MikuRealArmOnly"
-    slap_pivot.add_child(arm_mesh_root)
     for mesh_node in meshes:
         var source_mesh := mesh_node as MeshInstance3D
         if source_mesh == null or source_mesh.mesh == null:
@@ -2075,16 +2072,16 @@ func _build_first_person_hands() -> void:
             arm_instance.name = "MikuLeftArmSurface"
             arm_instance.mesh = arm_mesh
             arm_instance.skin = source_skin
-            arm_instance.skeleton = source_skeleton_path
+            source_mesh.get_parent().add_child(arm_instance)
+            arm_instance.transform = source_mesh.transform
+            arm_instance.skeleton = arm_instance.get_path_to(skeleton)
             arm_instance.material_override = source_mesh.get_active_material(surface_index)
-            arm_mesh_root.add_child(arm_instance)
             extracted_triangles += filtered_indices.size() / 3
 
     # Keep the original imported skeleton and its animations, but hide every full-body mesh.
     for mesh_node in meshes:
         (mesh_node as MeshInstance3D).visible = false
     if extracted_triangles <= 0:
-        arm_mesh_root.queue_free()
         miku.queue_free()
         push_error("Could not extract Miku arm polygons from her actual skin weights. No substitute arm will be shown.")
         return
