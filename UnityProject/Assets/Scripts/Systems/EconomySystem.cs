@@ -17,7 +17,7 @@ namespace SanVero
         public void AddMoney(int amount)
         {
             if (amount <= 0) return;
-            Balance = Mathf.Min(int.MaxValue, Balance + amount);
+            Balance = (int)Math.Min(int.MaxValue, (long)Balance + amount);
             Save();
         }
 
