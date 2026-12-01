@@ -170,7 +170,8 @@ namespace SanVero
                    new Rect(Screen.width - 172f, Screen.height - 292f, 148f, 104f).Contains(guiPosition) ||
                    new Rect(Screen.width - 260f, 62f, 122f, 46f).Contains(guiPosition) ||
                    new Rect(Screen.width - 148f, 62f, 132f, 46f).Contains(guiPosition) ||
-                   new Rect(Screen.width - 250f, 18f, 250f, 84f).Contains(guiPosition);
+                   new Rect(Screen.width - 250f, 18f, 250f, 84f).Contains(guiPosition) ||
+                   new Rect(Screen.width * 0.38f, Screen.height - 72f, 390f, 64f).Contains(guiPosition);
         }
 
         private void OnGUI()
