@@ -100,6 +100,16 @@ class MenuBackdrop extends Control:
         draw_rect(Rect2(Vector2(size.x * 0.08, size.y * 0.76), Vector2(size.x * 0.84, 3)), Color(0.67, 0.34, 0.24, 0.78))
 
 
+class CharacterPreviewDriver extends Node:
+    var character_root: Node3D
+    var animation_callback: Callable
+    var phase := 0.0
+    func _process(delta: float) -> void:
+        phase += delta
+        if is_instance_valid(character_root) and animation_callback.is_valid():
+            animation_callback.call(character_root, "idle", phase)
+
+
 class BootBackdrop extends Control:
     func _draw() -> void:
         draw_rect(Rect2(Vector2.ZERO, size), Color(0.43, 0.48, 0.49))
@@ -1345,7 +1355,15 @@ func _set_external_character_animation(root: Node3D, walking: bool, vertical_spe
         keywords = ["sprint", "run"]
     elif walking:
         keywords = ["walk", "jog"]
-    _play_external_character_clip(root, keywords)
+    if not _play_external_character_clip(root, keywords):
+        var state := "walk" if walking else "idle"
+        if sprinting:
+            state = "run"
+        elif vertical_speed > 1.0:
+            state = "jump"
+        elif vertical_speed < -1.0:
+            state = "fall"
+        _apply_procedural_character_pose(root, state, float(Time.get_ticks_msec()) / 1000.0)
 
 
 func _animate_external_character_state(root: Node3D, state: String, phase: float) -> void:
@@ -1408,7 +1426,7 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
         skeleton.reset_bone_poses()
         for bone_index in range(skeleton.get_bone_count()):
             var bone_name := skeleton.get_bone_name(bone_index).to_lower()
-            var is_left := bone_name.contains("left") or bone_name.ends_with("_l") or bone_name.ends_with(".l")
+            var is_left := bone_name.contains("left") or bone_name.contains("_l_") or bone_name.ends_with("_l") or bone_name.ends_with(".l")
             var side := 1.0 if is_left else -1.0
             var angle := 0.0
             var axis := Vector3.RIGHT
@@ -1429,32 +1447,45 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
                     angle = -0.18
                 else:
                     angle = sin(phase * 1.4) * 0.035
-            elif bone_name.contains("arm") or bone_name.contains("shoulder"):
-                axis = Vector3.RIGHT
+            elif bone_name.contains("upperarm") or bone_name.contains("shoulder"):
+                axis = Vector3.FORWARD
+                var down_angle := -0.92 if is_left else 0.92
                 if state == "wave" and is_left:
-                    angle = -1.35 + sin(phase * 5.0) * 0.24
+                    angle = down_angle - 1.05 + sin(phase * 5.0) * 0.24
                 elif state == "cheer":
-                    angle = -2.0
+                    angle = down_angle * 0.15 - 1.65
                 elif state == "stretch" or state == "yawn":
-                    angle = -1.35
+                    angle = down_angle * 0.15 - 1.25
                 elif state == "shrug":
-                    angle = -0.75
+                    angle = down_angle * 0.55 - 0.35
                 elif state == "clap":
-                    angle = -0.65 + sin(phase * 7.0) * 0.18
+                    angle = down_angle * 0.55 - 0.45 + sin(phase * 7.0) * 0.12
                 elif state == "read":
-                    angle = -0.42
+                    angle = down_angle * 0.65 - 0.25
                 elif state == "point" and is_left:
-                    angle = -1.15
+                    angle = -1.05
                 elif state == "dance":
-                    angle = -0.85 + sin(phase * 2.0 + side) * 0.55
+                    angle = down_angle * 0.55 + sin(phase * 2.0 + side) * 0.55
                 elif state == "talk":
-                    angle = -0.55 + sin(phase * 3.0 + side) * 0.32
+                    angle = down_angle * 0.75 + sin(phase * 3.0 + side) * 0.22
                 elif state == "phone" and not is_left:
-                    angle = -0.95
+                    angle = 0.25
                 elif state == "walk" or state == "run":
-                    angle = sin(phase * (1.7 if state == "run" else 1.0) + side * PI) * (0.72 if state == "run" else 0.42)
+                    angle = down_angle + sin(phase * (1.7 if state == "run" else 1.0) + side * PI) * (0.30 if state == "run" else 0.18)
                 else:
-                    angle = sin(phase * 1.2 + side) * 0.035
+                    angle = down_angle + sin(phase * 1.2 + side) * 0.035
+            elif bone_name.contains("lowerarm") or bone_name.contains("forearm"):
+                axis = Vector3.FORWARD
+                angle = 0.12 if is_left else -0.12
+                if state == "wave" and is_left:
+                    angle = -0.32 + sin(phase * 5.0) * 0.16
+                elif state == "phone" and not is_left:
+                    angle = -0.85
+                elif state == "clap" or state == "talk":
+                    angle = -0.28
+            elif bone_name.contains("arm"):
+                axis = Vector3.FORWARD
+                angle = -0.12 if is_left else 0.12
             elif bone_name.contains("leg") or bone_name.contains("thigh") or bone_name.contains("calf"):
                 axis = Vector3.RIGHT
                 if state == "sit":
@@ -2434,7 +2465,7 @@ func _build_start_menu() -> void:
     backdrop.add_child(preview_title)
 
     var preview_hint := Label.new()
-    preview_hint.text = "ПЯТЬ ПЕРСОНАЖЕЙ • ПЯТЬ РАЗНЫХ ХАРАКТЕРОВ"
+    preview_hint.text = "ТРИ ПЕРСОНАЖА • ТРИ РАЗНЫХ ОБРАЗА"
     preview_hint.position = Vector2(505, 96)
     preview_hint.add_theme_font_size_override("font_size", 10)
     preview_hint.add_theme_color_override("font_color", Color(0.39, 0.38, 0.33))
@@ -2480,8 +2511,8 @@ func _build_start_menu() -> void:
     menu_world.add_child(floor)
 
     var menu_camera := Camera3D.new()
-    menu_camera.position = Vector3(0.0, 1.72, 8.6)
-    menu_camera.fov = 39.0
+    menu_camera.position = Vector3(0.0, 1.72, 7.7)
+    menu_camera.fov = 38.0
     menu_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
     menu_world.add_child(menu_camera)
     menu_camera.current = true
@@ -2499,11 +2530,9 @@ func _build_start_menu() -> void:
     menu_world.add_child(fill_light)
 
     var menu_models := [
-        {"path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": -1.72, "y": 0.0, "name": "Miku"},
-        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -0.86, "y": 0.12, "name": "Shibu"},
-        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "y": 0.0, "name": "Vivi"},
-        {"path": "res://assets/characters/anime_npcs/Vita.glb", "x": 0.86, "y": 0.12, "name": "Vita"},
-        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.72, "y": 0.0, "name": "Victoria"}
+        {"path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": -1.45, "name": "Miku"},
+        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "name": "Vivi"},
+        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.45, "name": "Victoria"}
     ]
     for model_data in menu_models:
         var model_holder := Node3D.new()
@@ -2613,6 +2642,13 @@ func _close_settings_menu() -> void:
     settings_layer = null
 
 
+func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
+    var driver := CharacterPreviewDriver.new()
+    driver.character_root = model
+    driver.animation_callback = Callable(self, "_animate_external_character_state")
+    parent.add_child(driver)
+
+
 func _add_small_anime_preview(parent: Control, model_path: String, preview_size: Vector2) -> void:
     var preview_container := SubViewportContainer.new()
     preview_container.custom_minimum_size = preview_size
@@ -2640,9 +2676,9 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     stage.add_child(environment_node)
 
     var camera_node := Camera3D.new()
-    camera_node.position = Vector3(0.0, 1.15, 4.5)
-    camera_node.fov = 34.0
-    camera_node.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
+    camera_node.position = Vector3(0.0, 1.10, 4.1)
+    camera_node.fov = 31.0
+    camera_node.look_at(Vector3(0.0, 1.02, 0.0), Vector3.UP)
     stage.add_child(camera_node)
     camera_node.current = true
 
@@ -2655,7 +2691,7 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     var model := _instantiate_character_asset(model_path, stage, 2.05)
     if is_instance_valid(model):
         model.rotation.y = deg_to_rad(-8.0)
-        _set_external_character_animation(model, false)
+        _attach_character_preview_driver(menu_world, model)
     else:
         push_error("Character selection preview model missing: " + model_path)
 
@@ -2712,76 +2748,34 @@ func _build_character_select_menu() -> void:
     preview_style.border_color = Color(0.86, 0.81, 0.71, 1.0)
     preview_style.set_border_width_all(1)
     preview_style.set_corner_radius_all(12)
-    preview_style.content_margin_left = 8
-    preview_style.content_margin_right = 8
-    preview_style.content_margin_top = 4
-    preview_style.content_margin_bottom = 4
     preview_frame.add_theme_stylebox_override("panel", preview_style)
-    preview_frame.custom_minimum_size = Vector2(0, 190)
+    preview_frame.custom_minimum_size = Vector2(0, 48)
     col.add_child(preview_frame)
 
-    var preview_container := SubViewportContainer.new()
-    preview_container.custom_minimum_size = Vector2(0, 182)
-    preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    preview_container.stretch = true
-    preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    preview_frame.add_child(preview_container)
+    var preview_caption := Label.new()
+    preview_caption.text = "КАЖДЫЙ ПЕРСОНАЖ ПОКАЗАН ОДИН РАЗ"
+    preview_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    preview_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    preview_caption.add_theme_font_size_override("font_size", 12)
+    preview_caption.add_theme_color_override("font_color", Color(0.35, 0.34, 0.30))
+    preview_frame.add_child(preview_caption)
 
-    hero_preview_viewport = SubViewport.new()
-    hero_preview_viewport.size = Vector2i(1000, 360)
-    hero_preview_viewport.transparent_bg = true
-    hero_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-    preview_container.add_child(hero_preview_viewport)
 
-    hero_preview_root = Node3D.new()
-    hero_preview_viewport.add_child(hero_preview_root)
-
-    var preview_environment := WorldEnvironment.new()
-    var preview_env := Environment.new()
-    preview_env.background_mode = Environment.BG_COLOR
-    preview_env.background_color = Color(0.68, 0.66, 0.60, 0.0)
-    preview_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    preview_env.ambient_light_color = Color(0.97, 0.92, 0.82)
-    preview_env.ambient_light_energy = 0.9
-    preview_environment.environment = preview_env
-    hero_preview_root.add_child(preview_environment)
-
-    var preview_camera := Camera3D.new()
-    preview_camera.position = Vector3(0.0, 1.28, 4.15)
-    preview_camera.fov = 36.0
-    preview_camera.look_at(Vector3(0.0, 1.08, 0.0), Vector3.UP)
-    hero_preview_root.add_child(preview_camera)
-    preview_camera.current = true
-
-    var preview_light := DirectionalLight3D.new()
-    preview_light.rotation_degrees = Vector3(-28.0, -25.0, 0.0)
-    preview_light.light_energy = 1.35
-    preview_light.shadow_enabled = false
-    hero_preview_root.add_child(preview_light)
-
-    var preview_fill := OmniLight3D.new()
-    preview_fill.position = Vector3(1.0, 2.5, 2.0)
-    preview_fill.light_color = Color(1.0, 0.89, 0.75)
-    preview_fill.light_energy = 0.55
-    preview_fill.omni_range = 6.0
-    hero_preview_root.add_child(preview_fill)
 
     var heroes := [
         {"name": "Miku", "title": "МИКУ", "role": "Внимательная", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "detail": "Лучше замечает детали."},
-        {"name": "Shibu", "title": "SHIBU", "role": "Выносливая", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Крепкий характер и сила."},
         {"name": "Vivi", "title": "VIVI", "role": "Быстрая", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
-        {"name": "Vita", "title": "VITA", "role": "Исследователь", "path": "res://assets/characters/anime_npcs/Vita.glb", "detail": "Хорошо ориентируется."},
         {"name": "Victoria", "title": "VICTORIA", "role": "Уверенная", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
     ]
 
     var cards := HBoxContainer.new()
-    cards.add_theme_constant_override("separation", 10)
+    cards.add_theme_constant_override("separation", 20)
     cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     col.add_child(cards)
 
     for data in heroes:
         var card := PanelContainer.new()
-        card.custom_minimum_size = Vector2(190, 0)
+        card.custom_minimum_size = Vector2(300, 0)
         card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var card_style := StyleBoxFlat.new()
         card_style.bg_color = Color(0.88, 0.85, 0.78, 1.0)
@@ -2799,7 +2793,7 @@ func _build_character_select_menu() -> void:
         card_col.add_theme_constant_override("separation", 5)
         card.add_child(card_col)
 
-        _add_small_anime_preview(card_col, str(data["path"]), Vector2(0, 142))
+        _add_small_anime_preview(card_col, str(data["path"]), Vector2(280, 220))
 
         var hero_title := Label.new()
         hero_title.text = str(data["title"])
@@ -2867,24 +2861,8 @@ func _open_character_select() -> void:
 
 
 func _update_hero_preview(hero: String) -> void:
-    if not is_instance_valid(hero_preview_root):
-        return
-    if is_instance_valid(hero_preview_model):
-        hero_preview_model.queue_free()
-    hero_preview_model = null
-
-    var model_path := _hero_model_path(hero)
-    if model_path.is_empty():
-        push_error("No model path configured for selected hero: " + hero)
-        return
-
-    hero_preview_model = _instantiate_character_asset(model_path, hero_preview_root, 2.18)
-    if not is_instance_valid(hero_preview_model):
-        push_error("Could not load selected character preview: " + model_path)
-        return
-    hero_preview_model.name = "SelectedAnimeHeroPreview"
-    hero_preview_model.rotation.y = deg_to_rad(-10.0)
-    _set_external_character_animation(hero_preview_model, false)
+    if is_instance_valid(selected_hero_label):
+        selected_hero_label.text = "ВЫБРАН: " + hero.to_upper()
 
 
 func _build_pause_menu() -> void:
