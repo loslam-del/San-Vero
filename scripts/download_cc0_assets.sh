@@ -57,7 +57,7 @@ fetch_anime_vrm() {
     -A "SanVero asset downloader/1.0" \
     "https://broadside2037.com/api/vrm/${avatar_id}?download=1" -o "$archive"
   unzip -t "$archive" >/dev/null
-  entry="$(unzip -Z1 "$archive" | awk 'tolower($0) ~ /\\.vrm$/ { print; exit }')"
+  entry="$(unzip -Z1 "$archive" | awk 'tolower($0) ~ /[.]vrm$/ { print; exit }')"
   if [[ -z "$entry" ]]; then
     echo "No VRM model found in downloaded archive for #${avatar_id}" >&2
     unzip -Z1 "$archive" >&2
