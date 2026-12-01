@@ -130,6 +130,7 @@ var boot_progress: ColorRect
 
 func _ready() -> void:
     rng.seed = 1476
+    _load_user_settings()
     _create_boot_screen()
     await get_tree().process_frame
 
@@ -1612,8 +1613,30 @@ func _open_settings_menu() -> void:
 
     var close := _make_button("ГОТОВО", Vector2.ZERO, Vector2(0, 52))
     close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    close.pressed.connect(func(): settings_layer.queue_free(); settings_layer = null)
+    close.pressed.connect(_close_settings_menu)
     col.add_child(close)
+
+
+func _load_user_settings() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load("user://san_vero_settings.cfg") != OK:
+        return
+    camera_sensitivity = clampf(float(cfg.get_value("controls", "camera_sensitivity", camera_sensitivity)), 0.0015, 0.010)
+    MusicPlayer.set_volume(clampf(float(cfg.get_value("audio", "music_volume", MusicPlayer.volume_linear)), 0.0, 1.0))
+
+
+func _save_user_settings() -> void:
+    var cfg := ConfigFile.new()
+    cfg.set_value("controls", "camera_sensitivity", camera_sensitivity)
+    cfg.set_value("audio", "music_volume", MusicPlayer.volume_linear)
+    cfg.save("user://san_vero_settings.cfg")
+
+
+func _close_settings_menu() -> void:
+    _save_user_settings()
+    if is_instance_valid(settings_layer):
+        settings_layer.queue_free()
+    settings_layer = null
 
 
 func _build_character_select_menu() -> void:
@@ -1768,6 +1791,10 @@ func _build_pause_menu() -> void:
     resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     resume.pressed.connect(_toggle_pause)
     col.add_child(resume)
+    var settings := _make_button("НАСТРОЙКИ", Vector2.ZERO, Vector2(0, 46))
+    settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    settings.pressed.connect(_open_settings_menu)
+    col.add_child(settings)
     for slot in range(1, 4):
         var slot_row := HBoxContainer.new()
         slot_row.add_theme_constant_override("separation", 8)
