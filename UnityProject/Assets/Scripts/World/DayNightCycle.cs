@@ -20,6 +20,8 @@ namespace SanVero
             UpdateLighting();
         }
 
+        public float CurrentHour => timeOfDay;
+
         public void SetTime(float hour)
         {
             timeOfDay = Mathf.Repeat(hour, 24f);
