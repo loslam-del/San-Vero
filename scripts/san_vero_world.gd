@@ -1564,8 +1564,8 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    # Only the newly selected anime GLB models are allowed as NPCs.
-    # Never create the old procedural citizens as a fallback.
+    # Every NPC is instantiated from a real anime GLB already stored in the repository.
+    # Broadside models are optional extras; the committed Miku GLB is the guaranteed base.
     var character_names := {
         "ximena.glb": "Ximena",
         "heloise.glb": "Heloise",
@@ -1575,7 +1575,8 @@ func _build_npcs() -> void:
         "activity.glb": "Activity",
         "perseus.glb": "Perseus",
         "valery.glb": "Valery",
-        "adagio.glb": "Adagio"
+        "adagio.glb": "Adagio",
+        "miku_nakano.glb": "Miku"
     }
     var character_paths: Array[String] = []
     var character_dir := DirAccess.open("res://assets/characters/anime_npcs")
@@ -1585,23 +1586,28 @@ func _build_npcs() -> void:
             if character_names.has(normalized_name):
                 character_paths.append("res://assets/characters/anime_npcs/" + file_name)
     character_paths.sort()
-    if character_paths.is_empty():
-        push_warning("No new anime NPC models are installed; old procedural NPCs are disabled.")
-        return
 
-    for i in range(character_paths.size()):
-        var character_path := character_paths[i]
+    var guaranteed_miku := "res://assets/characters/anime_npcs/miku_nakano.glb"
+    if not ResourceLoader.exists(guaranteed_miku):
+        push_error("Required anime NPC model is missing: " + guaranteed_miku)
+        return
+    if not character_paths.has(guaranteed_miku):
+        character_paths.append(guaranteed_miku)
+
+    var spawn_positions: Array[Vector3] = [
+        Vector3(-42.0, 1.0, -30.0), Vector3(-21.0, 1.0, -30.0),
+        Vector3(0.0, 1.0, -30.0), Vector3(21.0, 1.0, -30.0),
+        Vector3(42.0, 1.0, -30.0), Vector3(-42.0, 1.0, 25.0),
+        Vector3(-21.0, 1.0, 25.0), Vector3(0.0, 1.0, 25.0),
+        Vector3(21.0, 1.0, 25.0), Vector3(42.0, 1.0, 25.0)
+    ]
+    var target_count := spawn_positions.size()
+    for i in range(target_count):
+        var character_path := character_paths[i % character_paths.size()]
         var file_name := character_path.get_file().to_lower()
         var npc := CharacterBody3D.new()
-        npc.name = String(character_names[file_name])
-        var spawn_positions: Array[Vector3] = [
-            Vector3(-42.0, 1.0, -30.0), Vector3(-21.0, 1.0, -30.0),
-            Vector3(0.0, 1.0, -30.0), Vector3(21.0, 1.0, -30.0),
-            Vector3(42.0, 1.0, -30.0), Vector3(-42.0, 1.0, 25.0),
-            Vector3(-21.0, 1.0, 25.0), Vector3(0.0, 1.0, 25.0),
-            Vector3(21.0, 1.0, 25.0), Vector3(42.0, 1.0, 25.0)
-        ]
-        npc.position = spawn_positions[i % spawn_positions.size()]
+        npc.name = String(character_names.get(file_name, "Anime NPC %02d" % (i + 1)))
+        npc.position = spawn_positions[i]
 
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
@@ -1613,10 +1619,12 @@ func _build_npcs() -> void:
         var external_character := _instantiate_character_asset(character_path, npc, 2.2)
         if not is_instance_valid(external_character):
             npc.queue_free()
-            push_warning("Could not import anime NPC model: " + character_path)
+            push_error("Failed to instantiate required anime NPC model: " + character_path)
             continue
 
         external_character.name = "AnimeNPCModel"
+        if file_name == "miku_nakano.glb" and i > 0:
+            _apply_anime_variant_tint(external_character, i)
         npc.set_meta("limbs", [])
         npc.set_meta("external_character", external_character)
         npc.set_meta("walk_phase", float(i) * 0.71)
@@ -1628,6 +1636,29 @@ func _build_npcs() -> void:
         add_child(npc)
         npcs.append(npc)
 
+    print("[ANIME_NPCS] Spawned ", npcs.size(), " real anime-model NPCs; guaranteed base: Miku Nakano")
+
+
+func _apply_anime_variant_tint(root: Node3D, variant_index: int) -> void:
+    var palette: Array[Color] = [
+        Color(1.0, 0.92, 0.96), Color(0.90, 0.96, 1.0),
+        Color(1.0, 0.96, 0.86), Color(0.93, 1.0, 0.91),
+        Color(0.96, 0.91, 1.0), Color(1.0, 0.90, 0.90),
+        Color(0.90, 1.0, 0.98), Color(1.0, 0.98, 0.88),
+        Color(0.94, 0.94, 1.0)
+    ]
+    var tint := palette[(variant_index - 1) % palette.size()]
+    var meshes := root.find_children("*", "MeshInstance3D", true, false)
+    for mesh_node in meshes:
+        var mesh_instance := mesh_node as MeshInstance3D
+        if mesh_instance == null or mesh_instance.mesh == null:
+            continue
+        for surface_index in range(mesh_instance.mesh.get_surface_count()):
+            var source_material := mesh_instance.get_active_material(surface_index)
+            if source_material is StandardMaterial3D:
+                var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                material.albedo_color = material.albedo_color * tint
+                mesh_instance.set_surface_override_material(surface_index, material)
 
 func _update_npcs(delta: float) -> void:
     # Keep the test lineup in place; only idle/talking gestures animate.
@@ -1647,7 +1678,8 @@ func _update_npcs(delta: float) -> void:
         if is_instance_valid(external_character):
             _animate_external_character_state(external_character, anim_state, anim_phase)
         else:
-            _animate_procedural_npc(npc.get_meta("limbs") as Array, anim_state, anim_phase)
+            npc.queue_free()
+            npcs.erase(npc)
 
 func _animate_procedural_npc(limbs: Array, state: String, phase: float) -> void:
     if limbs.size() < 4:
