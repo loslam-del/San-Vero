@@ -90,14 +90,14 @@ class MiniMapDisplay extends Control:
 
 class MenuBackdrop extends Control:
     func _draw() -> void:
-        draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.12, 0.12))
-        draw_rect(Rect2(Vector2(0, size.y * 0.52), Vector2(size.x, size.y * 0.48)), Color(0.27, 0.30, 0.30))
-        var horizon := size.y * 0.52
-        draw_line(Vector2(0, horizon), Vector2(size.x, horizon), Color(0.62, 0.57, 0.45), 2.0)
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.78, 0.75, 0.68))
+        draw_rect(Rect2(Vector2(0, size.y * 0.54), Vector2(size.x, size.y * 0.46)), Color(0.37, 0.38, 0.34))
+        var horizon := size.y * 0.54
+        draw_line(Vector2(0, horizon), Vector2(size.x, horizon), Color(0.91, 0.86, 0.75), 2.0)
         for i in range(13):
             var x := size.x * (0.08 + float(i) * 0.07)
-            draw_line(Vector2(x, horizon + 4), Vector2(x - 18, size.y), Color(0.86, 0.82, 0.70, 0.50), 2.0)
-        draw_rect(Rect2(Vector2(size.x * 0.08, size.y * 0.76), Vector2(size.x * 0.84, 3)), Color(0.88, 0.72, 0.43, 0.65))
+            draw_line(Vector2(x, horizon + 4), Vector2(x - 18, size.y), Color(0.91, 0.87, 0.77, 0.38), 2.0)
+        draw_rect(Rect2(Vector2(size.x * 0.08, size.y * 0.76), Vector2(size.x * 0.84, 3)), Color(0.67, 0.34, 0.24, 0.78))
 
 
 class BootBackdrop extends Control:
@@ -999,7 +999,7 @@ func _build_player() -> void:
         shirt_material,
         "res://assets/characters/male-a.glb"
     )
-    player_external_model = player_visual.get_meta("external_character") as Node3D
+    player_external_model = player_visual.get_meta("external_character", null) as Node3D
     left_arm = limbs[0]
     right_arm = limbs[1]
     left_leg = limbs[2]
@@ -1672,7 +1672,7 @@ func _update_npcs(delta: float) -> void:
         npc.set_meta("anim_state", anim_state)
         npc.set_meta("anim_timer", anim_timer)
         npc.velocity = Vector3.ZERO
-        var external_character = npc.get_meta("external_character") as Node3D
+        var external_character = npc.get_meta("external_character", null) as Node3D
         if is_instance_valid(external_character):
             _animate_external_character_state(external_character, anim_state, anim_phase)
         else:
@@ -2012,7 +2012,7 @@ func _build_first_person_hands() -> void:
     var meshes := miku.find_children("*", "MeshInstance3D", true, false)
     if skeletons.is_empty() or meshes.is_empty():
         miku.queue_free()
-        push_error("Miku GLB contains no skinned skeleton/mesh for a real first-person arm.")
+        push_warning("Miku GLB is a static model without a skinned arm rig; no low-poly substitute will be displayed.")
         return
 
     var skeleton := skeletons[0] as Skeleton3D
