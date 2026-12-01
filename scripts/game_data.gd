@@ -23,7 +23,7 @@ func get_game_hour() -> int:
 
 func get_hero_stats(hero_name:String="")->Dictionary:
     var key:=hero_name if hero_name!="" else active_hero
-    return HERO_STATS.get(key,HERO_STATS["Shibu"]).duplicate(true)
+    return HERO_STATS.get(key,HERO_STATS["Nico"]).duplicate(true)
 func add_secret(secret_name:String)->void:
     if not discovered_secrets.has(secret_name):
         discovered_secrets.append(secret_name)
@@ -56,7 +56,7 @@ func load_slot(slot:int)->Dictionary:
     money=int(cfg.get_value("world","money",100))
     discovered_secrets=cfg.get_value("world","discovered_secrets",[])
     completed_city_jobs=cfg.get_value("world","completed_city_jobs",[])
-    active_hero=str(cfg.get_value("player","hero","Shibu"))
+    active_hero=str(cfg.get_value("player","hero","Nico"))
     return {"hero":active_hero,"position":cfg.get_value("player","position",Vector3(0,1,8)),"hunger":float(cfg.get_value("player","hunger",100.0)),"thirst":float(cfg.get_value("player","thirst",100.0)),"stamina":float(cfg.get_value("player","stamina",100.0))}
 func has_save(slot:int)->bool:
     return FileAccess.file_exists("user://save_slot_%d.cfg"%slot)
