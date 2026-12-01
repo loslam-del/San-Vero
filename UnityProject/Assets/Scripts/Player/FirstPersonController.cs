@@ -28,6 +28,7 @@ namespace SanVero
         private Vector2 moveOrigin;
         private Vector2 previousLookPosition;
         private VehicleController currentVehicle;
+        public bool IsInVehicle => currentVehicle != null;
         private float vehicleCameraYaw;
         private float vehicleCameraPitch;
 
