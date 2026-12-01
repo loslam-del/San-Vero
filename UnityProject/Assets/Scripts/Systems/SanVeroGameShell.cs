@@ -245,7 +245,13 @@ namespace SanVero
             if (GUI.Button(new Rect(w * 0.38f, controlsY, 82f, 46f), "MAP")) story?.ToggleMap();
             if (GUI.Button(new Rect(w * 0.38f + 90f, controlsY, 100f, 46f), "JOURNAL")) story?.ToggleJournal();
             if (GUI.Button(new Rect(w * 0.38f + 198f, controlsY, 82f, 46f), "HERO")) story?.ToggleHeroPanel();
-            if (GUI.Button(new Rect(w * 0.38f + 288f, controlsY, 90f, 46f), "PAUSE")) mode = ScreenMode.Pause;
+            if (GUI.Button(new Rect(w * 0.38f + 288f, controlsY, 90f, 46f), "PAUSE"))
+            {
+                mode = ScreenMode.Pause;
+                Time.timeScale = 0f;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
 
             if (showControls)
                 GUI.Label(new Rect(w - 310f, h - 38f, 290f, 24f), "WASD / LEFT STICK: MOVE   •   MOUSE / RIGHT: LOOK", muted);
