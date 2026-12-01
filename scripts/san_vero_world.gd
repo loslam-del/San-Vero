@@ -1542,96 +1542,138 @@ func _build_hud() -> void:
     hud.layer = 5
     add_child(hud)
 
-    # Top-left player/status card.
-    var status_panel := _make_hud_panel()
-    status_panel.position = Vector2(22, 18)
-    status_panel.custom_minimum_size = Vector2(300, 58)
-    status_panel.size = Vector2(300, 58)
-    hud.add_child(status_panel)
-    var status_row := HBoxContainer.new()
-    status_row.add_theme_constant_override("separation", 12)
-    status_panel.add_child(status_row)
-    var status_accent := ColorRect.new()
-    status_accent.custom_minimum_size = Vector2(4, 34)
-    status_accent.color = Color(0.95, 0.62, 0.25)
-    status_row.add_child(status_accent)
-    status_label = Label.new()
-    status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    status_label.add_theme_font_size_override("font_size", 17)
-    status_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.94))
-    status_label.text = "SAN VERO   •   08:00   •   ₡%d" % money
-    status_row.add_child(status_label)
+    # Dude Theft Wars-inspired composition: map and player stats at upper-left,
+    # held-item selector at upper-right, movement left and actions right.
+    var map_panel := _make_hud_panel()
+    map_panel.position = Vector2(18, 18)
+    map_panel.custom_minimum_size = Vector2(174, 148)
+    map_panel.size = Vector2(174, 148)
+    hud.add_child(map_panel)
 
-    # Compact utility controls live under the status card.
-    var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(112, 38))
-    phone_btn.position = Vector2(142, 84)
+    map_widget = MiniMapDisplay.new()
+    map_widget.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    map_widget.offset_left = 6
+    map_widget.offset_top = 6
+    map_widget.offset_right = -6
+    map_widget.offset_bottom = -6
+    map_panel.add_child(map_widget)
+
+    var stats_panel := _make_hud_panel()
+    stats_panel.position = Vector2(18, 174)
+    stats_panel.custom_minimum_size = Vector2(174, 68)
+    stats_panel.size = Vector2(174, 68)
+    hud.add_child(stats_panel)
+    var stats_col := VBoxContainer.new()
+    stats_col.add_theme_constant_override("separation", 2)
+    stats_panel.add_child(stats_col)
+
+    status_label = Label.new()
+    status_label.add_theme_font_size_override("font_size", 16)
+    status_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.42))
+    status_label.text = "₡ %d   •   08:00" % money
+    stats_col.add_child(status_label)
+
+    var stamina_row := HBoxContainer.new()
+    stamina_row.add_theme_constant_override("separation", 6)
+    stats_col.add_child(stamina_row)
+    var stamina_caption := Label.new()
+    stamina_caption.text = "ВЫНОСЛИВОСТЬ"
+    stamina_caption.add_theme_font_size_override("font_size", 9)
+    stamina_caption.add_theme_color_override("font_color", Color(0.84, 0.88, 0.86))
+    stamina_row.add_child(stamina_caption)
+    stamina_bar = ProgressBar.new()
+    stamina_bar.show_percentage = false
+    stamina_bar.min_value = 0.0
+    stamina_bar.max_value = 100.0
+    stamina_bar.value = sprint_stamina
+    stamina_bar.custom_minimum_size = Vector2(94, 10)
+    stamina_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var stamina_fill := StyleBoxFlat.new()
+    stamina_fill.bg_color = Color(0.28, 0.78, 0.55)
+    stamina_fill.set_corner_radius_all(4)
+    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
+    var stamina_bg := StyleBoxFlat.new()
+    stamina_bg.bg_color = Color(0.04, 0.07, 0.08, 0.9)
+    stamina_bg.set_corner_radius_all(4)
+    stamina_bar.add_theme_stylebox_override("background", stamina_bg)
+    stamina_row.add_child(stamina_bar)
+
+    var phone_btn := _make_button("▣", Vector2.ZERO, Vector2(54, 48))
+    phone_btn.position = Vector2(20, 254)
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
 
-    # Mini-map gets its own framed card instead of floating over the world.
-    var map_panel := _make_hud_panel()
-    map_panel.anchor_left = 1.0
-    map_panel.anchor_right = 1.0
-    map_panel.offset_left = -202
-    map_panel.offset_right = -18
-    map_panel.offset_top = 18
-    map_panel.offset_bottom = 202
-    hud.add_child(map_panel)
-    map_widget = MiniMapDisplay.new()
-    map_widget.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    map_widget.offset_left = 8
-    map_widget.offset_top = 8
-    map_widget.offset_right = -8
-    map_widget.offset_bottom = -8
-    map_panel.add_child(map_widget)
-
-    var map_btn := _make_button("КАРТА  ↗", Vector2.ZERO, Vector2(184, 38))
-    map_btn.anchor_left = 1.0
-    map_btn.anchor_right = 1.0
-    map_btn.offset_left = -202
-    map_btn.offset_right = -18
-    map_btn.offset_top = 210
-    map_btn.offset_bottom = 248
-    map_btn.pressed.connect(_open_map_overlay)
-    hud.add_child(map_btn)
+    # Top-right equipment selector, visually separated from the world.
+    var item_panel := _make_hud_panel()
+    item_panel.anchor_left = 1.0
+    item_panel.anchor_right = 1.0
+    item_panel.offset_left = -228
+    item_panel.offset_right = -18
+    item_panel.offset_top = 18
+    item_panel.offset_bottom = 104
+    hud.add_child(item_panel)
+    var item_col := VBoxContainer.new()
+    item_col.add_theme_constant_override("separation", 4)
+    item_panel.add_child(item_col)
+    var item_title := Label.new()
+    item_title.text = "В РУКАХ"
+    item_title.add_theme_font_size_override("font_size", 10)
+    item_title.add_theme_color_override("font_color", Color(0.68, 0.82, 0.80))
+    item_col.add_child(item_title)
+    var item_row := HBoxContainer.new()
+    item_row.add_theme_constant_override("separation", 5)
+    item_col.add_child(item_row)
+    var prev_item := _make_button("‹", Vector2.ZERO, Vector2(38, 38))
+    prev_item.pressed.connect(func(): _select_gear(posmod(gear_index - 1, gear_names.size())))
+    item_row.add_child(prev_item)
+    gear_label = Label.new()
+    gear_label.text = gear_names[gear_index]
+    gear_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    gear_label.add_theme_font_size_override("font_size", 10)
+    gear_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.78))
+    item_row.add_child(gear_label)
+    var next_item := _make_button("›", Vector2.ZERO, Vector2(38, 38))
+    next_item.pressed.connect(func(): _select_gear(posmod(gear_index + 1, gear_names.size())))
+    item_row.add_child(next_item)
 
     var pause_btn := _make_button("Ⅱ", Vector2.ZERO, Vector2(48, 44))
     pause_btn.anchor_left = 1.0
     pause_btn.anchor_right = 1.0
     pause_btn.offset_left = -70
     pause_btn.offset_right = -18
-    pause_btn.offset_top = 264
-    pause_btn.offset_bottom = 310
+    pause_btn.offset_top = 116
+    pause_btn.offset_bottom = 162
     pause_btn.pressed.connect(_toggle_pause)
     hud.add_child(pause_btn)
 
-    # A subtle centre reticle helps orient touch aiming without obscuring play.
+    # Small centre reticle; keep the view unobstructed.
     var reticle := Control.new()
     reticle.name = "AimReticle"
     reticle.anchor_left = 0.5
     reticle.anchor_right = 0.5
     reticle.anchor_top = 0.5
     reticle.anchor_bottom = 0.5
-    reticle.offset_left = -9
-    reticle.offset_right = 9
-    reticle.offset_top = -9
-    reticle.offset_bottom = 9
+    reticle.offset_left = -8
+    reticle.offset_right = 8
+    reticle.offset_top = -8
+    reticle.offset_bottom = 8
     reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
     hud.add_child(reticle)
     for spec in [
-        [Vector2(-1, -9), Vector2(2, 6)],
-        [Vector2(-1, 3), Vector2(2, 6)],
-        [Vector2(-9, -1), Vector2(6, 2)],
-        [Vector2(3, -1), Vector2(6, 2)]
+        [Vector2(-1, -8), Vector2(2, 5)],
+        [Vector2(-1, 3), Vector2(2, 5)],
+        [Vector2(-8, -1), Vector2(5, 2)],
+        [Vector2(3, -1), Vector2(5, 2)]
     ]:
         var tick := ColorRect.new()
         tick.position = spec[0]
         tick.size = spec[1]
-        tick.color = Color(0.96, 0.94, 0.84, 0.9)
+        tick.color = Color(0.98, 0.96, 0.86, 0.92)
         reticle.add_child(tick)
 
-    # Left thumb zone: movement and stamina.
+    # Left thumb movement zone.
     stick = MobileStick.new()
     stick.anchor_left = 0.025
     stick.anchor_top = 1.0
@@ -1645,60 +1687,11 @@ func _build_hud() -> void:
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
 
-    stamina_bar = ProgressBar.new()
-    stamina_bar.show_percentage = false
-    stamina_bar.min_value = 0.0
-    stamina_bar.max_value = 100.0
-    stamina_bar.value = sprint_stamina
-    stamina_bar.anchor_left = 0.025
-    stamina_bar.anchor_top = 1.0
-    stamina_bar.anchor_bottom = 1.0
-    stamina_bar.offset_left = 8
-    stamina_bar.offset_right = 176
-    stamina_bar.offset_top = -246
-    stamina_bar.offset_bottom = -236
-    var stamina_fill := StyleBoxFlat.new()
-    stamina_fill.bg_color = Color(0.95, 0.62, 0.25)
-    stamina_fill.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
-    var stamina_bg := StyleBoxFlat.new()
-    stamina_bg.bg_color = Color(0.015, 0.025, 0.032, 0.78)
-    stamina_bg.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("background", stamina_bg)
-    hud.add_child(stamina_bar)
-
-    # Right thumb zone: context action, jump and sprint.
+    # Right thumb action cluster, like the reference game's floating controls.
     _add_touch_button("ПРЫЖОК", Vector2(-176, -202), func(): jump_requested = true)
     _add_hold_button("БЕГ", Vector2(-176, -136), func(value: bool): sprint_held = value)
     action_button = _add_touch_button("ДЕЙСТВИЕ", Vector2(-176, -70), func(): interact_requested = true)
     action_button.visible = false
-
-    # Weapon/equipment selector sits in a dedicated bottom strip.
-    var gear_panel := _make_hud_panel()
-    gear_panel.anchor_left = 0.5
-    gear_panel.anchor_right = 0.5
-    gear_panel.anchor_top = 1.0
-    gear_panel.anchor_bottom = 1.0
-    gear_panel.offset_left = -178
-    gear_panel.offset_right = 178
-    gear_panel.offset_top = -76
-    gear_panel.offset_bottom = -18
-    hud.add_child(gear_panel)
-    var gear_row := HBoxContainer.new()
-    gear_row.add_theme_constant_override("separation", 6)
-    gear_panel.add_child(gear_row)
-    gear_label = Label.new()
-    gear_label.text = gear_names[gear_index]
-    gear_label.custom_minimum_size = Vector2(124, 0)
-    gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    gear_label.add_theme_font_size_override("font_size", 11)
-    gear_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.48))
-    gear_row.add_child(gear_label)
-    for i in range(gear_names.size()):
-        var slot := _make_button(str(i + 1), Vector2.ZERO, Vector2(48, 40))
-        slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        slot.pressed.connect(_select_gear.bind(i))
-        gear_row.add_child(slot)
 
 
 func _make_hud_panel() -> PanelContainer:
