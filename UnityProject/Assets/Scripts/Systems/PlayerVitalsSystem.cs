@@ -58,7 +58,8 @@ namespace SanVero
         public void SetHealth(float value)
         {
             health = Mathf.Clamp(value, 0f, maximumHealth);
-            if (health > 0f) downed = false;
+            downed = health <= 0f;
+            if (downed) respawnAt = Time.time + Mathf.Max(0.5f, respawnDelay);
         }
 
         public void SetRespawnPoint(Vector3 position, float yaw)
