@@ -40,12 +40,6 @@ fetch_asset car-kit truck.glb assets/vehicles/truck.glb ab33daad2e0b7d32f4ab1016
 fetch_asset car-kit suv-luxury.glb assets/vehicles/suv.glb 804c8660db7a08ee2debece31e4f487567c3d83e
 fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b16f6e4e2ea902
 
-# Pedestrian character models
-fetch_asset mini-characters character-male-a.glb assets/characters/male-a.glb b752cc09ffe99ec901c8b731a4dc77903a96b4e7
-fetch_asset mini-characters character-male-b.glb assets/characters/male-b.glb d007708fdcec68d32668852276a83bf5307f98db
-fetch_asset mini-characters character-male-c.glb assets/characters/male-c.glb 8add211babadcf4a72484430850675b2e9704b53
-fetch_asset mini-characters character-female-a.glb assets/characters/female-a.glb dc94d308984605963779180b8cb891f5aac04fc4
-fetch_asset mini-characters character-female-b.glb assets/characters/female-b.glb 176fabdacad758ec267d7ab8e81f206936a25a38
-fetch_asset mini-characters character-female-c.glb assets/characters/female-c.glb 5f34730fa680acc1cb2bd957008c95e71cb91b7c
+# Pedestrian models are supplied by the project owner in assets/characters/anime_npcs.
 
 echo "All CC0 environment, vehicle and character assets downloaded and verified."
