@@ -1,0 +1,143 @@
+using UnityEngine;
+
+namespace SanVero
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class FirstPersonController : MonoBehaviour
+    {
+        [Header("Movement")]
+        [SerializeField] private float walkSpeed = 5.2f;
+        [SerializeField] private float sprintSpeed = 8.1f;
+        [SerializeField] private float jumpHeight = 1.25f;
+        [SerializeField] private float gravity = -22f;
+        [Header("Look")]
+        [SerializeField] private float mouseSensitivity = 2.1f;
+        [SerializeField] private float touchSensitivity = 0.12f;
+
+        private CharacterController controller;
+        private Camera playerCamera;
+        private float pitch;
+        private float verticalSpeed;
+        private Vector2 moveInput;
+        private Vector2 lookInput;
+        private bool sprintHeld;
+        private bool jumpQueued;
+        private int moveFinger = -1;
+        private int lookFinger = -1;
+        private Vector2 moveOrigin;
+        private Vector2 previousLookPosition;
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            controller.height = 1.82f;
+            controller.radius = 0.34f;
+            controller.center = new Vector3(0f, 0.91f, 0f);
+            controller.stepOffset = 0.32f;
+
+            var cameraObject = new GameObject("First Person Camera");
+            cameraObject.transform.SetParent(transform, false);
+            cameraObject.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+            playerCamera = cameraObject.AddComponent<Camera>();
+            playerCamera.fieldOfView = 76f;
+            playerCamera.nearClipPlane = 0.08f;
+            playerCamera.farClipPlane = 650f;
+            playerCamera.tag = "MainCamera";
+            cameraObject.AddComponent<AudioListener>();
+
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void Update()
+        {
+            ReadDesktopInput();
+            ReadTouchInput();
+            ApplyLook();
+
+            Vector3 forward = transform.forward;
+            Vector3 right = transform.right;
+            Vector3 horizontal = (forward * moveInput.y + right * moveInput.x);
+            if (horizontal.sqrMagnitude > 1f) horizontal.Normalize();
+
+            float speed = sprintHeld ? sprintSpeed : walkSpeed;
+            if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
+            if (jumpQueued && controller.isGrounded) verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            jumpQueued = false;
+            verticalSpeed += gravity * Time.deltaTime;
+
+            Vector3 velocity = horizontal * speed;
+            velocity.y = verticalSpeed;
+            controller.Move(velocity * Time.deltaTime);
+        }
+
+        private void ReadDesktopInput()
+        {
+            if (Input.GetMouseButtonDown(0) && !Application.isMobilePlatform)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+
+            moveInput = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            lookInput = new Vector2(Input.GetAxis("Mouse X") * mouseSensitivity,
+                                     Input.GetAxis("Mouse Y") * mouseSensitivity);
+            sprintHeld = Input.GetKey(KeyCode.LeftShift);
+            if (Input.GetKeyDown(KeyCode.Space)) jumpQueued = true;
+        }
+
+        private void ReadTouchInput()
+        {
+            if (Input.touchCount == 0) return;
+            foreach (Touch touch in Input.touches)
+            {
+                Vector2 position = touch.position;
+                if (touch.phase == TouchPhase.Began)
+                {
+                    if (position.x < Screen.width * 0.48f && moveFinger == -1)
+                    {
+                        moveFinger = touch.fingerId;
+                        moveOrigin = position;
+                    }
+                    else if (position.x >= Screen.width * 0.48f && lookFinger == -1)
+                    {
+                        lookFinger = touch.fingerId;
+                        previousLookPosition = position;
+                    }
+                }
+                else if (touch.fingerId == moveFinger)
+                {
+                    Vector2 delta = (position - moveOrigin) / Mathf.Max(1f, Screen.height * 0.13f);
+                    moveInput = Vector2.ClampMagnitude(delta, 1f);
+                    if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                    {
+                        moveFinger = -1;
+                        moveInput = Vector2.zero;
+                    }
+                }
+                else if (touch.fingerId == lookFinger)
+                {
+                    Vector2 delta = position - previousLookPosition;
+                    lookInput += new Vector2(delta.x, delta.y) * touchSensitivity;
+                    previousLookPosition = position;
+                    if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                    {
+                        lookFinger = -1;
+                    }
+                }
+            }
+        }
+
+        private void ApplyLook()
+        {
+            transform.Rotate(Vector3.up * lookInput.x, Space.World);
+            pitch = Mathf.Clamp(pitch - lookInput.y, -82f, 82f);
+            playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            lookInput = Vector2.zero;
+        }
+
+        public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
+        public void SetSprint(bool value) => sprintHeld = value;
+        public void QueueJump() => jumpQueued = true;
+    }
+}
