@@ -18,6 +18,7 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Runtime bootstrap and a first-person controller.
 - Landscape Android orientation and touch/mouse input.
 - A generated first city slice with a central fountain plaza, roads, crosswalks, street lighting, a park, a canal, a beach, a harbor pier, visible ocean edges and a bridge approach.
+- An ambient street-life pass with 16 roaming residents, simple procedural walk cycles, short conversations that award Observation experience, and four friendly roaming cats/dogs that react when approached and interacted with.
 - Hollow building shells with real entrance openings, basic interior spaces and hinged doors. Interact with doors using E on desktop or the on-screen action button.
 - Five detailed prototype cars with four-wheel physics, enter/exit driving, desktop steering/throttle and Android touch driving controls.
 - A small day/night cycle and dynamic clear/rain/fog/thunderstorm weather.
@@ -31,7 +32,7 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Canonical design specification in `../SAN_VERO_DESIGN_SPEC.md`.
 
 ## Important boundaries
-This is the start of the Unity implementation, not a finished open world. The generated city is an early architectural slice with facade detail; final bespoke character, vehicle, prop, texture and interior assets still need to be authored/imported. The phone and PC have working prototype interfaces, app installation and hardware checks, but individual app experiences and diegetic use at the home computer are not finished. Full 8–12-district coverage, moving traffic, pedestrian NPCs and schedules, complete multi-floor interiors, functional metro and mine, story, jobs, inventory, and final character/vehicle art remain future milestones. Android APK export and device testing have not yet been run. No build is claimed until it has actually been produced and tested.
+This is the start of the Unity implementation, not a finished open world. The generated city is an early architectural slice with facade detail; final bespoke character, vehicle, prop, texture and interior assets still need to be authored/imported. The phone and PC have working prototype interfaces, app installation and hardware checks, but individual app experiences and diegetic use at the home computer are not finished. Full 8–12-district coverage, moving traffic, detailed pedestrian schedules and friendship progression, complete multi-floor interiors, functional metro and mine, story, jobs, inventory, and final character/vehicle art remain future milestones. Current pedestrians and pets are an ambient prototype, not a complete life-simulation system. Android APK export and device testing have not yet been run. No build is claimed until it has actually been produced and tested.
 
 ## Existing work
 The Godot prototype on `main` contains reference implementations and design notes for the smartphone, PC hardware and apps, device repair, NPC schedules, vehicles, music, inventory, saves and other systems. Port those systems deliberately rather than deleting or silently replacing them.
