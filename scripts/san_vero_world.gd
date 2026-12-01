@@ -2572,8 +2572,8 @@ func _build_start_menu() -> void:
 
     var menu_models := [
         {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -2.15, "name": "Shibu"},
-        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "name": "Vivi"},
-        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 2.15, "name": "Victoria"}
+        {"path": "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb", "x": 0.0, "name": "Sakurada"},
+        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 2.15, "name": "Vivi"}
     ]
     assert(menu_models.size() == 3, "The menu must show exactly three characters.")
     var menu_paths: Dictionary = {}
@@ -2816,22 +2816,31 @@ func _build_character_select_menu() -> void:
 
 
     var heroes := [
-        {"name": "Shibu", "title": "SHIBU", "role": "Выносливая", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Сильная и стойкая."},
-        {"name": "Vivi", "title": "VIVI", "role": "Быстрая", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
-        {"name": "Victoria", "title": "VICTORIA", "role": "Уверенная", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
+        {"name": "Shibu", "title": "DARKNESS SHIBU", "role": "МУЖСКОЙ ПЕРСОНАЖ", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Сила и выносливость."},
+        {"name": "Sakurada", "title": "SAKURADA FUMIRIYA", "role": "МУЖСКОЙ ПЕРСОНАЖ", "path": "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb", "detail": "Спокойный, собранный и внимательный."},
+        {"name": "Vivi", "title": "VIVI", "role": "БЫСТРАЯ", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
+        {"name": "Victoria", "title": "VICTORIA", "role": "УВЕРЕННАЯ", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
     ]
-    assert(heroes.size() == 3, "Character selection must contain exactly three cards.")
+    assert(heroes.size() == 4, "Character roster must contain four unique cards.")
     var unique_hero_paths: Dictionary = {}
     for hero_data in heroes:
         var hero_path := str(hero_data["path"])
         assert(not unique_hero_paths.has(hero_path), "Duplicate character preview: " + hero_path)
         unique_hero_paths[hero_path] = true
-    print("[CHARACTER_SELECT] Exactly three unique character cards configured.")
+    print("[CHARACTER_SELECT] Four unique characters configured; three cards fit in the viewport at once.")
+
+    var card_scroller := ScrollContainer.new()
+    card_scroller.custom_minimum_size = Vector2(0, 285)
+    card_scroller.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    card_scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    card_scroller.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    col.add_child(card_scroller)
 
     var cards := HBoxContainer.new()
     cards.add_theme_constant_override("separation", 20)
+    cards.custom_minimum_size = Vector2(1270, 0)
     cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    col.add_child(cards)
+    card_scroller.add_child(cards)
 
     for data in heroes:
         var card := PanelContainer.new()
@@ -2983,6 +2992,8 @@ func _hero_model_path(hero: String) -> String:
     match hero:
         "Shibu":
             return "res://assets/characters/anime_npcs/Darkness_Shibu.glb"
+        "Sakurada":
+            return "res://assets/characters/anime_npcs/Sakurada_Fumiriya.glb"
         "Vivi":
             return "res://assets/characters/anime_npcs/Vivi.glb"
         "Victoria":
