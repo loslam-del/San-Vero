@@ -183,7 +183,7 @@ namespace SanVero
                 new Rect(0f, 0f, panel.width - 74f, 650f));
             float y = 0f;
             DrawPatch(ref y, "ALPHA 2", "Current development milestone",
-                "Added the first story chapter structure, three selectable hero profiles, distinct prototype abilities, a mission journal, city objective map, story interactions and an underground metro story set piece. Added a new main menu and gameplay HUD.", "01 DEC 2026");
+                "Added the first story chapter structure, three selectable hero profiles, prototype abilities, friendship progression and repeatable conversations with Sunny and Miku. Save slots now preserve quest progress, selected hero, friendship, health, money, wanted heat and city time. The gameplay HUD now has a mission compass, live waypoint distance, a player-heading mini-map, city clock and weather status. Pause and menu states freeze the simulation and hide gameplay overlays.", "01 DEC 2026");
             DrawPatch(ref y, "ALPHA 1", "Playable city foundation",
                 "Introduced the first generated San Vero district, first-person movement, enterable prototype buildings, drivable vehicles, changing weather, day/night cycle, early street residents and pets, phone and home PC prototypes, money, skills and save slots.", "FOUNDATION");
             DrawPatch(ref y, "DEVELOPMENT NOTE", "What is still being built",
