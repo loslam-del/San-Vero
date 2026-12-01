@@ -1697,6 +1697,29 @@ func _build_character_select_menu() -> void:
     preview_container.add_child(hero_preview_viewport)
     hero_preview_root = Node3D.new()
     hero_preview_viewport.add_child(hero_preview_root)
+    var preview_environment := WorldEnvironment.new()
+    var preview_env := Environment.new()
+    preview_env.background_mode = Environment.BG_COLOR
+    preview_env.background_color = Color(0.045, 0.075, 0.095, 0.0)
+    preview_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    preview_env.ambient_light_color = Color(0.72, 0.79, 0.88)
+    preview_env.ambient_light_energy = 0.72
+    preview_environment.environment = preview_env
+    hero_preview_root.add_child(preview_environment)
+    var pedestal := MeshInstance3D.new()
+    var pedestal_mesh := CylinderMesh.new()
+    pedestal_mesh.top_radius = 0.72
+    pedestal_mesh.bottom_radius = 0.72
+    pedestal_mesh.height = 0.06
+    pedestal_mesh.radial_segments = 48
+    pedestal.mesh = pedestal_mesh
+    pedestal.position.y = 0.03
+    var pedestal_material := StandardMaterial3D.new()
+    pedestal_material.albedo_color = Color(0.10, 0.22, 0.26)
+    pedestal_material.metallic = 0.28
+    pedestal_material.roughness = 0.42
+    pedestal.material_override = pedestal_material
+    hero_preview_root.add_child(pedestal)
     var preview_camera := Camera3D.new()
     preview_camera.position = Vector3(0.0, 1.28, 4.2)
     preview_camera.fov = 38.0
