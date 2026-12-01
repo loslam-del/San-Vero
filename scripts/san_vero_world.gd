@@ -248,7 +248,7 @@ var game_started := false
 var game_paused := false
 var clock := 9.0
 var money := 250
-var hero_name := "Miku"
+var hero_name := "Shibu"
 var shirt_material: StandardMaterial3D
 var hair_material: StandardMaterial3D
 var pants_material: StandardMaterial3D
