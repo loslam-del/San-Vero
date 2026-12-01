@@ -30,6 +30,8 @@ namespace SanVero
 
         private void Update()
         {
+            SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             if (Input.GetKeyDown(KeyCode.F5)) SaveSlot(0);
             if (Input.GetKeyDown(KeyCode.F9)) LoadSlot(0);
             if (Input.GetKeyDown(KeyCode.K)) menuOpen = !menuOpen;
@@ -109,7 +111,7 @@ namespace SanVero
         private void OnGUI()
         {
             SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
-            if (world != null && !world.GameStarted) return;
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             if (Application.isMobilePlatform && GUI.Button(new Rect(18f, 194f, 112f, 44f), "SAVES"))
                 menuOpen = !menuOpen;
             if (!menuOpen) return;
