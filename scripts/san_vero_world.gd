@@ -2651,11 +2651,13 @@ func _close_settings_menu() -> void:
 
 
 func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
+    var rig_skeletons: Array = model.find_children("*", "Skeleton3D", true, false)
+    assert(not rig_skeletons.is_empty(), "Anime preview model has no usable Skeleton3D rig: " + model.name)
     var driver := CharacterPreviewDriver.new()
     driver.character_root = model
     driver.animation_callback = Callable(self, "_animate_external_character_state")
     parent.add_child(driver)
-    print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name)
+    print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name, " (rigs: ", rig_skeletons.size(), ")")
 
 
 func _add_small_anime_preview(parent: Control, model_path: String, preview_size: Vector2) -> void:
