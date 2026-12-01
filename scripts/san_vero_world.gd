@@ -2610,177 +2610,251 @@ func _close_settings_menu() -> void:
     settings_layer = null
 
 
+func _add_small_anime_preview(parent: Control, model_path: String, preview_size: Vector2) -> void:
+    var preview_container := SubViewportContainer.new()
+    preview_container.custom_minimum_size = preview_size
+    preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    preview_container.stretch = true
+    preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    parent.add_child(preview_container)
+
+    var viewport := SubViewport.new()
+    viewport.size = Vector2i(maxi(160, int(preview_size.x * 2.0)), maxi(160, int(preview_size.y * 2.0)))
+    viewport.transparent_bg = true
+    viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    preview_container.add_child(viewport)
+
+    var stage := Node3D.new()
+    viewport.add_child(stage)
+    var environment_node := WorldEnvironment.new()
+    var environment := Environment.new()
+    environment.background_mode = Environment.BG_COLOR
+    environment.background_color = Color(0.82, 0.79, 0.72, 0.0)
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    environment.ambient_light_color = Color(0.97, 0.93, 0.84)
+    environment.ambient_light_energy = 0.85
+    environment_node.environment = environment
+    stage.add_child(environment_node)
+
+    var camera_node := Camera3D.new()
+    camera_node.position = Vector3(0.0, 1.15, 4.5)
+    camera_node.fov = 34.0
+    camera_node.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
+    stage.add_child(camera_node)
+    camera_node.current = true
+
+    var key_light := DirectionalLight3D.new()
+    key_light.rotation_degrees = Vector3(-28.0, -22.0, 0.0)
+    key_light.light_energy = 1.25
+    key_light.shadow_enabled = false
+    stage.add_child(key_light)
+
+    var model := _instantiate_character_asset(model_path, stage, 2.05)
+    if is_instance_valid(model):
+        model.rotation.y = deg_to_rad(-8.0)
+        _set_external_character_animation(model, false)
+    else:
+        push_error("Character selection preview model missing: " + model_path)
+
+
 func _build_character_select_menu() -> void:
     character_select_layer = CanvasLayer.new()
     character_select_layer.layer = 31
     add_child(character_select_layer)
+
     var shade := ColorRect.new()
-    shade.color = Color(0.012, 0.025, 0.04, 0.92)
+    shade.color = Color(0.12, 0.13, 0.12, 0.97)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     character_select_layer.add_child(shade)
+
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.add_child(center)
+
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(820, 0)
+    panel.custom_minimum_size = Vector2(1080, 0)
     var panel_style := StyleBoxFlat.new()
-    panel_style.bg_color = Color(0.045, 0.075, 0.095, 0.99)
-    panel_style.border_color = Color(0.20, 0.55, 0.58)
-    panel_style.set_border_width_all(1)
+    panel_style.bg_color = Color(0.79, 0.76, 0.69, 1.0)
+    panel_style.border_color = Color(0.94, 0.89, 0.79, 1.0)
+    panel_style.set_border_width_all(2)
     panel_style.set_corner_radius_all(18)
-    panel_style.content_margin_left = 26
-    panel_style.content_margin_right = 26
-    panel_style.content_margin_top = 22
-    panel_style.content_margin_bottom = 22
+    panel_style.content_margin_left = 24
+    panel_style.content_margin_right = 24
+    panel_style.content_margin_top = 18
+    panel_style.content_margin_bottom = 18
     panel.add_theme_stylebox_override("panel", panel_style)
     center.add_child(panel)
+
     var col := VBoxContainer.new()
-    col.add_theme_constant_override("separation", 14)
+    col.add_theme_constant_override("separation", 10)
     panel.add_child(col)
+
     var heading := Label.new()
-    heading.text = "ВЫБЕРИ ГЕРОЯ"
+    heading.text = "ВЫБЕРИ ПЕРСОНАЖА"
     heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     heading.add_theme_font_size_override("font_size", 28)
-    heading.add_theme_color_override("font_color", Color(0.94, 0.97, 0.96))
+    heading.add_theme_color_override("font_color", Color(0.20, 0.20, 0.18))
     col.add_child(heading)
+
     var note := Label.new()
-    note.text = "Персонажа можно выбрать перед началом новой игры."
+    note.text = "Все варианты — настоящие 3D-модели, которые используются в мире San Vero."
     note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    note.add_theme_font_size_override("font_size", 13)
-    note.add_theme_color_override("font_color", Color(0.66, 0.78, 0.80))
+    note.add_theme_font_size_override("font_size", 12)
+    note.add_theme_color_override("font_color", Color(0.38, 0.37, 0.33))
     col.add_child(note)
 
+    var preview_frame := PanelContainer.new()
+    var preview_style := StyleBoxFlat.new()
+    preview_style.bg_color = Color(0.68, 0.66, 0.60, 1.0)
+    preview_style.border_color = Color(0.86, 0.81, 0.71, 1.0)
+    preview_style.set_border_width_all(1)
+    preview_style.set_corner_radius_all(12)
+    preview_style.content_margin_left = 8
+    preview_style.content_margin_right = 8
+    preview_style.content_margin_top = 4
+    preview_style.content_margin_bottom = 4
+    preview_frame.add_theme_stylebox_override("panel", preview_style)
+    preview_frame.custom_minimum_size = Vector2(0, 190)
+    col.add_child(preview_frame)
+
     var preview_container := SubViewportContainer.new()
-    preview_container.custom_minimum_size = Vector2(0, 156)
+    preview_container.custom_minimum_size = Vector2(0, 182)
     preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     preview_container.stretch = true
-    col.add_child(preview_container)
+    preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    preview_frame.add_child(preview_container)
+
     hero_preview_viewport = SubViewport.new()
-    hero_preview_viewport.size = Vector2i(760, 156)
+    hero_preview_viewport.size = Vector2i(1000, 360)
     hero_preview_viewport.transparent_bg = true
     hero_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     preview_container.add_child(hero_preview_viewport)
+
     hero_preview_root = Node3D.new()
     hero_preview_viewport.add_child(hero_preview_root)
+
     var preview_environment := WorldEnvironment.new()
     var preview_env := Environment.new()
     preview_env.background_mode = Environment.BG_COLOR
-    preview_env.background_color = Color(0.045, 0.075, 0.095, 0.0)
+    preview_env.background_color = Color(0.68, 0.66, 0.60, 0.0)
     preview_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    preview_env.ambient_light_color = Color(0.72, 0.79, 0.88)
-    preview_env.ambient_light_energy = 0.72
+    preview_env.ambient_light_color = Color(0.97, 0.92, 0.82)
+    preview_env.ambient_light_energy = 0.9
     preview_environment.environment = preview_env
     hero_preview_root.add_child(preview_environment)
-    var pedestal := MeshInstance3D.new()
-    var pedestal_mesh := CylinderMesh.new()
-    pedestal_mesh.top_radius = 0.72
-    pedestal_mesh.bottom_radius = 0.72
-    pedestal_mesh.height = 0.06
-    pedestal_mesh.radial_segments = 48
-    pedestal.mesh = pedestal_mesh
-    pedestal.position.y = 0.03
-    var pedestal_material := StandardMaterial3D.new()
-    pedestal_material.albedo_color = Color(0.10, 0.22, 0.26)
-    pedestal_material.metallic = 0.28
-    pedestal_material.roughness = 0.42
-    pedestal.material_override = pedestal_material
-    hero_preview_root.add_child(pedestal)
+
     var preview_camera := Camera3D.new()
-    preview_camera.position = Vector3(0.0, 1.28, 4.2)
-    preview_camera.fov = 38.0
+    preview_camera.position = Vector3(0.0, 1.28, 4.15)
+    preview_camera.fov = 36.0
+    preview_camera.look_at(Vector3(0.0, 1.08, 0.0), Vector3.UP)
     hero_preview_root.add_child(preview_camera)
-    preview_camera.look_at(Vector3(0.0, 1.18, 0.0), Vector3.UP)
     preview_camera.current = true
+
     var preview_light := DirectionalLight3D.new()
     preview_light.rotation_degrees = Vector3(-28.0, -25.0, 0.0)
-    preview_light.light_energy = 1.25
+    preview_light.light_energy = 1.35
     preview_light.shadow_enabled = false
     hero_preview_root.add_child(preview_light)
+
     var preview_fill := OmniLight3D.new()
-    preview_fill.position = Vector3(1.2, 2.4, 2.0)
-    preview_fill.light_energy = 0.45
+    preview_fill.position = Vector3(1.0, 2.5, 2.0)
+    preview_fill.light_color = Color(1.0, 0.89, 0.75)
+    preview_fill.light_energy = 0.55
     preview_fill.omni_range = 6.0
     hero_preview_root.add_child(preview_fill)
-    _update_hero_preview(hero_name)
+
+    var heroes := [
+        {"name": "Miku", "title": "МИКУ", "role": "Внимательная", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "detail": "Лучше замечает детали."},
+        {"name": "Shibu", "title": "SHIBU", "role": "Выносливая", "path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "detail": "Крепкий характер и сила."},
+        {"name": "Vivi", "title": "VIVI", "role": "Быстрая", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
+        {"name": "Vita", "title": "VITA", "role": "Исследователь", "path": "res://assets/characters/anime_npcs/Vita.glb", "detail": "Хорошо ориентируется."},
+        {"name": "Victoria", "title": "VICTORIA", "role": "Уверенная", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
+    ]
 
     var cards := HBoxContainer.new()
-    cards.add_theme_constant_override("separation", 12)
+    cards.add_theme_constant_override("separation", 10)
+    cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     col.add_child(cards)
-    var hero_data := [
-        {"name":"Niko", "title":"НИКО", "role":"Сбалансированный", "color":Color(0.16,0.39,0.64), "hair":Color(0.075,0.055,0.045), "skin":Color(0.78,0.57,0.43), "detail":"Универсальный герой для первого прохождения."},
-        {"name":"Sunny", "title":"САННИ", "role":"Быстрый и ловкий", "color":Color(0.78,0.48,0.13), "hair":Color(0.36,0.19,0.08), "skin":Color(0.91,0.70,0.52), "detail":"Быстрее перемещается и лучше прыгает."},
-        {"name":"Miku", "title":"МИКУ", "role":"Наблюдательная", "color":Color(0.66,0.25,0.48), "hair":Color(0.12,0.09,0.20), "skin":Color(0.92,0.75,0.66), "detail":"Лучше замечает интересные места и детали."}
-    ]
-    for data in hero_data:
+
+    for data in heroes:
         var card := PanelContainer.new()
+        card.custom_minimum_size = Vector2(190, 0)
         card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         var card_style := StyleBoxFlat.new()
-        card_style.bg_color = Color(0.085,0.12,0.15)
-        card_style.border_color = data["color"]
-        card_style.set_border_width_all(2)
-        card_style.set_corner_radius_all(12)
-        card_style.content_margin_left = 12
-        card_style.content_margin_right = 12
-        card_style.content_margin_top = 12
-        card_style.content_margin_bottom = 12
+        card_style.bg_color = Color(0.88, 0.85, 0.78, 1.0)
+        card_style.border_color = Color(0.70, 0.65, 0.55, 1.0)
+        card_style.set_border_width_all(1)
+        card_style.set_corner_radius_all(10)
+        card_style.content_margin_left = 8
+        card_style.content_margin_right = 8
+        card_style.content_margin_top = 8
+        card_style.content_margin_bottom = 8
         card.add_theme_stylebox_override("panel", card_style)
         cards.add_child(card)
+
         var card_col := VBoxContainer.new()
-        card_col.add_theme_constant_override("separation", 8)
+        card_col.add_theme_constant_override("separation", 5)
         card.add_child(card_col)
-        var portrait := HeroPortrait.new()
-        portrait.custom_minimum_size = Vector2(0, 112)
-        portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        portrait.shirt = data["color"]
-        portrait.hair = data["hair"]
-        portrait.skin = data["skin"]
-        card_col.add_child(portrait)
+
+        _add_small_anime_preview(card_col, str(data["path"]), Vector2(0, 142))
+
         var hero_title := Label.new()
-        hero_title.text = data["title"]
+        hero_title.text = str(data["title"])
         hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        hero_title.add_theme_font_size_override("font_size", 19)
+        hero_title.add_theme_font_size_override("font_size", 16)
+        hero_title.add_theme_color_override("font_color", Color(0.20, 0.20, 0.18))
         card_col.add_child(hero_title)
+
         var role := Label.new()
-        role.text = data["role"]
+        role.text = str(data["role"])
         role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        role.add_theme_font_size_override("font_size", 12)
-        role.add_theme_color_override("font_color", data["color"].lightened(0.3))
+        role.add_theme_font_size_override("font_size", 11)
+        role.add_theme_color_override("font_color", Color(0.52, 0.31, 0.23))
         card_col.add_child(role)
+
         var detail := Label.new()
-        detail.text = data["detail"]
+        detail.text = str(data["detail"])
         detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        detail.add_theme_font_size_override("font_size", 11)
-        detail.add_theme_color_override("font_color", Color(0.70,0.78,0.80))
+        detail.add_theme_font_size_override("font_size", 10)
+        detail.add_theme_color_override("font_color", Color(0.38, 0.37, 0.33))
         card_col.add_child(detail)
-        var hero_stats: Dictionary = GameData.get_hero_stats(str(data["name"]))
+
+        var stats := GameData.get_hero_stats(str(data["name"]))
         var stats_label := Label.new()
-        stats_label.text = "СКОР. %d/10  •  ЛОВК. %d/10" % [int(hero_stats.get("speed", 5)), int(hero_stats.get("agility", 5))]
+        stats_label.text = "СКОР. %d  •  ЛОВК. %d" % [int(stats.get("speed", 5)), int(stats.get("agility", 5))]
         stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        stats_label.add_theme_font_size_override("font_size", 10)
-        stats_label.add_theme_color_override("font_color", Color(0.58,0.78,0.79))
+        stats_label.add_theme_font_size_override("font_size", 9)
+        stats_label.add_theme_color_override("font_color", Color(0.42, 0.41, 0.36))
         card_col.add_child(stats_label)
-        var choose := _make_button("ВЫБРАТЬ", Vector2.ZERO, Vector2(0, 42))
+
+        var choose := _make_button("ВЫБРАТЬ", Vector2.ZERO, Vector2(0, 38))
         choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        choose.pressed.connect(_select_hero.bind(data["name"]))
+        choose.pressed.connect(_select_hero.bind(str(data["name"])))
         card_col.add_child(choose)
+
     selected_hero_label = Label.new()
-    selected_hero_label.text = "Выбран: НИКО"
+    selected_hero_label.text = "ВЫБРАН: " + hero_name.to_upper()
     selected_hero_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     selected_hero_label.add_theme_font_size_override("font_size", 14)
-    selected_hero_label.add_theme_color_override("font_color", Color(0.42,0.82,0.75))
+    selected_hero_label.add_theme_color_override("font_color", Color(0.25, 0.26, 0.22))
     col.add_child(selected_hero_label)
+
     var footer_row := HBoxContainer.new()
     footer_row.add_theme_constant_override("separation", 12)
     col.add_child(footer_row)
-    var back := _make_button("НАЗАД", Vector2.ZERO, Vector2(0, 50))
+
+    var back := _make_button("НАЗАД", Vector2.ZERO, Vector2(0, 48))
     back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     back.pressed.connect(func(): character_select_layer.hide(); start_layer.show())
     footer_row.add_child(back)
-    var enter := _make_button("ИГРАТЬ  →", Vector2.ZERO, Vector2(0, 50))
+
+    var enter := _make_button("НАЧАТЬ ИГРУ  →", Vector2.ZERO, Vector2(0, 48))
     enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     enter.pressed.connect(_start_game)
     footer_row.add_child(enter)
+
+    _update_hero_preview(hero_name)
     character_select_layer.hide()
 
 
@@ -2793,52 +2867,21 @@ func _update_hero_preview(hero: String) -> void:
     if not is_instance_valid(hero_preview_root):
         return
     if is_instance_valid(hero_preview_model):
-        hero_preview_model.free()
+        hero_preview_model.queue_free()
     hero_preview_model = null
-    var shirt := Color(0.17, 0.38, 0.65)
-    var hair := Color(0.075, 0.055, 0.045)
-    var skin := Color(0.78, 0.57, 0.43)
-    var pants := Color(0.10, 0.13, 0.19)
-    if hero == "Sunny":
-        shirt = Color(0.91, 0.66, 0.2)
-        hair = Color(0.36, 0.19, 0.08)
-        skin = Color(0.91, 0.70, 0.52)
-        pants = Color(0.16, 0.22, 0.31)
-    elif hero == "Miku":
-        shirt = Color(0.72, 0.28, 0.54)
-        hair = Color(0.12, 0.09, 0.20)
-        skin = Color(0.92, 0.75, 0.66)
-        pants = Color(0.19, 0.16, 0.28)
-    _build_humanoid_model(hero_preview_root, shirt, skin, hair, pants, false)
-    hero_preview_model = hero_preview_root.get_node_or_null("StylizedHero") as Node3D
-    if is_instance_valid(hero_preview_model):
-        hero_preview_model.rotation.y = deg_to_rad(-12.0)
-        var preview_cap := hero_preview_model.get_node_or_null("HairCap") as MeshInstance3D
-        var preview_fringe := hero_preview_model.get_node_or_null("HairFringe") as MeshInstance3D
-        var preview_left := hero_preview_model.get_node_or_null("HairLockLeft") as MeshInstance3D
-        var preview_right := hero_preview_model.get_node_or_null("HairLockRight") as MeshInstance3D
-        if hero == "Sunny":
-            preview_cap.scale = Vector3(1.08, 0.58, 1.02)
-            preview_fringe.position.x = 0.075
-            preview_fringe.scale = Vector3(1.42, 0.42, 0.62)
-            preview_left.scale.y = 0.88
-            preview_right.scale.y = 0.88
-        elif hero == "Miku":
-            preview_cap.scale = Vector3(1.03, 0.72, 1.02)
-            preview_fringe.position.x = -0.045
-            preview_fringe.scale = Vector3(1.35, 0.52, 0.66)
-            preview_left.position.y = 1.91
-            preview_right.position.y = 1.91
-            preview_left.scale.y = 3.0
-            preview_right.scale.y = 3.0
-            var bow_root := Node3D.new()
-            bow_root.name = "PreviewHairBow"
-            hero_preview_model.add_child(bow_root)
-            var bow_left := _mesh_sphere_node(bow_root, Vector3(-0.15, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
-            bow_left.scale = Vector3(1.25, 0.58, 0.42)
-            var bow_right := _mesh_sphere_node(bow_root, Vector3(0.0, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
-            bow_right.scale = Vector3(1.25, 0.58, 0.42)
-            _mesh_sphere_node(bow_root, Vector3(-0.075, 2.31, -0.015), 0.055, Color(0.98, 0.76, 0.55))
+
+    var model_path := _hero_model_path(hero)
+    if model_path.is_empty():
+        push_error("No model path configured for selected hero: " + hero)
+        return
+
+    hero_preview_model = _instantiate_character_asset(model_path, hero_preview_root, 2.18)
+    if not is_instance_valid(hero_preview_model):
+        push_error("Could not load selected character preview: " + model_path)
+        return
+    hero_preview_model.name = "SelectedAnimeHeroPreview"
+    hero_preview_model.rotation.y = deg_to_rad(-10.0)
+    _set_external_character_animation(hero_preview_model, false)
 
 
 func _build_pause_menu() -> void:
