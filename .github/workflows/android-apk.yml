@@ -29,12 +29,18 @@ jobs:
 
       - name: Prepare Godot Android toolchain
         run: |
-          # Ubuntu's HTTP mirror can time out on hosted runners; prefer HTTPS and retry.
-          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-            sed -i 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+          # The container may keep apt sources in either .list or .sources files.
+          for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            [ -f "$source" ] || continue
+            sed -i \
+              -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+              -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
+              "$source"
+          done
+          if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
+            apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25
+            apt-get install -y --no-install-recommends libfontconfig1
           fi
-          apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25
-          apt-get install -y --no-install-recommends libfontconfig1
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
           cp /root/.config/godot/editor_settings-4.5.tres "$HOME/.config/godot/editor_settings-4.5.tres"
