@@ -1392,7 +1392,13 @@ func _animate_external_character_state(root: Node3D, state: String, phase: float
         "stretch": ["stretch", "yawn"],
         "cheer": ["cheer", "celebrate", "victory"],
         "dance": ["dance", "groove"],
-        "sit": ["sit", "sitting"]
+        "sit": ["sit", "sitting"],
+        "look": ["look", "turn", "idle"],
+        "read": ["read", "book"],
+        "shrug": ["shrug"],
+        "clap": ["clap", "applause"],
+        "yawn": ["yawn"],
+        "point": ["point", "indicate"]
     }
     var keywords: Array[String] = keyword_sets.get(state, ["idle", "stand"])
     if _play_external_character_clip(root, keywords):
@@ -1442,8 +1448,16 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
                     angle = -1.35 + sin(phase * 5.0) * 0.24
                 elif state == "cheer":
                     angle = -2.0
-                elif state == "stretch":
+                elif state == "stretch" or state == "yawn":
                     angle = -1.35
+                elif state == "shrug":
+                    angle = -0.75
+                elif state == "clap":
+                    angle = -0.65 + sin(phase * 7.0) * 0.18
+                elif state == "read":
+                    angle = -0.42
+                elif state == "point" and is_left:
+                    angle = -1.15
                 elif state == "dance":
                     angle = -0.85 + sin(phase * 2.0 + side) * 0.55
                 elif state == "talk":
@@ -1635,7 +1649,7 @@ func _update_npcs(delta: float) -> void:
             anim_state = "run" if direction.length() > 5.0 else "walk"
             anim_timer = rng.randf_range(1.0, 2.0)
         elif anim_timer <= 0.0:
-            var idle_actions := ["idle", "idle", "wave", "talk", "phone", "stretch", "cheer", "dance", "look"]
+            var idle_actions := ["idle", "idle", "wave", "talk", "phone", "stretch", "cheer", "dance", "look", "read", "shrug", "clap", "yawn", "point", "sit"]
             anim_state = idle_actions[rng.randi_range(0, idle_actions.size() - 1)]
             anim_timer = rng.randf_range(2.5, 6.5)
         npc.set_meta("anim_state", anim_state)
