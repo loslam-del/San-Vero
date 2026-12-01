@@ -79,9 +79,39 @@ namespace SanVero
             CreateActor("Miku", new Vector3(9f, 0f, -21f), new Color(0.92f, 0.38f, 0.62f), new Color(0.25f, 0.72f, 0.82f), 1.05f);
             CreateQuestObject("Old Town notice", new Vector3(-72f, 1.15f, -55f), new Color(0.88f, 0.78f, 0.52f), "NOTICE");
             CreateQuestObject("Sealed metro terminal", new Vector3(42f, 1.2f, -94f), new Color(0.22f, 0.58f, 0.72f), "METRO");
+            CreateUndergroundChamber();
             CreateQuestObject("Underground signal", new Vector3(-92f, -8.5f, -78f), new Color(0.45f, 0.78f, 0.88f), "SIGNAL");
             if (player == null) player = FindFirstObjectByType<FirstPersonController>();
             ApplyHero();
+        }
+
+        private void CreateUndergroundChamber()
+        {
+            GameObject chamber = new GameObject("Underground Metro Chamber");
+            chamber.transform.SetParent(actorsRoot, false);
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Concrete platform";
+            floor.transform.SetParent(chamber.transform, false);
+            floor.transform.position = new Vector3(-92f, -10f, -82f);
+            floor.transform.localScale = new Vector3(24f, 1f, 34f);
+            SetColor(floor, new Color(0.24f, 0.29f, 0.32f));
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                pillar.name = "Station support";
+                pillar.transform.SetParent(chamber.transform, false);
+                pillar.transform.position = new Vector3(-102f + i * 6.7f, -5.7f, -95f);
+                pillar.transform.localScale = new Vector3(0.8f, 8f, 0.8f);
+                SetColor(pillar, new Color(0.36f, 0.4f, 0.42f));
+            }
+            GameObject lightObject = new GameObject("Underground station lighting");
+            lightObject.transform.SetParent(chamber.transform, false);
+            lightObject.transform.position = new Vector3(-92f, -3.2f, -82f);
+            Light light = lightObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 34f;
+            light.intensity = 2.2f;
+            light.color = new Color(0.38f, 0.72f, 0.9f);
         }
 
         private void CreateActor(string actorName, Vector3 position, Color skin, Color clothing, float scale)
@@ -188,6 +218,16 @@ namespace SanVero
             }
 
             objectiveIndex++;
+            if (actorName == "Sealed metro terminal" && player != null)
+            {
+                player.TeleportTo(new Vector3(-92f, -8.5f, -86f), 0f);
+                notice = "Metro service restored temporarily. Follow the signal below the city.";
+            }
+            else if (actorName == "Underground signal" && player != null)
+            {
+                player.TeleportTo(new Vector3(46f, 1.1f, -88f), 180f);
+                notice = "Chapter 1 complete — you found evidence of the abandoned mine.";
+            }
             PlayerPrefs.SetInt("SanVero.Campaign.Objective", objectiveIndex);
             PlayerPrefs.Save();
             notice = objectiveIndex >= objectiveNames.Length
