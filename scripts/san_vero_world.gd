@@ -1697,9 +1697,9 @@ func _build_character_select_menu() -> void:
     var preview_camera := Camera3D.new()
     preview_camera.position = Vector3(0.0, 1.28, 4.2)
     preview_camera.fov = 38.0
+    hero_preview_root.add_child(preview_camera)
     preview_camera.look_at(Vector3(0.0, 1.18, 0.0), Vector3.UP)
     preview_camera.current = true
-    hero_preview_root.add_child(preview_camera)
     var preview_light := DirectionalLight3D.new()
     preview_light.rotation_degrees = Vector3(-28.0, -25.0, 0.0)
     preview_light.light_energy = 1.25
@@ -1802,7 +1802,8 @@ func _update_hero_preview(hero: String) -> void:
     if not is_instance_valid(hero_preview_root):
         return
     if is_instance_valid(hero_preview_model):
-        hero_preview_model.queue_free()
+        hero_preview_model.free()
+    hero_preview_model = null
     var shirt := Color(0.17, 0.38, 0.65)
     var hair := Color(0.075, 0.055, 0.045)
     var skin := Color(0.78, 0.57, 0.43)
@@ -1817,7 +1818,7 @@ func _update_hero_preview(hero: String) -> void:
         hair = Color(0.12, 0.09, 0.20)
         skin = Color(0.92, 0.75, 0.66)
         pants = Color(0.19, 0.16, 0.28)
-    var preview_limbs := _build_humanoid_model(hero_preview_root, shirt, skin, hair, pants, false)
+    _build_humanoid_model(hero_preview_root, shirt, skin, hair, pants, false)
     hero_preview_model = hero_preview_root.get_node_or_null("StylizedHero") as Node3D
     if is_instance_valid(hero_preview_model):
         hero_preview_model.rotation.y = deg_to_rad(-12.0)
