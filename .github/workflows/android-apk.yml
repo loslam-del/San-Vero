@@ -31,6 +31,22 @@ jobs:
         with:
           lfs: true
 
+      - name: Cache Android toolchain packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            /var/lib/apt/lists
+            /var/cache/apt/archives
+          key: godot-ci-ubuntu24-fontconfig-v1
+
+      - name: Cache Godot imported assets
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-4.5-import-${{ runner.os }}-${{ hashFiles('project.godot', 'assets/**', 'scenes/**') }}
+          restore-keys: |
+            godot-4.5-import-${{ runner.os }}-
+
       - name: Prepare Godot Android toolchain
         run: |
           # The container may keep apt sources in either .list or .sources files.
@@ -42,8 +58,10 @@ jobs:
               "$source"
           done
           if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
-            apt-get update -o Acquire::Retries=5 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25
-            apt-get install -y --no-install-recommends libfontconfig1
+            if [ -z "$(find /var/lib/apt/lists -maxdepth 1 -type f -name '*Packages*' -print -quit 2>/dev/null)" ]; then
+              timeout 180 apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
+            fi
+            timeout 120 apt-get install -y --no-install-recommends libfontconfig1
           fi
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
