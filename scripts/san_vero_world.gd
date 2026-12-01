@@ -895,18 +895,22 @@ func _build_humanoid_model(
         shirt_mat = StandardMaterial3D.new()
         shirt_mat.albedo_color = shirt_color
     shirt_mat.roughness = 0.82
-    skin_material = StandardMaterial3D.new()
-    skin_material.albedo_color = skin_color
-    skin_material.roughness = 0.9
-    pants_material = StandardMaterial3D.new()
-    pants_material.albedo_color = pants_color
-    pants_material.roughness = 0.92
-    hair_material = StandardMaterial3D.new()
-    hair_material.albedo_color = hair_color
-    hair_material.roughness = 0.95
-    var skin_mat := skin_material
-    var pants_mat := pants_material
-    var hair_mat := hair_material
+    var local_skin_material := StandardMaterial3D.new()
+    local_skin_material.albedo_color = skin_color
+    local_skin_material.roughness = 0.9
+    var local_pants_material := StandardMaterial3D.new()
+    local_pants_material.albedo_color = pants_color
+    local_pants_material.roughness = 0.92
+    var local_hair_material := StandardMaterial3D.new()
+    local_hair_material.albedo_color = hair_color
+    local_hair_material.roughness = 0.95
+    if parent == player_visual:
+        skin_material = local_skin_material
+        pants_material = local_pants_material
+        hair_material = local_hair_material
+    var skin_mat := local_skin_material
+    var pants_mat := local_pants_material
+    var hair_mat := local_hair_material
 
     # Jacket / hoodie torso with a small collar and front seam.
     var torso := _capsule_visual(root, Vector3(0.0, 1.34, 0.0), 0.315, 0.94, shirt_color)
@@ -925,22 +929,24 @@ func _build_humanoid_model(
     # the silhouette reads as hair rather than oversized ears.
     var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.235, skin_color)
     head.scale = Vector3(0.94, 1.08, 0.92)
-    hero_hair_cap = _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
-    var hair_cap := hero_hair_cap
+    var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
     hair_cap.scale = Vector3(1.03, 0.66, 1.02)
     hair_cap.material_override = hair_mat
-    hero_fringe = _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
-    var fringe := hero_fringe
+    var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
     fringe.scale = Vector3(1.18, 0.48, 0.58)
     fringe.material_override = hair_mat
+    if parent == player_visual:
+        hero_hair_cap = hair_cap
+        hero_fringe = fringe
     for side in [-1.0, 1.0]:
         var lock := _mesh_sphere_node(root, Vector3(side * 0.175, 2.055, -0.035), 0.09, hair_color)
         lock.scale = Vector3(0.72, 1.18, 0.78)
         lock.material_override = hair_mat
-        if side < 0.0:
-            hero_hair_left = lock
-        else:
-            hero_hair_right = lock
+        if parent == player_visual:
+            if side < 0.0:
+                hero_hair_left = lock
+            else:
+                hero_hair_right = lock
     for eye_x in [-0.082, 0.082]:
         _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.207), 0.026, Color(0.97, 0.95, 0.88))
         _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.229), 0.013, Color(0.07, 0.09, 0.12))
