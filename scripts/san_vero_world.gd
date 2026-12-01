@@ -75,6 +75,7 @@ var player_external_model: Node3D
 var hud: CanvasLayer
 var start_layer: CanvasLayer
 var character_select_layer: CanvasLayer
+var settings_layer: CanvasLayer
 var selected_hero_label: Label
 var pause_layer: CanvasLayer
 var device_menu: SanVeroDeviceMenu
@@ -95,6 +96,7 @@ var camera_drag_index := -1
 var last_drag := Vector2.ZERO
 var camera_yaw := 0.0
 var camera_pitch := -12.0
+var camera_sensitivity := 0.0045
 var game_started := false
 var game_paused := false
 var clock := 9.0
@@ -352,7 +354,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _rotate_camera(delta_pos: Vector2) -> void:
     if not is_instance_valid(camera_pivot):
         return
-    camera_yaw = wrapf(camera_yaw - delta_pos.x * 0.0045, -TAU, TAU)
+    camera_yaw = wrapf(camera_yaw - delta_pos.x * camera_sensitivity, -TAU, TAU)
     camera_pitch = clampf(camera_pitch - delta_pos.y * 0.075, -24.0, 16.0)
     camera_pivot.rotation = Vector3(deg_to_rad(camera_pitch), camera_yaw, 0.0)
 
@@ -1512,7 +1514,7 @@ func _build_start_menu() -> void:
     col.add_child(start)
     var settings := _make_button("НАСТРОЙКИ", Vector2.ZERO, Vector2(0, 48))
     settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    settings.pressed.connect(func(): _show_message("Настройки графики и управления появятся в следующем обновлении."))
+    settings.pressed.connect(_open_settings_menu)
     col.add_child(settings)
     var footer := Label.new()
     footer.text = "ANDROID • РАННЯЯ СБОРКА"
@@ -1520,6 +1522,78 @@ func _build_start_menu() -> void:
     footer.add_theme_color_override("font_color", Color(0.44, 0.57, 0.61))
     col.add_child(footer)
     _build_character_select_menu()
+
+
+func _open_settings_menu() -> void:
+    if is_instance_valid(settings_layer):
+        settings_layer.queue_free()
+    settings_layer = CanvasLayer.new()
+    settings_layer.layer = 35
+    settings_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(settings_layer)
+    var shade := ColorRect.new()
+    shade.color = Color(0.012, 0.025, 0.04, 0.90)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    settings_layer.add_child(shade)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.add_child(center)
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(560, 0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.045, 0.075, 0.095, 0.99)
+    panel_style.border_color = Color(0.20, 0.55, 0.58)
+    panel_style.set_border_width_all(1)
+    panel_style.set_corner_radius_all(18)
+    panel_style.content_margin_left = 28
+    panel_style.content_margin_right = 28
+    panel_style.content_margin_top = 24
+    panel_style.content_margin_bottom = 24
+    panel.add_theme_stylebox_override("panel", panel_style)
+    center.add_child(panel)
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", 14)
+    panel.add_child(col)
+    var title := Label.new()
+    title.text = "НАСТРОЙКИ"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 30)
+    col.add_child(title)
+
+    var camera_label := Label.new()
+    camera_label.text = "ЧУВСТВИТЕЛЬНОСТЬ КАМЕРЫ"
+    camera_label.add_theme_font_size_override("font_size", 13)
+    camera_label.add_theme_color_override("font_color", Color(0.68, 0.82, 0.83))
+    col.add_child(camera_label)
+    var camera_slider := HSlider.new()
+    camera_slider.min_value = 0.0015
+    camera_slider.max_value = 0.010
+    camera_slider.step = 0.0005
+    camera_slider.value = camera_sensitivity
+    camera_slider.custom_minimum_size.y = 28
+    camera_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    camera_slider.value_changed.connect(func(value: float): camera_sensitivity = value)
+    col.add_child(camera_slider)
+
+    var volume_label := Label.new()
+    volume_label.text = "ГРОМКОСТЬ МУЗЫКИ"
+    volume_label.add_theme_font_size_override("font_size", 13)
+    volume_label.add_theme_color_override("font_color", Color(0.68, 0.82, 0.83))
+    col.add_child(volume_label)
+    var volume_slider := HSlider.new()
+    volume_slider.min_value = 0.0
+    volume_slider.max_value = 1.0
+    volume_slider.step = 0.01
+    volume_slider.value = MusicPlayer.volume_linear
+    volume_slider.custom_minimum_size.y = 28
+    volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    volume_slider.value_changed.connect(MusicPlayer.set_volume)
+    col.add_child(volume_slider)
+
+    var close := _make_button("ГОТОВО", Vector2.ZERO, Vector2(0, 52))
+    close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    close.pressed.connect(func(): settings_layer.queue_free(); settings_layer = null)
+    col.add_child(close)
 
 
 func _build_character_select_menu() -> void:
