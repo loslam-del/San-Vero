@@ -29,6 +29,7 @@ namespace SanVero
     {
         private bool menuOpen;
         private string notice = "No save loaded";
+        public string LastNotice => notice;
 
         private void Update()
         {
@@ -63,18 +64,25 @@ namespace SanVero
             if (slot < 0 || slot > 2) return null;
             string json = PlayerPrefs.GetString(Key(slot), string.Empty);
             if (string.IsNullOrEmpty(json)) return null;
-            try { return JsonUtility.FromJson<SaveSlotData>(json); }
+            try
+            {
+                SaveSlotData data = JsonUtility.FromJson<SaveSlotData>(json);
+                if (data == null || data.schemaVersion < 1 || data.slot != slot) return null;
+                if (!IsFinite(data.playerPosition.x) || !IsFinite(data.playerPosition.y) || !IsFinite(data.playerPosition.z)) return null;
+                if (Mathf.Abs(data.playerPosition.x) > 10000f || Mathf.Abs(data.playerPosition.z) > 10000f) return null;
+                return data;
+            }
             catch { return null; }
         }
 
-        public void SaveSlot(int slot)
+        public bool SaveSlot(int slot)
         {
-            if (slot < 0 || slot > 2) return;
+            if (slot < 0 || slot > 2) { notice = "Invalid save slot"; return false; }
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
-            if (player == null) { notice = "Player not found"; return; }
-            if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return; }
+            if (player == null) { notice = "Player not found"; return false; }
+            if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return false; }
             PlayerVitalsSystem vitalsBeforeSave = FindFirstObjectByType<PlayerVitalsSystem>();
-            if (vitalsBeforeSave != null && vitalsBeforeSave.IsDowned) { notice = "Wait until recovery is complete before saving"; return; }
+            if (vitalsBeforeSave != null && vitalsBeforeSave.IsDowned) { notice = "Wait until recovery is complete before saving"; return false; }
             var data = new SaveSlotData
             {
                 schemaVersion = 3,
@@ -97,7 +105,10 @@ namespace SanVero
             PlayerPrefs.SetString(Key(slot), JsonUtility.ToJson(data));
             PlayerPrefs.Save();
             notice = "Saved slot " + (slot + 1);
+            return true;
         }
+
+        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 
         public void LoadSlot(int slot)
         {
