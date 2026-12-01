@@ -1,7 +1,7 @@
 # Anime NPC models
 
-The game scans this folder for `.glb` files and uses each model as a pedestrian character. The current repository contains one model: `miku_nakano.glb`, so the 16 test NPC slots currently reuse Miku. Add more distinct, rigged humanoid `.glb` models here to create a varied anime crowd.
+The Android build downloads nine rigged anime-style VRM characters from Broadside 2037 and places them here as `.glb` files before Godot imports the project. The current character set includes blue-haired and pink-haired anime avatars with humanoid rigs and facial expressions. The project also retains `miku_nakano.glb` supplied by the project owner.
 
-For reliable animation, use a humanoid model with a `Skeleton3D` and embedded textures. Keep the creator and licence details in `assets/ATTRIBUTION.md`.
+The Broadside models are marked CC0 1.0 on their individual character pages. Model names, source pages and licence notes are recorded in `assets/ATTRIBUTION.md`. The download script validates each archive and checks that the extracted file has a GLB container header.
 
-The game also has a stylized anime fallback so NPCs remain visible if a model fails to import. That fallback is not a substitute for adding more real character models.
+Godot imports the VRM's underlying glTF/GLB mesh and skeleton. VRM-specific expressions and spring-bone extensions may not be fully interpreted by the standard Godot importer; NPC locomotion and gestures use the game's animation fallback if no compatible animation clip is present.
