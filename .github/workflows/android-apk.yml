@@ -45,7 +45,8 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/SanVero.apk
+          godot --headless --editor --path . --quit --verbose
+          godot --headless --path . --export-debug "Android" build/SanVero.apk --verbose
       - uses: actions/upload-artifact@v4
         with:
           name: San-Vero-Android-APK
