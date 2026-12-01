@@ -14,6 +14,12 @@ namespace SanVero
             Balance = PlayerPrefs.GetInt("SanVero.Money", startingMoney);
         }
 
+        public void ResetToStartingBalance()
+        {
+            Balance = Mathf.Max(0, startingMoney);
+            Save();
+        }
+
         public void AddMoney(int amount)
         {
             if (amount <= 0) return;
