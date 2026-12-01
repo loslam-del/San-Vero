@@ -293,7 +293,7 @@ func _ready() -> void:
     _set_boot_status("Расставляем машины и анимированных NPC…", 0.48)
     _build_vehicles()
     _build_npcs()
-    _build_physics_props()
+    # The QA lot is intentionally kept clear: no random crates or loose props.
     await get_tree().process_frame
 
     _set_boot_status("Включаем тестовые взаимодействия…", 0.82)
@@ -329,10 +329,7 @@ func _build_test_platform() -> void:
     _mesh_box("DriveLane", Vector3(0.0, 0.012, -5.0), Vector3(7.5, 0.025, 82.0), Color(0.19, 0.21, 0.21), false)
     for z in [-39.0, -27.0, -15.0, 9.0, 21.0, 33.0]:
         _mesh_box("LaneDash", Vector3(0.0, 0.035, z), Vector3(0.18, 0.025, 5.0), Color(0.91, 0.82, 0.57), false)
-    # Simple obstacle course for movement, collisions and vehicle handling.
-    _mesh_box("TestRamp", Vector3(-43.0, 0.65, 17.0), Vector3(9.0, 1.3, 13.0), Color(0.48, 0.49, 0.46), true)
-    _mesh_box("TestBarrier", Vector3(43.0, 0.85, 16.0), Vector3(2.0, 1.7, 17.0), Color(0.82, 0.43, 0.20), true)
-    _mesh_box("TestBlock", Vector3(30.0, 0.8, -39.0), Vector3(7.0, 1.6, 7.0), Color(0.43, 0.47, 0.48), true)
+    # Keep the QA area open: no placeholder blocks, crates or off-map clutter.
     _world_label("NPC • ДИАЛОГИ", Vector3(0.0, 3.2, 39.0), 22)
     _world_label("МАШИНЫ • ВОЖДЕНИЕ", Vector3(0.0, 3.2, -34.0), 22)
     _world_label("ПАРКОВКА", Vector3(-30.0, 2.5, -17.0), 18)
@@ -1040,8 +1037,8 @@ func _build_humanoid_model(
             imported_character.name = "ImportedAnimeCharacter"
             parent.set_meta("external_character", imported_character)
             return [root, root, root, root]
-        root.queue_free()
-        return []
+        push_warning("Anime character model could not be loaded: " + character_asset_path + ". Using the stylized anime fallback.")
+        # Do not delete the NPC: continue below and build a visible character.
 
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
@@ -1527,8 +1524,7 @@ func _build_npcs() -> void:
                 character_paths.append("res://assets/characters/anime_npcs/" + file_name)
     character_paths.sort()
     if character_paths.is_empty():
-        push_warning("No anime NPC models found. Add .glb files to res://assets/characters/anime_npcs/")
-        return
+        push_warning("No anime NPC GLB files found. Spawning stylized anime fallback characters instead.")
     var npc_count := mini(16, base_names.size())
     for i in range(npc_count):
         var spawn_position := Vector3(-34.0 + float(i) * 4.5, 1.0, 29.0)
@@ -1545,11 +1541,13 @@ func _build_npcs() -> void:
         model.name = "CitizenModel"
         model.position.y = -1.0
         npc.add_child(model)
-        var character_path: String = character_paths[i % character_paths.size()]
-        var limbs := _build_humanoid_model(model, Color.WHITE, Color.WHITE, Color.BLACK, Color.BLACK, false, null, character_path)
+        var character_path: String = character_paths[i % character_paths.size()] if not character_paths.is_empty() else ""
+        var outfit_palette := [Color(0.20, 0.43, 0.72), Color(0.72, 0.24, 0.39), Color(0.28, 0.58, 0.48), Color(0.58, 0.39, 0.75), Color(0.82, 0.55, 0.22), Color(0.24, 0.58, 0.68)]
+        var hair_palette := [Color(0.08, 0.10, 0.18), Color(0.22, 0.55, 0.82), Color(0.78, 0.35, 0.48), Color(0.88, 0.72, 0.36), Color(0.36, 0.22, 0.16), Color(0.50, 0.42, 0.72)]
+        var palette_index := i % outfit_palette.size()
+        _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path)
         if not model.has_meta("external_character"):
-            npc.queue_free()
-            continue
+            model.set_meta("external_character", null)
         npc.set_meta("limbs", limbs)
         npc.set_meta("external_character", model.get_meta("external_character"))
         npc.set_meta("walk_phase", float(i) * 0.71)
@@ -1890,19 +1888,35 @@ func _build_first_person_hands() -> void:
         miku.rotation = Vector3(0.0, PI, 0.0)
         var meshes := miku.find_children("*", "MeshInstance3D", true, false)
         var arm_mesh_count := 0
+        var hidden_surface_material := StandardMaterial3D.new()
+        hidden_surface_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        hidden_surface_material.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+        hidden_surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+        hidden_surface_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
         for mesh_node in meshes:
             var mesh_instance := mesh_node as MeshInstance3D
-            var mesh_label := String(mesh_instance.name).to_lower()
-            if mesh_instance.mesh != null:
-                mesh_label += " " + String(mesh_instance.mesh.resource_name).to_lower()
-            var is_arm_part := mesh_label.contains("arm") or mesh_label.contains("hand") or mesh_label.contains("wrist") or mesh_label.contains("forearm")
-            mesh_instance.visible = is_arm_part
-            if is_arm_part:
+            if mesh_instance.mesh == null:
+                mesh_instance.visible = false
+                continue
+            var mesh_label := String(mesh_instance.name).to_lower() + " " + String(mesh_instance.mesh.resource_name).to_lower()
+            var node_is_arm := mesh_label.contains("arm") or mesh_label.contains("hand") or mesh_label.contains("wrist") or mesh_label.contains("forearm")
+            if node_is_arm:
+                mesh_instance.visible = true
                 arm_mesh_count += 1
+                continue
+            var kept_arm_surface := false
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var surface_label := String(mesh_instance.mesh.surface_get_name(surface_index)).to_lower()
+                if surface_label.contains("arm") or surface_label.contains("hand") or surface_label.contains("wrist") or surface_label.contains("forearm"):
+                    kept_arm_surface = true
+                    arm_mesh_count += 1
+                else:
+                    mesh_instance.set_surface_override_material(surface_index, hidden_surface_material)
+            mesh_instance.visible = kept_arm_surface
         if arm_mesh_count == 0:
-            for mesh_node in meshes:
-                (mesh_node as MeshInstance3D).visible = true
-            push_warning("Miku GLB has no separately named arm meshes; first-person crop may need a split arm export.")
+            # Never show Miku's full body as a fake first-person hand.
+            miku.visible = false
+            push_warning("Miku GLB has no separable arm mesh/surface. The full character is hidden; export the arm as its own mesh to use it here.")
     else:
         push_warning("Miku GLB missing: " + miku_path)
     first_person_hands.visible = true
