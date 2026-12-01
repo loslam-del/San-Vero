@@ -12,6 +12,11 @@ namespace SanVero
         public float playerYaw;
         public int money;
         public float wantedHeat;
+        public int campaignObjective;
+        public int selectedHero;
+        public bool secretRevealed;
+        public float playerHealth;
+        public float timeOfDay;
     }
 
     /// <summary>Three independent local save slots for the single-player campaign.</summary>
@@ -50,7 +55,12 @@ namespace SanVero
                 playerPosition = player.transform.position,
                 playerYaw = player.transform.eulerAngles.y,
                 money = FindFirstObjectByType<EconomySystem>()?.Balance ?? 0,
-                wantedHeat = FindFirstObjectByType<WantedSystem>()?.Heat ?? 0f
+                wantedHeat = FindFirstObjectByType<WantedSystem>()?.Heat ?? 0f,
+                campaignObjective = StoryCampaignSystem.Instance != null ? StoryCampaignSystem.Instance.CurrentObjectiveIndex : 0,
+                selectedHero = StoryCampaignSystem.Instance != null ? (int)StoryCampaignSystem.Instance.ActiveHero : 0,
+                secretRevealed = StoryCampaignSystem.Instance != null && StoryCampaignSystem.Instance.IsSecretRevealed,
+                playerHealth = FindFirstObjectByType<PlayerVitalsSystem>()?.Health ?? 100f,
+                timeOfDay = FindFirstObjectByType<DayNightCycle>()?.CurrentHour ?? 10.5f
             };
             PlayerPrefs.SetString(Key(slot), JsonUtility.ToJson(data));
             PlayerPrefs.Save();
@@ -74,6 +84,12 @@ namespace SanVero
             if (economy != null) economy.SetBalance(data.money);
             WantedSystem wanted = FindFirstObjectByType<WantedSystem>();
             if (wanted != null) wanted.SetHeat(data.wantedHeat);
+            StoryCampaignSystem campaign = StoryCampaignSystem.Instance;
+            if (campaign != null) campaign.RestoreSaveState(data.campaignObjective, data.selectedHero, data.secretRevealed);
+            PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
+            if (vitals != null) vitals.SetHealth(data.playerHealth);
+            DayNightCycle clock = FindFirstObjectByType<DayNightCycle>();
+            if (clock != null) clock.SetTime(data.timeOfDay);
             notice = "Loaded slot " + (slot + 1);
         }
 
