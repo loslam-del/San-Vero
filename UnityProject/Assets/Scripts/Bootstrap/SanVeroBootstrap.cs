@@ -23,6 +23,8 @@ namespace SanVero
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
             ConfigureLighting();
             gameObject.AddComponent<SanVeroGameShell>();
         }
