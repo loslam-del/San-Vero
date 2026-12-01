@@ -57,7 +57,6 @@ namespace SanVero
             Time.timeScale = 0f;
             FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
             if (controller != null) controller.enabled = false;
-            Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -85,11 +84,11 @@ namespace SanVero
             player.AddComponent<FirstPersonController>();
             player.AddComponent<PlayerVitalsSystem>();
             campaign.Build(city.transform);
-            gameObject.GetComponent<SanVeroGameShell>().OnWorldBuilt();
 
             var cycle = gameObject.AddComponent<DayNightCycle>();
             cycle.SetTime(10.5f);
             gameObject.AddComponent<WeatherSystem>();
+            gameObject.GetComponent<SanVeroGameShell>().OnWorldBuilt();
         }
 
         private static void ConfigureLighting()
