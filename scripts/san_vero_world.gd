@@ -84,49 +84,28 @@ class MiniMapDisplay extends Control:
 
 class MenuBackdrop extends Control:
     func _draw() -> void:
-        draw_rect(Rect2(Vector2.ZERO,size),Color(0.10,0.12,0.12))
-        draw_rect(Rect2(Vector2(size.x*0.43,0),Vector2(size.x*0.57,size.y)),Color(0.20,0.21,0.18))
-        draw_circle(Vector2(size.x*0.76,size.y*0.42),size.y*0.30,Color(0.63,0.54,0.39,0.20))
-        var base_y := size.y*0.83
-        for i in range(15):
-            var bw := size.x*0.025+float((i*13)%5)*5.0
-            var bh := size.y*(0.12+float((i*7)%8)*0.035)
-            var x := size.x*0.48+float(i)*size.x*0.036
-            draw_rect(Rect2(x,base_y-bh,bw,bh),Color(0.25,0.27,0.23,0.92))
-            for w in range(2):
-                for h in range(3):
-                    draw_rect(Rect2(x+5+w*9,base_y-bh+10+h*15,3,5),Color(0.68,0.57,0.40,0.48))
-        draw_line(Vector2(size.x*0.43,0),Vector2(size.x*0.43,size.y),Color(0.58,0.49,0.36,0.75),2.0)
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.10, 0.12, 0.12))
+        draw_rect(Rect2(Vector2(0, size.y * 0.52), Vector2(size.x, size.y * 0.48)), Color(0.27, 0.30, 0.30))
+        var horizon := size.y * 0.52
+        draw_line(Vector2(0, horizon), Vector2(size.x, horizon), Color(0.62, 0.57, 0.45), 2.0)
+        for i in range(13):
+            var x := size.x * (0.08 + float(i) * 0.07)
+            draw_line(Vector2(x, horizon + 4), Vector2(x - 18, size.y), Color(0.86, 0.82, 0.70, 0.50), 2.0)
+        draw_rect(Rect2(Vector2(size.x * 0.08, size.y * 0.76), Vector2(size.x * 0.84, 3)), Color(0.88, 0.72, 0.43, 0.65))
+
 
 class BootBackdrop extends Control:
     func _draw() -> void:
-        draw_rect(Rect2(Vector2.ZERO, size), Color(0.30, 0.34, 0.35))
-        draw_rect(Rect2(0, 0, size.x, size.y * 0.53), Color(0.48, 0.53, 0.54))
-        draw_circle(Vector2(size.x * 0.78, size.y * 0.25), size.y * 0.095, Color(0.83, 0.73, 0.55))
-        # Distant hills and a quiet coastal town, painted in the game's muted palette.
-        draw_colored_polygon(PackedVector2Array([
-            Vector2(0,size.y*0.60),Vector2(size.x*0.13,size.y*0.43),
-            Vector2(size.x*0.27,size.y*0.56),Vector2(size.x*0.43,size.y*0.40),
-            Vector2(size.x*0.59,size.y*0.57),Vector2(size.x*0.78,size.y*0.42),
-            Vector2(size.x,size.y*0.56),Vector2(size.x,size.y*0.78),Vector2(0,size.y*0.78)
-        ]), Color(0.27,0.33,0.32))
-        var base_y := size.y * 0.79
-        for i in range(24):
-            var x := float(i) * size.x / 24.0
-            var w := size.x / 24.0 + 2.0
-            var h := size.y * (0.10 + float((i * 13) % 9) * 0.025)
-            var shade := Color(0.25,0.28,0.27) if i % 2 == 0 else Color(0.31,0.32,0.29)
-            draw_rect(Rect2(x, base_y-h, w, h), shade)
-            for row in range(3):
-                if (i + row) % 3 != 0:
-                    draw_rect(Rect2(x+w*0.24,base_y-h+12+row*14,w*0.16,5),Color(0.67,0.58,0.43,0.62))
-                    draw_rect(Rect2(x+w*0.60,base_y-h+12+row*14,w*0.16,5),Color(0.67,0.58,0.43,0.52))
-        draw_rect(Rect2(0,base_y,size.x,size.y-base_y),Color(0.20,0.22,0.21))
-        draw_colored_polygon(PackedVector2Array([
-            Vector2(size.x*0.35,size.y),Vector2(size.x*0.46,base_y),
-            Vector2(size.x*0.57,base_y),Vector2(size.x*0.72,size.y)
-        ]),Color(0.14,0.16,0.16))
-        draw_line(Vector2(size.x*0.515,base_y+8),Vector2(size.x*0.54,size.y),Color(0.68,0.58,0.42,0.65),3.0)
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.43, 0.48, 0.49))
+        draw_rect(Rect2(Vector2(0, size.y * 0.56), Vector2(size.x, size.y * 0.44)), Color(0.27, 0.30, 0.30))
+        draw_line(Vector2(0, size.y * 0.56), Vector2(size.x, size.y * 0.56), Color(0.74, 0.67, 0.52), 3.0)
+        for i in range(17):
+            var x := float(i) * size.x / 16.0
+            draw_line(Vector2(x, size.y * 0.60), Vector2(x - 28, size.y), Color(0.88, 0.84, 0.72, 0.52), 2.0)
+        for i in range(5):
+            var x := size.x * (0.18 + float(i) * 0.16)
+            draw_rect(Rect2(Vector2(x, size.y * 0.47), Vector2(26, size.y * 0.08)), Color(0.16, 0.19, 0.20))
+            draw_rect(Rect2(Vector2(x + 5, size.y * 0.49), Vector2(16, size.y * 0.025)), Color(0.52, 0.57, 0.58))
 
 
 class HeroPortrait extends Control:
