@@ -1391,6 +1391,24 @@ func _animate_external_character_state(root: Node3D, state: String, phase: float
     _apply_procedural_character_pose(root, state, phase)
 
 
+func _align_rig_bone_segment(skeleton: Skeleton3D, bone_index: int, target_direction: Vector3) -> bool:
+    var child_index := -1
+    for candidate in range(skeleton.get_bone_count()):
+        if skeleton.get_bone_parent(candidate) == bone_index:
+            child_index = candidate
+            break
+    if child_index < 0:
+        return false
+    var bone_rest: Transform3D = skeleton.get_bone_global_rest(bone_index)
+    var child_rest: Transform3D = skeleton.get_bone_global_rest(child_index)
+    var rest_direction: Vector3 = bone_rest.affine_inverse() * child_rest.origin
+    var desired_local: Vector3 = bone_rest.basis.inverse() * target_direction
+    if rest_direction.length_squared() < 0.0001 or desired_local.length_squared() < 0.0001:
+        return false
+    skeleton.set_bone_pose_rotation(bone_index, Quaternion(rest_direction.normalized(), desired_local.normalized()))
+    return true
+
+
 func _apply_procedural_character_pose(root: Node3D, state: String, phase: float) -> void:
     var skeletons: Array = []
     if root.has_meta("cached_skeletons"):
@@ -1448,9 +1466,15 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
                     angle = -0.18
                 else:
                     angle = sin(phase * 1.4) * 0.035
-            elif bone_name.contains("upperarm") or bone_name.contains("shoulder"):
+            elif bone_name.contains("upperarm"):
+                if state == "idle" or state == "look":
+                    var target_arm := Vector3(-0.28 if is_left else 0.28, -0.94, -0.03)
+                    target_arm.x += sin(phase * 0.8 + side) * 0.025
+                    if _align_rig_bone_segment(skeleton, bone_index, target_arm):
+                        continue
                 axis = Vector3.FORWARD
                 var down_angle := -0.92 if is_left else 0.92
+
                 if state == "wave" and is_left:
                     angle = down_angle - 1.05 + sin(phase * 5.0) * 0.24
                 elif state == "cheer":
@@ -1476,6 +1500,10 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
                 else:
                     angle = down_angle + sin(phase * 1.2 + side) * 0.035
             elif bone_name.contains("lowerarm") or bone_name.contains("forearm"):
+                if state == "idle" or state == "look":
+                    var target_forearm := Vector3(-0.12 if is_left else 0.12, -0.72, -0.16)
+                    if _align_rig_bone_segment(skeleton, bone_index, target_forearm):
+                        continue
                 axis = Vector3.FORWARD
                 angle = 0.12 if is_left else -0.12
                 if state == "wave" and is_left:
