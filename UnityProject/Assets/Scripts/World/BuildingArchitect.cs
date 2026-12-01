@@ -4,7 +4,7 @@ namespace SanVero
 {
     public static class BuildingArchitect
     {
-        public static Material Material(Color color)
+        public static Material CreateMaterial(Color color)
         {
             var shader = Shader.Find("Standard");
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -22,10 +22,10 @@ namespace SanVero
             Color trim = Color.Lerp(wallColor, Color.white, 0.32f);
             Color dark = new Color(0.16f, 0.19f, 0.21f);
 
-            var body = new PartMesh("Facade", root.transform, Material(wallColor));
-            var windows = new PartMesh("Glazing", root.transform, Material(glass));
-            var details = new PartMesh("Architectural Details", root.transform, Material(trim));
-            var accents = new PartMesh("Ground Floor", root.transform, Material(dark));
+            var body = new PartMesh("Facade", root.transform, CreateMaterial(wallColor));
+            var windows = new PartMesh("Glazing", root.transform, CreateMaterial(glass));
+            var details = new PartMesh("Architectural Details", root.transform, CreateMaterial(trim));
+            var accents = new PartMesh("Ground Floor", root.transform, CreateMaterial(dark));
 
             float w = size.x, h = size.y, d = size.z;
             body.Box(new Vector3(0, h * 0.5f, 0), new Vector3(w, h, d));
