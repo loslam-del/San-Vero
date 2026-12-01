@@ -99,7 +99,7 @@ namespace SanVero
 
         private void Update()
         {
-            if (driver == null) return;
+            if (driver == null || Time.timeScale <= 0f) return;
             if (Input.GetKeyDown(KeyCode.F)) ExitDriver();
             float speed = body.velocity.magnitude * 3.6f;
             float steerInput = Application.isMobilePlatform ? mobileSteer : Input.GetAxis("Horizontal");
@@ -120,7 +120,7 @@ namespace SanVero
 
         private void OnGUI()
         {
-            if (!Application.isMobilePlatform || driver == null) return;
+            if (!Application.isMobilePlatform || driver == null || Time.timeScale <= 0f) return;
             mobileSteer = 0f;
             mobileThrottle = 0f;
             mobileBrake = false;
