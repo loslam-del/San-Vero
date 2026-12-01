@@ -841,9 +841,6 @@ func _build_humanoid_model(
     var hair_mat := StandardMaterial3D.new()
     hair_mat.albedo_color = hair_color
     hair_mat.roughness = 0.95
-    var shoe_mat := StandardMaterial3D.new()
-    shoe_mat.albedo_color = Color(0.075, 0.09, 0.11)
-    shoe_mat.roughness = 0.86
 
     # Jacket / hoodie torso with a small collar and front seam.
     var torso := _capsule_visual(root, Vector3(0.0, 1.34, 0.0), 0.315, 0.94, shirt_color)
@@ -912,8 +909,7 @@ func _build_humanoid_model(
         hip.add_child(knee)
         var shin := _capsule_visual(knee, Vector3(0.0, -0.16, 0.0), 0.102, 0.43, pants_color)
         shin.material_override = pants_mat
-        var shoe := _add_box_visual(knee, Vector3(0.0, -0.405, -0.09), Vector3(0.29, 0.16, 0.42), Color(0.075, 0.09, 0.11))
-        shoe.material_override = shoe_mat
+        _add_box_visual(knee, Vector3(0.0, -0.405, -0.09), Vector3(0.29, 0.16, 0.42), Color(0.075, 0.09, 0.11))
         _add_box_visual(knee, Vector3(0.0, -0.315, -0.105), Vector3(0.27, 0.035, 0.28), Color(0.82, 0.82, 0.76))
         leg_pivots.append(hip)
 
