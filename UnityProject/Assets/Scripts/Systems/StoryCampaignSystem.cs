@@ -220,7 +220,7 @@ namespace SanVero
             objectiveIndex++;
             if (actorName == "Sealed metro terminal" && player != null)
             {
-                player.TeleportTo(new Vector3(-92f, -8.5f, -86f), 0f);
+                player.TeleportTo(new Vector3(-92f, -9.5f, -86f), 0f);
                 notice = "Metro service restored temporarily. Follow the signal below the city.";
             }
             else if (actorName == "Underground signal" && player != null)
@@ -230,9 +230,10 @@ namespace SanVero
             }
             PlayerPrefs.SetInt("SanVero.Campaign.Objective", objectiveIndex);
             PlayerPrefs.Save();
-            notice = objectiveIndex >= objectiveNames.Length
-                ? "Chapter 1 complete — the mystery beneath San Vero has only begun."
-                : "Objective complete: " + objectiveNames[objectiveIndex - 1];
+            if (objectiveIndex >= objectiveNames.Length)
+                notice = "Chapter 1 complete — the mystery beneath San Vero has only begun.";
+            else if (actorName != "Sealed metro terminal")
+                notice = "Objective complete: " + objectiveNames[objectiveIndex - 1];
         }
 
         public void SwitchHero()
@@ -312,6 +313,8 @@ namespace SanVero
             if (GUI.Button(new Rect(width - 250f, 18f, 72f, 38f), "MAP [M]")) mapOpen = !mapOpen;
             if (GUI.Button(new Rect(width - 172f, 18f, 72f, 38f), "JOURNAL [J]")) journalOpen = !journalOpen;
             if (GUI.Button(new Rect(width - 94f, 18f, 76f, 38f), "HERO [H]")) heroPanelOpen = !heroPanelOpen;
+            if (GUI.Button(new Rect(width - 250f, 62f, 108f, 36f), "SWITCH")) SwitchHero();
+            if (GUI.Button(new Rect(width - 134f, 62f, 116f, 36f), "ABILITY")) UseAbility();
             GUI.Label(new Rect(20f, height - 34f, 560f, 24f), notice + "    |    Switch: TAB    Ability: F", smallStyle);
 
             if (mapOpen) DrawMap(width, height);
