@@ -25,7 +25,7 @@ func get_game_hour() -> int:
 
 func get_hero_stats(hero_name:String="")->Dictionary:
     var key:=hero_name if hero_name!="" else active_hero
-    return HERO_STATS.get(key,HERO_STATS["Niko"]).duplicate(true)
+    return HERO_STATS.get(key,HERO_STATS["Miku"]).duplicate(true)
 func add_secret(secret_name:String)->void:
     if not discovered_secrets.has(secret_name):
         discovered_secrets.append(secret_name)
