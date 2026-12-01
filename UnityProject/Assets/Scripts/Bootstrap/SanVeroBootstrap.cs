@@ -24,6 +24,8 @@ namespace SanVero
 
             ConfigureLighting();
             gameObject.AddComponent<DeviceSystem>();
+            gameObject.AddComponent<SkillProgression>();
+            gameObject.AddComponent<WantedSystem>();
 
             var city = new GameObject("City Slice");
             city.transform.SetParent(transform, false);
