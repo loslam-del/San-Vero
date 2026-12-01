@@ -302,6 +302,8 @@ namespace SanVero
         private string notice = "Welcome to San Vero";
         private void Update()
         {
+            SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
+            if (world != null && !world.GameStarted) return;
             if (Input.GetKeyDown(KeyCode.Tab)) SwitchHero();
             if (Input.GetKeyDown(KeyCode.F)) UseAbility();
             if (Input.GetKeyDown(KeyCode.M)) mapOpen = !mapOpen;
@@ -319,6 +321,8 @@ namespace SanVero
 
         private void OnGUI()
         {
+            SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
+            if (world != null && !world.GameStarted) return;
             EnsureStyles();
             float scale = Mathf.Clamp(Screen.width / 1100f, 0.72f, 1.15f);
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
