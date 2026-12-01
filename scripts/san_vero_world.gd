@@ -66,6 +66,71 @@ class HeroPortrait extends Control:
         draw_circle(Vector2(w * 0.595, h * 0.45), h * 0.018, Color(0.07, 0.08, 0.09))
         draw_arc(Vector2(w * 0.5, h * 0.51), h * 0.065, 0.12, PI - 0.12, 12, Color(0.38, 0.16, 0.15), 1.4)
 
+class MobileActionButton extends Control:
+    signal tapped
+    signal held_changed(held: bool)
+    var text_value := ""
+    var tint := Color(0.18, 0.55, 0.66)
+    var finger := -1
+    var mouse_held := false
+    var is_pressed := false
+
+    func _ready() -> void:
+        mouse_filter = Control.MOUSE_FILTER_STOP
+        focus_mode = Control.FOCUS_NONE
+
+    func _gui_input(event: InputEvent) -> void:
+        if event is InputEventScreenTouch:
+            if event.pressed and finger == -1:
+                finger = event.index
+                is_pressed = true
+                tapped.emit()
+                held_changed.emit(true)
+                accept_event()
+                queue_redraw()
+            elif not event.pressed and event.index == finger:
+                finger = -1
+                is_pressed = false
+                held_changed.emit(false)
+                accept_event()
+                queue_redraw()
+        elif event is InputEventScreenDrag and event.index == finger:
+            if not Rect2(Vector2.ZERO, size).has_point(event.position):
+                finger = -1
+                is_pressed = false
+                held_changed.emit(false)
+                accept_event()
+                queue_redraw()
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            if event.pressed and not mouse_held:
+                mouse_held = true
+                is_pressed = true
+                tapped.emit()
+                held_changed.emit(true)
+                accept_event()
+                queue_redraw()
+            elif not event.pressed and mouse_held:
+                mouse_held = false
+                is_pressed = false
+                held_changed.emit(false)
+                accept_event()
+                queue_redraw()
+
+    func _draw() -> void:
+        var style := StyleBoxFlat.new()
+        style.bg_color = tint.darkened(0.34 if is_pressed else 0.55)
+        style.border_color = tint.lightened(0.20)
+        style.set_border_width_all(2)
+        style.set_corner_radius_all(13)
+        draw_style_box(style, Rect2(Vector2.ZERO, size))
+        var font := ThemeDB.fallback_font
+        if font == null:
+            return
+        var font_size := 15
+        var text_width := font.get_string_size(text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+        var baseline := (size.y + font.get_height(font_size)) * 0.5 - font.get_descent(font_size)
+        draw_string(font, Vector2((size.x - text_width) * 0.5, baseline), text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.95, 0.98, 0.98))
+
 var player: CharacterBody3D
 var player_visual: Node3D
 var camera_pivot: Node3D
@@ -1442,7 +1507,10 @@ func _build_hud() -> void:
 
 
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
-    var button := _make_button(text_value, Vector2.ZERO, Vector2(144, 58))
+    var button := MobileActionButton.new()
+    button.text_value = text_value
+    button.tint = Color(0.82, 0.57, 0.22) if text_value == "ПРЫЖОК" else Color(0.18, 0.55, 0.66)
+    button.custom_minimum_size = Vector2(144, 58)
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
@@ -1451,14 +1519,15 @@ func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) 
     button.offset_right = offset.x + 144
     button.offset_top = offset.y
     button.offset_bottom = offset.y + 58
-    _tint_action_button(button, Color(0.82, 0.57, 0.22) if text_value == "ПРЫЖОК" else Color(0.18, 0.55, 0.66))
-    button.mouse_filter = Control.MOUSE_FILTER_STOP
-    button.button_down.connect(callback)
+    button.tapped.connect(callback)
     hud.add_child(button)
 
 
 func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -> void:
-    var button := _make_button(text_value, Vector2.ZERO, Vector2(144, 58))
+    var button := MobileActionButton.new()
+    button.text_value = text_value
+    button.tint = Color(0.20, 0.48, 0.62)
+    button.custom_minimum_size = Vector2(144, 58)
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
@@ -1467,21 +1536,8 @@ func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -
     button.offset_right = offset.x + 144
     button.offset_top = offset.y
     button.offset_bottom = offset.y + 58
-    _tint_action_button(button, Color(0.20, 0.48, 0.62))
-    button.button_down.connect(func(): callback.call(true))
-    button.button_up.connect(func(): callback.call(false))
+    button.held_changed.connect(callback)
     hud.add_child(button)
-
-
-func _tint_action_button(button: Button, tint: Color) -> void:
-    var normal := button.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
-    normal.bg_color = tint.darkened(0.55)
-    normal.border_color = tint.lightened(0.20)
-    button.add_theme_stylebox_override("normal", normal)
-    var hover := normal.duplicate() as StyleBoxFlat
-    hover.bg_color = tint.darkened(0.36)
-    button.add_theme_stylebox_override("hover", hover)
-    button.add_theme_stylebox_override("pressed", hover)
 
 
 func _build_start_menu() -> void:
