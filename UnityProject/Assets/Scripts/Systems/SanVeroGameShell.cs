@@ -24,6 +24,7 @@ namespace SanVero
         private StoryCampaignSystem story;
         private FirstPersonController player;
         private PlayerVitalsSystem vitals;
+        private DayNightCycle cityClock;
         private GUIStyle title;
         private GUIStyle subtitle;
         private GUIStyle body;
@@ -49,6 +50,7 @@ namespace SanVero
             story = FindFirstObjectByType<StoryCampaignSystem>();
             player = FindFirstObjectByType<FirstPersonController>();
             vitals = FindFirstObjectByType<PlayerVitalsSystem>();
+            cityClock = FindFirstObjectByType<DayNightCycle>();
         }
 
         private void Update()
@@ -236,6 +238,13 @@ namespace SanVero
             GUI.color = Color.white;
 
             if (showMinimap) DrawMiniMap(new Rect(w - 188f, 112f, 164f, 132f));
+            DrawMissionCompass(new Rect(w * 0.39f, 82f, w * 0.22f, 34f));
+            if (cityClock != null)
+            {
+                int hour = Mathf.FloorToInt(cityClock.CurrentHour);
+                int minute = Mathf.FloorToInt((cityClock.CurrentHour - hour) * 60f);
+                GUI.Label(new Rect(w - 190f, 78f, 170f, 24f), "CITY TIME  " + hour.ToString("00") + ":" + minute.ToString("00"), muted);
+            }
             float controlsY = h - 68f;
             if (GUI.Button(new Rect(w * 0.38f, controlsY, 82f, 46f), "MAP")) story?.ToggleMap();
             if (GUI.Button(new Rect(w * 0.38f + 90f, controlsY, 100f, 46f), "JOURNAL")) story?.ToggleJournal();
@@ -252,6 +261,19 @@ namespace SanVero
                 GUI.Label(new Rect(w - 310f, h - 38f, 290f, 24f), "WASD / LEFT STICK: MOVE   •   MOUSE / RIGHT: LOOK", muted);
             if (Time.time < toastUntil)
                 GUI.Label(new Rect(w * 0.35f, h * 0.82f, w * 0.3f, 32f), toast, subtitle);
+        }
+
+        private void DrawMissionCompass(Rect rect)
+        {
+            if (player == null || story == null || story.CurrentObjectiveIndex >= 5) return;
+            Vector3 offset = story.CurrentObjectivePosition - player.transform.position;
+            float distance = offset.magnitude;
+            Vector3 flatDirection = Vector3.ProjectOnPlane(offset, Vector3.up);
+            float angle = Vector3.SignedAngle(player.transform.forward, flatDirection, Vector3.up);
+            Panel(rect, new Color(0.025f, 0.055f, 0.075f, 0.78f));
+            GUI.Label(new Rect(rect.x + 8f, rect.y + 5f, 28f, 22f), "▲", subtitle);
+            GUI.Label(new Rect(rect.x + 36f, rect.y + 5f, rect.width - 44f, 22f),
+                "MISSION  " + Mathf.RoundToInt(distance) + " m   •   " + Mathf.RoundToInt(angle) + "°", body);
         }
 
         private string WantedStars()
