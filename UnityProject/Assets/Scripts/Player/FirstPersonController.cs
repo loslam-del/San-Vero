@@ -32,6 +32,7 @@ namespace SanVero
         private float vehicleCameraYaw;
         private float vehicleCameraPitch;
         private float heroSpeedMultiplier = 1f;
+        private float peakFallSpeed;
 
         private void Awake()
         {
@@ -75,14 +76,28 @@ namespace SanVero
             if (horizontal.sqrMagnitude > 1f) horizontal.Normalize();
 
             float speed = (sprintHeld ? sprintSpeed : walkSpeed) * heroSpeedMultiplier;
-            if (controller.isGrounded && verticalSpeed < 0f) verticalSpeed = -2f;
-            if (jumpQueued && controller.isGrounded) verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            bool groundedBeforeMove = controller.isGrounded;
+            if (groundedBeforeMove && verticalSpeed < 0f)
+            {
+                verticalSpeed = -2f;
+                peakFallSpeed = 0f;
+            }
+            if (jumpQueued && groundedBeforeMove) verticalSpeed = Mathf.Sqrt(jumpHeight * -2f * gravity);
             jumpQueued = false;
             verticalSpeed += gravity * Time.deltaTime;
 
             Vector3 velocity = horizontal * speed;
             velocity.y = verticalSpeed;
+            if (!groundedBeforeMove && verticalSpeed < 0f)
+                peakFallSpeed = Mathf.Max(peakFallSpeed, -verticalSpeed);
             controller.Move(velocity * Time.deltaTime);
+            bool groundedAfterMove = controller.isGrounded;
+            if (groundedAfterMove && !groundedBeforeMove && peakFallSpeed > 13.5f)
+            {
+                PlayerVitalsSystem vitals = GetComponent<PlayerVitalsSystem>();
+                if (vitals != null) vitals.ApplyDamage(Mathf.Clamp((peakFallSpeed - 13.5f) * 4.5f, 0f, 70f));
+            }
+            if (groundedAfterMove) peakFallSpeed = 0f;
         }
 
         private void ReadDesktopInput()
@@ -231,6 +246,8 @@ namespace SanVero
             Ray ray = playerCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             if (Physics.Raycast(ray, out RaycastHit hit, 3.2f))
             {
+                HealthStation healthStation = hit.collider.GetComponentInParent<HealthStation>();
+                if (healthStation != null) { healthStation.Interact(); return; }
                 DoorInteractable door = hit.collider.GetComponentInParent<DoorInteractable>();
                 if (door != null) { door.Interact(); return; }
                 VehicleController vehicle = hit.collider.GetComponentInParent<VehicleController>();
