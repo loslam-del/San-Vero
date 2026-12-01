@@ -29,6 +29,7 @@ namespace SanVero
             gameObject.AddComponent<SkillProgression>();
             gameObject.AddComponent<WantedSystem>();
             gameObject.AddComponent<SaveSlotSystem>();
+            StoryCampaignSystem campaign = gameObject.AddComponent<StoryCampaignSystem>();
 
             var city = new GameObject("City Slice");
             city.transform.SetParent(transform, false);
@@ -39,6 +40,7 @@ namespace SanVero
             player.transform.position = new Vector3(0f, 1.1f, -24f);
             player.AddComponent<CharacterController>();
             player.AddComponent<FirstPersonController>();
+            campaign.Build(city.transform);
 
             var cycle = gameObject.AddComponent<DayNightCycle>();
             cycle.SetTime(10.5f);
