@@ -92,11 +92,22 @@ jobs:
 
       - name: Main scene smoke test
         run: |
-          godot --headless --path . --quit-after 8 --verbose > /tmp/godot-smoke.log 2>&1 || { cat /tmp/godot-smoke.log; exit 1; }
-          if grep -E "SCRIPT ERROR:|Failed to load script" /tmp/godot-smoke.log; then
+          godot --headless --path . --quit-after 180 --verbose > /tmp/godot-smoke.log 2>&1 || { cat /tmp/godot-smoke.log; exit 1; }
+          if grep -E "SCRIPT ERROR:|Failed to load script|ERROR:" /tmp/godot-smoke.log; then
             cat /tmp/godot-smoke.log
             exit 1
           fi
+          if ! grep -F "[ANIME_NPCS] Spawned 5 unique anime-model NPCs" /tmp/godot-smoke.log; then
+            echo "::error::The runtime did not spawn all five distinct anime NPCs."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          if ! grep -F "[MIKU_ARM] Extracted " /tmp/godot-smoke.log; then
+            echo "::error::The runtime did not extract a real skinned arm from the Miku GLB."
+            cat /tmp/godot-smoke.log
+            exit 1
+          fi
+          echo "Verified: five distinct anime NPCs and Miku's real skinned first-person arm."
 
       - name: Export Android ARM64 debug APK
         run: |
