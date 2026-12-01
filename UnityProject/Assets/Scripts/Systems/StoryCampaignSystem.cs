@@ -79,6 +79,21 @@ namespace SanVero
             }
         }
 
+        public void RestoreSaveState(int savedObjective, int savedHero, bool savedSecret)
+        {
+            objectiveIndex = Mathf.Clamp(savedObjective, 0, objectiveNames.Length);
+            activeHero = (HeroIdentity)Mathf.Clamp(savedHero, 0, 2);
+            secretRevealed = savedSecret;
+            campaignStarted = objectiveIndex > 0;
+            PlayerPrefs.SetInt("SanVero.Campaign.Objective", objectiveIndex);
+            PlayerPrefs.SetInt("SanVero.Campaign.Started", campaignStarted ? 1 : 0);
+            PlayerPrefs.SetInt("SanVero.Campaign.Secret", secretRevealed ? 1 : 0);
+            PlayerPrefs.SetInt("SanVero.Hero", (int)activeHero);
+            PlayerPrefs.Save();
+            ApplyHero();
+            notice = "Campaign progress restored";
+        }
+
         public void ToggleMap() => mapOpen = !mapOpen;
         public void ToggleJournal() => journalOpen = !journalOpen;
         public void ToggleHeroPanel() => heroPanelOpen = !heroPanelOpen;
