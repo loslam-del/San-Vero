@@ -269,7 +269,7 @@ namespace SanVero
             Rect status = new Rect(w * 0.34f, 16f, w * 0.30f, 54f);
             Panel(status, new Color(0.025f, 0.055f, 0.075f, 0.82f));
             GUI.Label(new Rect(status.x + 14f, status.y + 6f, status.width * 0.38f, 24f),
-                "SAN VERO  •  ALPHA 2", subtitle);
+                "SAN VERO  •  FIRST ALPHA PREVIEW", subtitle);
             GUI.Label(new Rect(status.x + status.width * 0.52f, status.y + 7f, status.width * 0.44f, 24f),
                 "$" + (economy != null ? economy.Balance.ToString("N0") : "0") + "    " + WantedStars(), body);
 
