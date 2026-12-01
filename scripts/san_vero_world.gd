@@ -220,8 +220,6 @@ var hud: CanvasLayer
 var start_layer: CanvasLayer
 var character_select_layer: CanvasLayer
 var settings_layer: CanvasLayer
-var hero_preview_viewport: SubViewport
-var hero_preview_root: Node3D
 var hero_preview_model: Node3D
 var selected_hero_label: Label
 var pause_layer: CanvasLayer
@@ -2541,7 +2539,7 @@ func _build_start_menu() -> void:
         var model := _instantiate_character_asset(str(model_data["path"]), model_holder, 2.18)
         if is_instance_valid(model):
             model.rotation.y = deg_to_rad(-8.0)
-            _set_external_character_animation(model, false)
+            _attach_character_preview_driver(menu_world, model)
         else:
             push_error("Menu character model missing: " + str(model_data["path"]))
 
@@ -2691,7 +2689,7 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     var model := _instantiate_character_asset(model_path, stage, 2.05)
     if is_instance_valid(model):
         model.rotation.y = deg_to_rad(-8.0)
-        _attach_character_preview_driver(menu_world, model)
+        _attach_character_preview_driver(stage, model)
     else:
         push_error("Character selection preview model missing: " + model_path)
 
