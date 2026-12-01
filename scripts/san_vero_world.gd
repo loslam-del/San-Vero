@@ -2921,12 +2921,8 @@ func _hero_model_path(hero: String) -> String:
     match hero:
         "Miku":
             return "res://assets/characters/anime_npcs/miku_nakano.glb"
-        "Shibu":
-            return "res://assets/characters/anime_npcs/Darkness_Shibu.glb"
         "Vivi":
             return "res://assets/characters/anime_npcs/Vivi.glb"
-        "Vita":
-            return "res://assets/characters/anime_npcs/Vita.glb"
         "Victoria":
             return "res://assets/characters/anime_npcs/Victoria_Rubin.glb"
         _:
