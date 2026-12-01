@@ -19,10 +19,11 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Landscape Android orientation and touch/mouse input.
 - A generated first city slice with a central fountain plaza, roads, sidewalks, facade-detailed buildings and a bridge approach.
 - A small day/night cycle.
+- A data layer for the in-game smartphone and home PC: app catalog, storage limits, PC RAM/CPU/GPU requirements, upgrades, condition and repair persistence.
 - Canonical design specification in `../SAN_VERO_DESIGN_SPEC.md`.
 
 ## Important boundaries
-This is the start of the Unity implementation, not a finished open world. The generated city is a playable architectural blockout with facade detail; final bespoke character, vehicle, prop, texture and interior assets still need to be authored/imported. Android APK export and device testing have not yet been run. No build is claimed until it has actually been produced and tested.
+This is the start of the Unity implementation, not a finished open world. The generated city is an early architectural slice with facade detail; final bespoke character, vehicle, prop, texture and interior assets still need to be authored/imported. The device system currently provides data and compatibility rules, not the finished phone/desktop interfaces. Android APK export and device testing have not yet been run. No build is claimed until it has actually been produced and tested.
 
 ## Existing work
 The Godot prototype on `main` contains reference implementations and design notes for the smartphone, PC hardware and apps, device repair, NPC schedules, vehicles, music, inventory, saves and other systems. Port those systems deliberately rather than deleting or silently replacing them.
