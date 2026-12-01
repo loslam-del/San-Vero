@@ -2,12 +2,14 @@ extends Node
 signal track_changed(track_name:String)
 signal playback_changed(is_playing:bool)
 var _player:AudioStreamPlayer
+var volume_linear:float=0.72
 var _tracks:Array[AudioStream]=[]
 var _names:Array[String]=[]
 var _index:int=-1
 func _ready()->void:
     _player=AudioStreamPlayer.new()
     add_child(_player)
+    set_volume(volume_linear)
     _player.finished.connect(play_next)
     reload_library()
 func reload_library()->void:
@@ -55,3 +57,8 @@ func current_track_name()->String:
     return _names[_index]
 func has_tracks()->bool:
     return not _tracks.is_empty()
+
+func set_volume(value: float) -> void:
+    volume_linear = clampf(value, 0.0, 1.0)
+    if is_instance_valid(_player):
+        _player.volume_db = -80.0 if volume_linear <= 0.001 else linear_to_db(volume_linear)
