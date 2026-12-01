@@ -215,7 +215,7 @@ namespace SanVero
             float h = Screen.height;
             GUI.color = Color.white;
 
-            Rect status = new Rect(w * 0.32f, 16f, w * 0.36f, 54f);
+            Rect status = new Rect(w * 0.34f, 16f, w * 0.30f, 54f);
             Panel(status, new Color(0.025f, 0.055f, 0.075f, 0.82f));
             GUI.Label(new Rect(status.x + 14f, status.y + 6f, status.width * 0.38f, 24f),
                 "SAN VERO  •  ALPHA 2", subtitle);
@@ -232,15 +232,7 @@ namespace SanVero
             GUI.DrawTexture(new Rect(health.x + 12f, health.y + 31f, (health.width - 24f) * hp, 13f), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
-            if (showMinimap) DrawMiniMap(new Rect(w - 188f, 84f, 164f, 132f));
-            if (story != null)
-            {
-                Rect objective = new Rect(18f, 86f, Mathf.Min(350f, w * 0.32f), 74f);
-                Panel(objective, new Color(0.025f, 0.055f, 0.075f, 0.78f));
-                GUI.Label(new Rect(objective.x + 12f, objective.y + 5f, objective.width - 24f, 20f), "CURRENT MISSION", subtitle);
-                GUI.Label(new Rect(objective.x + 12f, objective.y + 29f, objective.width - 24f, 40f), story.CurrentObjective, body);
-            }
-
+            if (showMinimap) DrawMiniMap(new Rect(w - 188f, 112f, 164f, 132f));
             float controlsY = h - 68f;
             if (GUI.Button(new Rect(w * 0.38f, controlsY, 82f, 46f), "MAP")) story?.ToggleMap();
             if (GUI.Button(new Rect(w * 0.38f + 90f, controlsY, 100f, 46f), "JOURNAL")) story?.ToggleJournal();
