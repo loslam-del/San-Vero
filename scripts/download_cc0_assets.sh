@@ -40,7 +40,7 @@ fetch_asset car-kit truck.glb assets/vehicles/truck.glb ab33daad2e0b7d32f4ab1016
 fetch_asset car-kit suv-luxury.glb assets/vehicles/suv.glb 804c8660db7a08ee2debece31e4f487567c3d83e
 fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b16f6e4e2ea902
 
-# Pedestrian models are supplied by the project owner in assets/characters/anime_npcs.
+# Additional pedestrian models are downloaded from the CC0 anime collection below.
 
 # CC0 anime-style VRM characters from Broadside 2037.
 # Each source page identifies the individual avatar as CC0 and the model as rigged VRM 0.x.
