@@ -1,0 +1,101 @@
+# San Vero — canonical design specification
+
+This document consolidates the user's approved answers from questions 1–100 and earlier project discussions. If a future feature conflicts with this document, preserve the approved canon or ask before changing it.
+
+## Core identity
+- Original 3D open-world single-player sandbox/adventure for Android.
+- Unity 6 is the intended implementation direction; the existing Godot prototype on `main` is preserved as a reference.
+- Landscape orientation; first-person camera.
+- Bright, saturated, detailed cartoon-realistic visual direction with modern architecture.
+- Funny, chaotic street atmosphere balanced with a meaningful mystery story.
+- High priority on model quality, architectural detail, materials, interiors, vehicles, character animation and physics—not merely anti-aliasing.
+- The city should feel active, but not overcrowded. Random street events are frequent.
+- Strong player freedom; story is optional alongside sandbox activities.
+
+## City geography
+- San Vero mysteriously appeared in 1476 and is independent of every state.
+- A large peninsula, sea on three sides, connected to Eurasia by one enormous automobile bridge.
+- The bridge leads to a closed/restricted territory; the player cannot leave the playable city through it.
+- Large city with spacious districts and 8–12 major districts.
+- Small modern business skyline, small historic district, mixed affluent district, small poorer district, large industrial zone, port with cargo and tourist areas, two large beaches, tourist district with hotels and entertainment.
+- Several large parks, small canals, many accessible rooftops, no surrounding islands.
+- A small city airport and freight-only railway.
+- Several major underground environments: metro, tunnels, sewers and bunkers.
+- Full metro network with 11–20 stations; trains run automatically on a timetable. Only major stations need distinct bespoke designs.
+- Grand central square with fountains and monuments.
+- The abandoned gold mine is beneath the old district and is reached through the metro. Exact entrance puzzle/route remains undecided.
+- The mine is a large underground complex and the most memorable district/location.
+
+## Buildings and city services
+- Modern architecture dominates; nearly every building should have a unique identity.
+- Mix of detached houses, apartment buildings and larger residential complexes.
+- Player can enter practically all buildings.
+- Interiors should have medium detail overall, with bespoke detail for important places.
+- Player can buy houses/apartments, rent available homes, repair, remodel and furnish their home.
+- Many types of shops, several huge malls, cafes, restaurants and food venues.
+- Ordinary small gas stations.
+- Garages support repairs, tuning, appearance changes and performance upgrades.
+- Several hospitals.
+- Police use a wanted-star system inspired by the broad readability of Dude Theft Wars.
+- Fire service has a simplified callout/response system.
+- Schools and universities are visitable and have activities.
+- Many different jobs can be taken.
+- Cinemas, arcades, amusement parks, water parks, sports facilities and clubs.
+- All available hotel rooms can be rented/used.
+- Public transport: buses, trams, taxis and metro.
+
+## Main cast and story canon from earlier chats
+- Niko, Sunny and Miku are friends and share a cluttered home.
+- The house can be cleaned, repaired, upgraded and furnished as story progress continues.
+- The existing project notes describe three distinct playable heroes: Niko is balanced, Sunny is nimble and small, Miku is observant. Character switching and character-specific exploration/puzzles were previously planned; reconcile this with the latest approved answer that the player begins as a predefined main hero. Do not assume character switching is removed without asking.
+- A criminal gang and the abandoned mine are major story threads.
+- The mine was abandoned after reports of an unknown creature. It may be real or a legend; keep the mystery unresolved until the story reveals it.
+- Story tone balances absurd humor and serious mystery.
+
+## Player and life simulation
+- The player character is predefined; body/face are not customizable. Clothing can be changed.
+- Outfit selection has many ready-made looks; clothes can be purchased, found and unlocked through tasks.
+- Accessories are limited to hats/headwear and glasses.
+- Progression has full levels and skills; attributes depend on learned skills.
+- Health recovery: food, rest and hospitals.
+- Sleep is an optional activity, not a mandatory survival meter.
+- Food gives temporary bonuses rather than imposing a mandatory hunger system.
+- Most pedestrians can be spoken to. NPCs have daily routines and jobs, shopping, rest and walks.
+- Friendship system with NPCs; only story companions can accompany the player.
+- Cats and dogs can be fed, petted and played with.
+- Many realistic character animations; sitting, lying down, dancing, using objects, gestures and facial expressions.
+- A dedicated emote wheel.
+- In-game smartphone with apps; the exact app selection from question 97 remains unanswered.
+- Player earns and spends money; everyday activities include sport, walking, shopping and leisure.
+- The user's answer to question 100 was that the already established freedom level is sufficient; do not add another complexity layer without need.
+
+## Smartphone and PC systems from prior chats and existing prototype
+- The smartphone and home PC are actual gameplay systems, not decorative props.
+- Smartphone has app catalog, app sizes, finite storage, install/uninstall and hardware limitations. The earlier prototype began with 128 GB; a previous discussion requested moving the intended starting storage to 256 GB. Resolve in implementation in favor of 256 GB unless the user corrects it.
+- Phone app catalog may include map, messages, camera/gallery, music, marketplace, bank, contacts, calendar, notes, weather, flashlight, compass and voice memo. The exact question-97 selection is still open.
+- Home PC has finite SSD storage, RAM, CPU and GPU. Programs have storage and hardware requirements. Incompatible software cannot be installed/launched.
+- The earlier PC prototype began with 512 GB SSD and 8 GB RAM; the user previously discussed 1 TB SSD and 32 GB RAM as requirements for the high-end San Vero World Editor app.
+- PC components can be upgraded: SSD, RAM, CPU, GPU. Devices can wear down; player can self-maintain or pay a technician.
+- The previous Godot prototype already has data logic for devices, apps, phone model collection, phone cosmetics, repairs, component upgrades, storage limits and save persistence. Port and improve these systems rather than discard them.
+- In-game computer should eventually have a desktop interface and usable programs; the old prototype explicitly noted this as incomplete.
+
+## Other previous systems to preserve as design requirements
+- Touch-friendly inventory with items, equipment, implants, food, evidence, quest items and clothing; quick slots, search, filters, sorting and home storage.
+- Quest journal with main story, side quests, mysteries, evidence archive, character stories and completed entries.
+- Secret cybernetic auctions with original fictional implants; upgrades should be fictional gameplay mechanics, balanced with trade-offs.
+- Original smartphone collection/store with fictional manufacturers and models, cases and wallpapers.
+- Music player that can scan the user's added music files, play/pause, skip tracks and advance automatically.
+- Three local save slots were prototyped in Godot; preserve robust save/load in Unity.
+- Random city anomalies and discoveries.
+- Large NPC population and daily schedules; scale population carefully for Android.
+- Enterable buildings, interactive interiors, drivable vehicles, waterfront/boats, destructible props and physics sandbox.
+- Police wanted-star system, simplified fire response, hospitals and city services.
+- A beta-test panel and diagnostic report are desirable for later testing.
+
+## Development principles
+1. Do not overwrite or delete the Godot prototype on `main`.
+2. Build the Unity version incrementally in `UnityProject/` on the `unity-foundation` branch.
+3. Keep a working playable slice at every milestone.
+4. Clearly distinguish implemented, partial, planned and untested features.
+5. Never claim an APK was built or tested unless an actual build and device/runtime test occurred.
+6. Replace procedural blockout visuals with bespoke assets as the art pipeline progresses; facade details in code are a starting point, not final production art.
