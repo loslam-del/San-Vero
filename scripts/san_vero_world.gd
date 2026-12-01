@@ -1599,7 +1599,7 @@ func _build_vehicles() -> void:
         vehicle_list.append(vehicle)
 
 func _build_npcs() -> void:
-    var names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита", "Даня", "Кира", "Лев", "Мила"]
+    var base_names := ["Элиас", "Мара", "Том", "Лина", "Рен", "Сора", "Виктор", "Ника", "Оскар", "Вера", "Артём", "Юна", "Павел", "Ира", "Макс", "Рита", "Даня", "Кира", "Лев", "Мила"]
     var positions: Array[Vector3] = [
         Vector3(-125,1,-55),Vector3(-76,1,55),Vector3(-108,1,-16),Vector3(-90,1,-36),
         Vector3(-55,1,-105),Vector3(-125,1,95),Vector3(78,1,162),Vector3(95,1,-95),
@@ -1607,12 +1607,18 @@ func _build_npcs() -> void:
         Vector3(-150,1,-120),Vector3(-20,1,-150),Vector3(-174,1,-80),Vector3(145,1,-50),
         Vector3(-80,1,145),Vector3(90,1,145),Vector3(165,1,-145),Vector3(-160,1,30)
     ]
+    var npc_count := 100
     var colors := [Color(0.72,0.38,0.24),Color(0.25,0.58,0.42),Color(0.28,0.42,0.7),Color(0.7,0.35,0.58),Color(0.68,0.58,0.25),Color(0.25,0.55,0.58)]
     var skin_colors := [Color(0.82,0.65,0.5),Color(0.55,0.38,0.28),Color(0.91,0.73,0.58)]
-    for i in range(names.size()):
+    for i in range(npc_count):
+        var anchor_index := i % positions.size()
+        var group_index := int(i / positions.size())
+        var angle := float(i) * 2.39996323
+        var radius := 2.5 + float(group_index) * 1.65 + rng.randf_range(-0.65, 0.65)
+        var spawn_position: Vector3 = positions[anchor_index] + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
         var npc := CharacterBody3D.new()
-        npc.name = names[i]
-        npc.position = positions[i]
+        npc.name = "%s_%02d" % [base_names[i % base_names.size()], i + 1]
+        npc.position = spawn_position
         var shape_node := CollisionShape3D.new()
         var shape := CapsuleShape3D.new()
         shape.radius = 0.32
@@ -1644,7 +1650,7 @@ func _build_npcs() -> void:
         npc.set_meta("anim_phase", rng.randf_range(0.0, TAU))
         npc.set_meta("anim_state", "idle")
         npc.set_meta("anim_timer", rng.randf_range(1.0, 4.0))
-        var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
+        var roam := 4.0 if base_names[i % base_names.size()] in ["Элиас", "Мара", "Виктор"] else 14.0
         npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
         add_child(npc)
         npcs.append(npc)
@@ -1671,7 +1677,8 @@ func _update_npcs(delta: float) -> void:
         if npc.has_meta("external_character"):
             _animate_external_character_state(npc.get_meta("external_character") as Node3D, anim_state, anim_phase)
         if not walking:
-            var roam := 4.0 if npc.name in ["Элиас", "Мара", "Виктор"] else 16.0
+            var short_roam := npc.name.begins_with("Элиас") or npc.name.begins_with("Мара") or npc.name.begins_with("Виктор")
+            var roam := 4.0 if short_roam else 16.0
             target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
             npc.set_meta("walk_target", target)
         else:
