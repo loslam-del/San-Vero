@@ -162,7 +162,16 @@ namespace SanVero
                 float z = -depth * 0.5f + (i + 0.5f) * depth / sideColumns;
                 float x = side * (width * 0.5f + 0.035f);
                 glass.Box(new Vector3(x, y, z), new Vector3(0.09f, windowHeight, windowWidth));
-                trim.Box(new Vector3(x, y - windowHeight * 0.5f - 0.07f, z), new Vector3(0.16f, 0.12f, windowWidth + 0.18f));
+                float frame = 0.11f;
+                trim.Box(new Vector3(x, y - windowHeight * 0.5f - frame * 0.5f, z),
+                    new Vector3(0.18f, frame, windowWidth + frame * 2f));
+                trim.Box(new Vector3(x, y + windowHeight * 0.5f + frame * 0.5f, z),
+                    new Vector3(0.18f, frame, windowWidth + frame * 2f));
+                trim.Box(new Vector3(x, y, z - windowWidth * 0.5f - frame * 0.5f),
+                    new Vector3(0.18f, windowHeight + frame * 2f, frame));
+                trim.Box(new Vector3(x, y, z + windowWidth * 0.5f + frame * 0.5f),
+                    new Vector3(0.18f, windowHeight + frame * 2f, frame));
+                trim.Box(new Vector3(x, y, z), new Vector3(0.19f, windowHeight, 0.055f));
             }
         }
 
