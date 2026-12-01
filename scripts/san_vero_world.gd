@@ -43,20 +43,11 @@ class MiniMapDisplay extends Control:
     var world_position := Vector3.ZERO
     var heading := 0.0
     var large_map := false
-    const HALF := 210.0
+    const HALF := 60.0
     const ROAD := Color(0.20, 0.25, 0.27)
     const MAIN_ROAD := Color(0.72, 0.62, 0.40)
     const LAND := Color(0.15, 0.25, 0.22)
     const WATER := Color(0.035, 0.105, 0.15)
-    const POIS := [
-        {"name":"CITY HALL","pos":Vector2(-63,-147),"mark":"H"},
-        {"name":"HOTEL AURELIA","pos":Vector2(63,-147),"mark":"★"},
-        {"name":"FRIENDS' HOUSE","pos":Vector2(-63,147),"mark":"⌂"},
-        {"name":"AUTO WORKS","pos":Vector2(63,147),"mark":"A"},
-        {"name":"MINI MARKET","pos":Vector2(-63,105),"mark":"S"},
-        {"name":"DINER","pos":Vector2(63,105),"mark":"D"},
-        {"name":"GAS STATION","pos":Vector2(145,-20),"mark":"G"}
-    ]
     func _world_to_map(p: Vector2, area: Rect2) -> Vector2:
         return Vector2(area.position.x + (p.x + HALF) / (HALF * 2.0) * area.size.x,
             area.position.y + (p.y + HALF) / (HALF * 2.0) * area.size.y)
@@ -64,59 +55,31 @@ class MiniMapDisplay extends Control:
         var bounds := Rect2(Vector2.ZERO, size)
         draw_rect(bounds, WATER)
         var inset := 8.0 if large_map else 4.0
-        var area := Rect2(Vector2(inset,inset), size - Vector2(inset*2.0,inset*2.0))
-        # Land silhouette and shoreline, aligned to the actual 420 x 420 island road grid.
-        var land := PackedVector2Array([
-            _world_to_map(Vector2(-188,-175),area),_world_to_map(Vector2(-164,-202),area),
-            _world_to_map(Vector2(155,-196),area),_world_to_map(Vector2(190,-165),area),
-            _world_to_map(Vector2(202,145),area),_world_to_map(Vector2(174,184),area),
-            _world_to_map(Vector2(-155,190),area),_world_to_map(Vector2(-194,158),area)
-        ])
-        draw_colored_polygon(land, LAND)
-        draw_polyline(land + PackedVector2Array([land[0]]), Color(0.30,0.57,0.52), 2.0 if large_map else 1.0, true)
-        # Exact major roads from _build_island_roads(), not a decorative random grid.
-        for x in [-168.0,-126.0,-84.0,-42.0,42.0,84.0,126.0,168.0]:
-            var a := _world_to_map(Vector2(x,-175),area)
-            var b := _world_to_map(Vector2(x,175),area)
-            draw_line(a,b,ROAD,5.0 if large_map else 1.5)
-        for z in [-168.0,-126.0,-84.0,-42.0,42.0,84.0,126.0,168.0]:
-            var a := _world_to_map(Vector2(-175,z),area)
-            var b := _world_to_map(Vector2(175,z),area)
-            draw_line(a,b,ROAD,5.0 if large_map else 1.5)
-        for x in [-147.0,-105.0,-63.0,63.0,105.0,147.0]:
-            for z in [-147.0,-63.0,21.0,105.0,147.0]:
-                var p := _world_to_map(Vector2(x,z),area)
-                var q := _world_to_map(Vector2(x,z+35.0),area)
-                draw_line(p,q,Color(0.29,0.34,0.31,0.9),2.2 if large_map else 0.8)
-        # District blocks and labels correspond to the world generation coordinates.
-        var district_data := [
-            {"name":"OLD TOWN","pos":Vector2(-105,-105)},
-            {"name":"RESIDENTIAL","pos":Vector2(-105,63)},
-            {"name":"CITY CENTER","pos":Vector2(105,-105)},
-            {"name":"INDUSTRIAL","pos":Vector2(105,63)}
-        ]
-        for district in district_data:
-            var p := _world_to_map(district["pos"],area)
-            draw_circle(p, 5.0 if large_map else 2.0, Color(0.76,0.67,0.48))
-            if large_map:
-                draw_string(ThemeDB.fallback_font,p+Vector2(8,4),str(district["name"]),HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color(0.84,0.88,0.78))
-        for poi in POIS:
-            var p := _world_to_map(poi["pos"],area)
-            draw_circle(p, 7.0 if large_map else 3.2, Color(0.96,0.70,0.30))
-            if large_map:
-                draw_string(ThemeDB.fallback_font,p+Vector2(9,5),str(poi["mark"])+"  "+str(poi["name"]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color(0.97,0.91,0.74))
-        var player_pos := _world_to_map(Vector2(world_position.x,world_position.z),area)
-        var direction := Vector2(sin(heading),-cos(heading))
+        var area := Rect2(Vector2(inset, inset), size - Vector2(inset * 2.0, inset * 2.0))
+        var top_left := _world_to_map(Vector2(-58.0, -52.0), area)
+        var bottom_right := _world_to_map(Vector2(58.0, 52.0), area)
+        draw_rect(Rect2(top_left, bottom_right - top_left), Color(0.28, 0.31, 0.31))
+        draw_rect(Rect2(top_left, bottom_right - top_left), Color(0.78, 0.66, 0.43), false, 2.0)
+        # One rectangle represents the QA platform; no old city roads or POIs.
+        for x in [-36.0, -24.0, -12.0, 12.0, 24.0, 36.0]:
+            draw_line(_world_to_map(Vector2(x, -35.0), area), _world_to_map(Vector2(x, -18.0), area), Color(0.88, 0.86, 0.74), 2.0 if large_map else 1.0)
+        for i in range(16):
+            var npc_pos := _world_to_map(Vector2(-34.0 + float(i) * 4.5, 29.0), area)
+            draw_circle(npc_pos, 5.0 if large_map else 2.2, Color(0.92, 0.66, 0.78))
+        for x in [-24.0, -12.0, 0.0, 12.0, 24.0]:
+            var car_pos := _world_to_map(Vector2(x, -23.0), area)
+            draw_rect(Rect2(car_pos - Vector2(4, 3), Vector2(8, 6)), Color(0.86, 0.73, 0.38))
+        var player_pos := _world_to_map(Vector2(world_position.x, world_position.z), area)
+        var direction := Vector2(sin(heading), -cos(heading))
         var tip := player_pos + direction * (18.0 if large_map else 9.0)
         var left := player_pos + direction.rotated(2.45) * (9.0 if large_map else 5.0)
         var right := player_pos + direction.rotated(-2.45) * (9.0 if large_map else 5.0)
-        draw_colored_polygon(PackedVector2Array([tip,left,right]),Color(0.22,0.96,0.82))
-        draw_circle(player_pos, 5.0 if large_map else 2.5, Color(0.95,1.0,0.94))
+        draw_colored_polygon(PackedVector2Array([tip, left, right]), Color(0.22, 0.96, 0.82))
+        draw_circle(player_pos, 5.0 if large_map else 2.5, Color(0.95, 1.0, 0.94))
         if large_map:
-            draw_rect(Rect2(Vector2(14,size.y-72),Vector2(size.x-28,54)),Color(0.015,0.035,0.045,0.94))
-            var legend := "▲ ТЫ     ━ ДОРОГИ     ● МЕСТА     H МЭРИЯ     ★ ОТЕЛЬ     ⌂ ДОМ     A АВТОСЕРВИС"
-            draw_string(ThemeDB.fallback_font,Vector2(26,size.y-39),legend,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color(0.88,0.92,0.88))
-            draw_string(ThemeDB.fallback_font,Vector2(18,25),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color(0.96,0.94,0.82))
+            draw_rect(Rect2(Vector2(14, size.y - 72), Vector2(size.x - 28, 54)), Color(0.015, 0.035, 0.045, 0.94))
+            draw_string(ThemeDB.fallback_font, Vector2(26, size.y - 39), "▲ ТЫ     ● NPC     ▰ МАШИНЫ", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.88, 0.92, 0.88))
+            draw_string(ThemeDB.fallback_font, Vector2(18, 25), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.96, 0.94, 0.82))
 
 
 class MenuBackdrop extends Control:
@@ -1974,10 +1937,10 @@ func _slap() -> void:
         first_person_prop.visible = false
     var tween := create_tween()
     tween.set_parallel(true)
-    tween.tween_property(slap_pivot, "position", Vector3(0.02, -0.31, -0.96), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    tween.tween_property(slap_pivot, "position", Vector3(0.02, -0.30, -1.05), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     tween.tween_property(slap_pivot, "rotation", Vector3(-0.22, 0.0, -0.32), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     tween.chain().set_parallel(true)
-    tween.tween_property(slap_pivot, "position", Vector3(0.34, -0.43, -0.40), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(slap_pivot, "position", Vector3(0.30, -0.42, -0.62), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     tween.tween_property(slap_pivot, "rotation", Vector3(0.0, 0.0, -0.10), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     tween.chain().tween_callback(func():
         slap_busy = false
