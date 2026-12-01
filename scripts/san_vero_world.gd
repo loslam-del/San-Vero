@@ -1,4 +1,5 @@
 extends Node3D
+# Mobile-first pass: landscape layout, buffered jump and cleaner hero proportions.
 ## San Vero — rebuilt playable vertical slice. Procedural island, town grid,
 ## rural district, third-person controller, vehicles, pickups and touch HUD.
 
