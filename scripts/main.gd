@@ -187,7 +187,7 @@ func _build_ui() -> void:
 	hud.add_child(back)
 
 	var slap := Button.new()
-	slap.text = "МАХНУТЬ"
+	slap.text = "УДАР"
 	slap.position = Vector2(1040, 540)
 	slap.size = Vector2(190, 120)
 	slap.add_theme_font_size_override("font_size", 26)
