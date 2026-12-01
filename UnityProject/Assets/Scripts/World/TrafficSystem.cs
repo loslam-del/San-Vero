@@ -175,7 +175,7 @@ namespace SanVero
 
             Vector3 current = transform.position;
             Vector3 forward = transform.forward;
-            Vector3 castOrigin = current + forward * 2.55f + Vector3.up * 0.7f;
+            Vector3 castOrigin = current + forward * 2.95f + Vector3.up * 0.7f;
             bool blocked = false;
             if (Physics.SphereCast(castOrigin, 0.55f, forward, out RaycastHit hit, 7.5f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
@@ -202,7 +202,7 @@ namespace SanVero
             foreach (Transform wheel in wheels)
             {
                 if (wheel != transform && wheel.name == "Traffic Wheel")
-                    wheel.localRotation = Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(wheelSpin, 0f, 0f);
+                    wheel.localRotation = Quaternion.Euler(0f, wheelSpin, 90f);
             }
         }
 
