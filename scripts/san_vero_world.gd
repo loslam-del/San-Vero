@@ -1608,20 +1608,6 @@ func _animate_procedural_npc(limbs: Array, state: String, phase: float) -> void:
         left_leg.rotation.x = -gait
         right_leg.rotation.x = gait
 
-func _build_physics_props() -> void:
-    for i in range(24):
-        var prop := RigidBody3D.new()
-        prop.name = "PhysicsCrate_%02d" % i
-        prop.position = Vector3(rng.randf_range(-48, 48), 1.0, rng.randf_range(-44, 44))
-        var shape_node := CollisionShape3D.new()
-        var shape := BoxShape3D.new()
-        shape.size = Vector3(0.9, 0.9, 0.9)
-        shape_node.shape = shape
-        prop.add_child(shape_node)
-        _add_box_visual(prop, Vector3.ZERO, Vector3(0.9, 0.9, 0.9), Color(0.47, 0.31, 0.17))
-        add_child(prop)
-        pickups.append(prop)
-
 func _refresh_context_action() -> void:
     if not is_instance_valid(action_button) or not game_started or game_paused:
         return
