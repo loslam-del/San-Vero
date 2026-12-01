@@ -65,7 +65,7 @@ namespace SanVero
             DayNightCycle clock = GetComponent<DayNightCycle>();
             if (clock != null) clock.SetTime(10.5f);
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
-            if (player != null) player.TeleportTo(new Vector3(0f, 1.1f, -24f), 0f);
+            if (player != null) player.ResetForNewGame(new Vector3(0f, 1.1f, -24f), 0f);
         }
 
         public void ReturnToMainMenu()
@@ -73,7 +73,11 @@ namespace SanVero
             GameStarted = false;
             Time.timeScale = 0f;
             FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
-            if (controller != null) controller.enabled = false;
+            if (controller != null)
+            {
+                controller.ExitCurrentVehicle();
+                controller.enabled = false;
+            }
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
