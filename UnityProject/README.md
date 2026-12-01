@@ -65,4 +65,11 @@ The first alpha is a testable public milestone, not a feature-complete version. 
 ## Building the Android APK
 The supported Android build uses Unity 6.0.0f1 and targets arm64. GitHub Actions runs source validation first, then invokes `SanVero.Editor.BuildCommand.BuildAndroid` and uploads `UnityProject/build/Android/SanVero.apk` as the `San-Vero-Android-arm64` workflow artifact.
 
-The repository owner must add a Unity Personal license XML as the GitHub Actions repository secret named `UNITY_LICENSE` (Settings → Secrets and variables → Actions). The build intentionally fails with a clear message if that secret is absent. The APK is not considered built until the Unity workflow succeeds and the artifact has been verified and installed on a real Android device.
+The repository owner must add these encrypted GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
+- `UNITY_LICENSE`: contents of the Unity Personal `.ulf` license file.
+- `UNITY_EMAIL`: Unity account email.
+- `UNITY_PASSWORD`: Unity account password. Never paste account credentials into chat or commit them to the repository.
+
+A separate `Request Unity 6 Personal activation file` workflow produces the CI machine's `.alf` activation request as a short-lived artifact. Use that request with Unity's official license activation process to obtain the `.ulf` file, then store the file contents and account credentials only as GitHub Actions secrets. If Unity's Personal license portal does not offer manual activation for the account, activation must be completed through Unity Hub on a computer; the build cannot bypass Unity licensing.
+
+The build intentionally stops with a clear error if any required secret is absent. After adding them, run `Build San Vero Android APK (Unity 6)` manually from the Actions tab. The APK is not considered built until the Unity workflow succeeds and the artifact has been verified and installed on a real Android device.
