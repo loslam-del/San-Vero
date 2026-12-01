@@ -131,7 +131,7 @@ namespace SanVero
         public bool TryUninstall(string appId, DeviceKind kind)
         {
             List<string> installed = kind == DeviceKind.Smartphone ? Data.phoneApps : Data.pcApps;
-            if (kind == DeviceKind.Smartphone && new[] { "map", "messages", "camera" }.Contains(appId)) return false;
+            if (kind == DeviceKind.Smartphone && (appId == "map" || appId == "messages" || appId == "camera")) return false;
             bool removed = installed.Remove(appId);
             if (removed) Save();
             return removed;
