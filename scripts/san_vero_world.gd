@@ -2830,7 +2830,7 @@ func _build_character_select_menu() -> void:
     print("[CHARACTER_SELECT] Four unique characters configured; three cards fit in the viewport at once.")
 
     var card_scroller := ScrollContainer.new()
-    card_scroller.custom_minimum_size = Vector2(0, 285)
+    card_scroller.custom_minimum_size = Vector2(0, 370)
     card_scroller.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     card_scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     card_scroller.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
