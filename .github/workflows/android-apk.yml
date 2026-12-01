@@ -67,6 +67,10 @@ jobs:
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
           cp /root/.config/godot/editor_settings-4.5.tres "$HOME/.config/godot/editor_settings-4.5.tres"
 
+      - name: Download and verify CC0 3D assets
+        run: |
+          bash scripts/download_cc0_assets.sh
+
       - name: Import project and parse all scripts
         run: |
           godot --headless --editor --path . --quit --verbose > /tmp/godot-import.log 2>&1 || { cat /tmp/godot-import.log; exit 1; }
