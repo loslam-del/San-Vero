@@ -27,6 +27,7 @@ namespace SanVero
         private int lookFinger = -1;
         private Vector2 moveOrigin;
         private Vector2 previousLookPosition;
+        private VehicleController currentVehicle;
 
         private void Awake()
         {
@@ -52,6 +53,13 @@ namespace SanVero
 
         private void Update()
         {
+            if (currentVehicle != null)
+            {
+                lookInput = new Vector2(Input.GetAxis("Mouse X") * mouseSensitivity,
+                                        Input.GetAxis("Mouse Y") * mouseSensitivity);
+                ApplyLook();
+                return;
+            }
             ReadDesktopInput();
             ReadTouchInput();
             ApplyLook();
@@ -165,9 +173,16 @@ namespace SanVero
             GUI.Box(new Rect(24f, Screen.height - 174f, 190f, 150f), "MOVE");
             GUI.Box(new Rect(Screen.width * 0.55f, 24f, Screen.width * 0.36f, Screen.height - 210f), "LOOK");
             GUI.color = new Color(0.12f, 0.18f, 0.22f, 0.82f);
-            if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "JUMP")) jumpQueued = true;
-            if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 262f, 148f, 96f), "INTERACT")) TryInteract();
-            sprintTouchHeld = GUI.RepeatButton(new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f), "RUN");
+            if (currentVehicle == null)
+            {
+                if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "JUMP")) jumpQueued = true;
+                if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 262f, 148f, 96f), "INTERACT")) TryInteract();
+                sprintTouchHeld = GUI.RepeatButton(new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f), "RUN");
+            }
+            else if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "EXIT CAR"))
+            {
+                currentVehicle.ExitDriver();
+            }
             GUI.color = old;
         }
 
@@ -178,8 +193,35 @@ namespace SanVero
             if (Physics.Raycast(ray, out RaycastHit hit, 3.2f))
             {
                 DoorInteractable door = hit.collider.GetComponentInParent<DoorInteractable>();
-                if (door != null) door.Interact();
+                if (door != null) { door.Interact(); return; }
+                VehicleController vehicle = hit.collider.GetComponentInParent<VehicleController>();
+                if (vehicle != null) vehicle.Interact(this);
             }
+        }
+
+        public void EnterVehicle(VehicleController vehicle, Transform seat)
+        {
+            currentVehicle = vehicle;
+            moveInput = Vector2.zero;
+            controller.enabled = false;
+            transform.SetParent(seat, false);
+            transform.localPosition = Vector3.zero;
+            playerCamera.transform.SetParent(seat, false);
+            playerCamera.transform.localPosition = new Vector3(0f, 1.22f, -0.08f);
+            playerCamera.transform.localRotation = Quaternion.identity;
+        }
+
+        public void ExitVehicle(VehicleController vehicle, Vector3 position)
+        {
+            if (currentVehicle != vehicle) return;
+            transform.SetParent(null, true);
+            transform.position = position;
+            transform.rotation = Quaternion.Euler(0f, vehicle.transform.eulerAngles.y, 0f);
+            playerCamera.transform.SetParent(transform, false);
+            playerCamera.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+            playerCamera.transform.localRotation = Quaternion.identity;
+            controller.enabled = true;
+            currentVehicle = null;
         }
 
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
