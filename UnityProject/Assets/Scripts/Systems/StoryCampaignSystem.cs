@@ -360,7 +360,7 @@ namespace SanVero
         private void Update()
         {
             SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
-            if (world != null && !world.GameStarted) return;
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             if (Input.GetKeyDown(KeyCode.Tab)) SwitchHero();
             if (Input.GetKeyDown(KeyCode.F)) UseAbility();
             if (Input.GetKeyDown(KeyCode.M)) mapOpen = !mapOpen;
