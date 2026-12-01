@@ -38,3 +38,24 @@ Source: Broadside 2037 free anime VRM collection, published by Vector Meldrew an
 - Adagio #243 — https://broadside2037.com/free-vrchat-avatars/anime-pink-hair-adagio-243
 
 The downloader obtains each VRM archive from the corresponding Broadside character ID, extracts the VRM payload, validates the GLB container header, and reports its SHA-256 digest. The game uses these downloaded files as pedestrian models. CC0 1.0 permits reuse without attribution; this list is provided for provenance.
+## CC0 anime character models
+
+Four distinct VRoid beta sample characters are bundled at build time from the pinned
+`madjin/vrm-samples` mirror. Pixiv's official VRoid FAQ identifies β Ver
+AvatarSample_1, _2, _3 and _4 as CC0; the mirror filenames used here are
+Darkness_Shibu (the Darkness variant of sample 1), Vivi (sample 2), Vita
+(sample 3), and Victoria_Rubin (sample 4).
+
+Official license confirmation:
+- https://vroid.pixiv.help/hc/en-us/articles/4402614652569-Do-Vroid-Studio-s-sample-models-come-with-conditions-of-use
+- https://vroid.pixiv.help/hc/en-us/articles/360012381793-%CE%B2-Ver-AvatarSample-1
+- https://vroid.pixiv.help/hc/en-us/articles/360014900273-%CE%B2-Ver-AvatarSample-2
+- https://vroid.pixiv.help/hc/en-us/articles/360014900113-%CE%B2-Ver-AvatarSample-3
+- https://vroid.pixiv.help/hc/en-us/articles/360014900233-%CE%B2-Ver-AvatarSample-4
+
+Source mirror: https://github.com/madjin/vrm-samples
+Pinned source commit: e16eb187100149a315ad92c3c9968f1d5baa6c7d.
+The build verifies each downloaded file against its Git blob SHA before import.
+The game spawns one NPC for each distinct model; it does not disguise recolored
+copies as separate characters.
+
