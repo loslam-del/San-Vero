@@ -243,7 +243,23 @@ namespace SanVero
             car.transform.localPosition = position;
             car.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             CreateCarPart(car.transform, "Car Body", new Vector3(0f, 0.72f, 0f), new Vector3(4.2f, 0.85f, 1.9f), paint);
-            CreateCarPart(car.transform, "Car Cabin", new Vector3(-0.15f, 1.38f, 0f), new Vector3(2.25f, 0.85f, 1.58f), new Color(0.13f, 0.23f, 0.29f));
+            CreateCarPart(car.transform, "Car Cabin Frame", new Vector3(-0.15f, 1.35f, 0f), new Vector3(2.25f, 0.72f, 1.58f), Color.Lerp(paint, Color.black, 0.12f));
+            CreateCarPart(car.transform, "Car Roof", new Vector3(-0.15f, 1.76f, 0f), new Vector3(1.82f, 0.18f, 1.5f), paint);
+            GameObject windshield = CreateCarPart(car.transform, "Front Windshield", new Vector3(0.82f, 1.42f, 0f), new Vector3(0.12f, 0.72f, 1.42f), new Color(0.08f, 0.19f, 0.25f));
+            windshield.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+            GameObject rearGlass = CreateCarPart(car.transform, "Rear Window", new Vector3(-1.1f, 1.42f, 0f), new Vector3(0.12f, 0.68f, 1.38f), new Color(0.08f, 0.19f, 0.25f));
+            rearGlass.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreateCarPart(car.transform, "Side Window Front", new Vector3(0.35f, 1.45f, side * 0.8f), new Vector3(0.72f, 0.5f, 0.06f), new Color(0.08f, 0.19f, 0.25f));
+                CreateCarPart(car.transform, "Side Window Rear", new Vector3(-0.55f, 1.45f, side * 0.8f), new Vector3(0.62f, 0.5f, 0.06f), new Color(0.08f, 0.19f, 0.25f));
+                CreateCarPart(car.transform, "Door Handle", new Vector3(-0.1f, 1.0f, side * 0.97f), new Vector3(0.35f, 0.08f, 0.05f), new Color(0.72f, 0.72f, 0.68f));
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                CreateCarPart(car.transform, "Headlight", new Vector3(2.13f, 0.82f, side * 0.58f), new Vector3(0.08f, 0.28f, 0.48f), new Color(1f, 0.88f, 0.58f));
+                CreateCarPart(car.transform, "Tail Light", new Vector3(-2.13f, 0.82f, side * 0.58f), new Vector3(0.08f, 0.3f, 0.42f), new Color(0.8f, 0.08f, 0.06f));
+            }
             CreateCarPart(car.transform, "Front Bumper", new Vector3(2.12f, 0.48f, 0f), new Vector3(0.2f, 0.3f, 1.8f), new Color(0.16f, 0.18f, 0.2f));
             CreateCarPart(car.transform, "Rear Bumper", new Vector3(-2.12f, 0.48f, 0f), new Vector3(0.2f, 0.3f, 1.8f), new Color(0.16f, 0.18f, 0.2f));
             for (int x = -1; x <= 1; x += 2)
@@ -260,7 +276,7 @@ namespace SanVero
             car.AddComponent<VehicleController>();
         }
 
-        private void CreateCarPart(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color)
+        private GameObject CreateCarPart(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
             part.name = name;
@@ -268,6 +284,7 @@ namespace SanVero
             part.transform.localPosition = localPosition;
             part.transform.localScale = scale;
             part.GetComponent<Renderer>().sharedMaterial = BuildingArchitect.CreateMaterial(color);
+            return part;
         }
 
         private GameObject CreateBox(string name, Vector3 position, Vector3 scale, Color color)
