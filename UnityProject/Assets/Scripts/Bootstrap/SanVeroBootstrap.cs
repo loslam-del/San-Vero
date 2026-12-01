@@ -31,6 +31,8 @@ namespace SanVero
         {
             if (!worldBuilt) BuildWorld();
             GameStarted = true;
+            FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
+            if (controller != null) controller.enabled = true;
             Time.timeScale = 1f;
             Cursor.lockState = Application.isMobilePlatform ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = Application.isMobilePlatform;
@@ -50,6 +52,8 @@ namespace SanVero
         public void ReturnToMainMenu()
         {
             GameStarted = false;
+            FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
+            if (controller != null) controller.enabled = false;
             Time.timeScale = 1f;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
