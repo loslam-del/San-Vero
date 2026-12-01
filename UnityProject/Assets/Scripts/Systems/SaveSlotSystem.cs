@@ -83,7 +83,7 @@ namespace SanVero
         {
             SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
             if (world != null && !world.GameStarted) return;
-            if (Application.isMobilePlatform && GUI.Button(new Rect(Screen.width - 132f, 20f, 112f, 52f), "SAVES"))
+            if (Application.isMobilePlatform && GUI.Button(new Rect(18f, 194f, 112f, 44f), "SAVES"))
                 menuOpen = !menuOpen;
             if (!menuOpen) return;
 
