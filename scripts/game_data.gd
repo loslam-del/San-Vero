@@ -3,12 +3,12 @@ signal day_changed(new_day: int)
 var current_day:int=1
 var elapsed_day_seconds:float=0.0
 var day_length_seconds:float=600.0
-var active_hero:String="Miku"
+var active_hero:String="Shibu"
 var money:int=100
 var discovered_secrets:Array=[]
 var completed_city_jobs:Array=[]
 const HERO_STATS={
-"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":7,"observation":10},
+"Shibu":{"strength":8,"speed":5,"endurance":8,"agility":4,"driving":5,"observation":5},
 "Vivi":{"strength":4,"speed":8,"endurance":5,"agility":9,"driving":5,"observation":6},
 "Victoria":{"strength":6,"speed":6,"endurance":7,"agility":6,"driving":8,"observation":7}
 }
