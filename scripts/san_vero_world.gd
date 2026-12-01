@@ -1233,7 +1233,16 @@ func _get_model_bounds(root: Node3D) -> AABB:
         var mesh_node := child as MeshInstance3D
         if mesh_node == null or mesh_node.mesh == null:
             continue
-        var relative_transform: Transform3D = root.global_transform.affine_inverse() * mesh_node.global_transform
+        # Compose local transforms from the mesh back to root. This also works
+        # while a preview/NPC is being assembled outside the active scene tree.
+        var relative_transform := Transform3D.IDENTITY
+        var cursor: Node3D = mesh_node
+        while cursor != root:
+            relative_transform = cursor.transform * relative_transform
+            var next_node := cursor.get_parent() as Node3D
+            if next_node == null:
+                break
+            cursor = next_node
         var local_bounds: AABB = mesh_node.get_aabb()
         var mesh_bounds := AABB()
         var first_corner := true
@@ -2599,7 +2608,7 @@ func _build_start_menu() -> void:
     var menu_camera := Camera3D.new()
     menu_camera.position = Vector3(0.0, 2.15, 11.6)
     menu_camera.fov = 38.0
-    menu_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
+    menu_camera.look_at_from_position(menu_camera.position, Vector3(0.0, 1.05, 0.0), Vector3.UP)
     menu_world.add_child(menu_camera)
     menu_camera.current = true
 
@@ -2743,14 +2752,13 @@ func _close_settings_menu() -> void:
 
 func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
     var rig_skeletons: Array = model.find_children("*", "Skeleton3D", true, false)
-    if rig_skeletons.is_empty():
-        push_error("Selected menu model has no skeleton and cannot be animated: " + model.name)
-        return
+    # Some imported character assets are static meshes without a Skeleton3D.
+    # The preview driver still applies subtle root-level idle motion to those.
     var driver := CharacterPreviewDriver.new()
     driver.character_root = model
     driver.animation_callback = Callable(self, "_animate_external_character_state")
     parent.add_child(driver)
-    print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name, " (rigs: ", rig_skeletons.size(), ")")
+    print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name, " (skeleton rigs: ", rig_skeletons.size(), ", root-motion fallback enabled)")
 
 
 func _build_original_hero_preview(parent: Node3D, hero: String) -> Node3D:
