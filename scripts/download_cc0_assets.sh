@@ -42,4 +42,48 @@ fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b1
 
 # Pedestrian models are supplied by the project owner in assets/characters/anime_npcs.
 
+# CC0 anime-style VRM characters from Broadside 2037.
+# Each source page identifies the individual avatar as CC0 and the model as rigged VRM 0.x.
+# Godot's glTF importer reads the GLB container; VRM files use the same GLB container.
+fetch_anime_vrm() {
+  local avatar_id="$1" slug="$2"
+  local target="assets/characters/anime_npcs/${slug}.glb"
+  local archive entry magic
+  archive="$(mktemp)"
+  mkdir -p "$(dirname "$target")"
+  echo "Downloading CC0 anime character #${avatar_id} -> ${target}"
+  curl --fail --location --silent --show-error \
+    --retry 5 --retry-all-errors --connect-timeout 20 --max-time 180 \
+    -A "SanVero asset downloader/1.0" \
+    "https://broadside2037.com/api/vrm/${avatar_id}?download=1" -o "$archive"
+  unzip -t "$archive" >/dev/null
+  entry="$(unzip -Z1 "$archive" | awk 'tolower($0) ~ /\\.vrm$/ { print; exit }')"
+  if [[ -z "$entry" ]]; then
+    echo "No VRM model found in downloaded archive for #${avatar_id}" >&2
+    unzip -Z1 "$archive" >&2
+    rm -f "$archive"
+    exit 1
+  fi
+  unzip -p "$archive" "$entry" > "$target"
+  rm -f "$archive"
+  magic="$(head -c 4 "$target")"
+  if [[ "$magic" != "glTF" || ! -s "$target" ]]; then
+    echo "Invalid GLB/VRM payload for #${avatar_id}" >&2
+    rm -f "$target"
+    exit 1
+  fi
+  sha256sum "$target"
+}
+
+# Anime-style characters with rigged humanoid skeletons and facial expressions.
+fetch_anime_vrm 5392 ximena
+fetch_anime_vrm 6272 heloise
+fetch_anime_vrm 6361 yama
+fetch_anime_vrm 3494 maelle
+fetch_anime_vrm 1833 neve
+fetch_anime_vrm 100 activity
+fetch_anime_vrm 3016 perseus
+fetch_anime_vrm 5361 valery
+fetch_anime_vrm 243 adagio
+
 echo "All CC0 environment, vehicle and character assets downloaded and verified."
