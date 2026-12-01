@@ -145,7 +145,8 @@ namespace SanVero
         private bool IsTouchOnActionButton(Vector2 screenPosition)
         {
             Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
-            return new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(guiPosition);
+            return new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(guiPosition) ||
+                   new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f).Contains(guiPosition);
         }
 
         private void OnGUI()
