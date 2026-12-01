@@ -1393,7 +1393,7 @@ func _animate_external_character_state(root: Node3D, state: String, phase: float
         "cheer": ["cheer", "celebrate", "victory"],
         "dance": ["dance", "groove"],
         "sit": ["sit", "sitting"],
-        "look": ["look", "turn", "idle"],
+        "look": ["look", "turn"],
         "read": ["read", "book"],
         "shrug": ["shrug"],
         "clap": ["clap", "applause"],
@@ -1413,6 +1413,23 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
     else:
         skeletons = root.find_children("*", "Skeleton3D", true, false)
         root.set_meta("cached_skeletons", skeletons)
+    if skeletons.is_empty():
+        if not root.has_meta("animation_base_position"):
+            root.set_meta("animation_base_position", root.position)
+            root.set_meta("animation_base_rotation", root.rotation)
+        var base_position: Vector3 = root.get_meta("animation_base_position")
+        var base_rotation: Vector3 = root.get_meta("animation_base_rotation")
+        root.position = base_position
+        root.rotation = base_rotation
+        if state == "walk" or state == "run":
+            root.position.y += absf(sin(phase * (2.0 if state == "run" else 1.4))) * 0.035
+        elif state == "dance":
+            root.rotation.z += sin(phase * 2.0) * 0.08
+            root.rotation.y += sin(phase) * 0.10
+        elif state == "wave" or state == "talk" or state == "cheer":
+            root.rotation.z += sin(phase * 2.5) * 0.045
+        else:
+            root.position.y += sin(phase * 1.6) * 0.008
     for skeleton_node in skeletons:
         if not is_instance_valid(skeleton_node):
             continue
@@ -1428,9 +1445,10 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
             var axis := Vector3.RIGHT
             if bone_name.contains("head") or bone_name.contains("neck"):
                 axis = Vector3.UP
-                if state == "phone":
+                if state == "phone" or state == "read":
+                    axis = Vector3.RIGHT
                     angle = 0.22
-                elif state == "wave" or state == "talk":
+                elif state == "wave" or state == "talk" or state == "look":
                     angle = sin(phase * 0.7) * 0.12
                 else:
                     angle = sin(phase * 0.45) * 0.10
@@ -1478,10 +1496,6 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
                     angle = sin(phase * 2.0 + side) * 0.22
             if absf(angle) > 0.001:
                 skeleton.set_bone_pose_rotation(bone_index, Quaternion(axis, angle))
-
-
-func _set_external_character_animation_legacy(root: Node3D, walking: bool) -> void:
-    _set_external_character_animation(root, walking)
 
 func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
