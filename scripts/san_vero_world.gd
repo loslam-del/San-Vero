@@ -106,6 +106,11 @@ var shirt_material: StandardMaterial3D
 var hair_material: StandardMaterial3D
 var pants_material: StandardMaterial3D
 var skin_material: StandardMaterial3D
+var hero_hair_cap: MeshInstance3D
+var hero_fringe: MeshInstance3D
+var hero_hair_left: MeshInstance3D
+var hero_hair_right: MeshInstance3D
+var hero_bow: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -920,16 +925,22 @@ func _build_humanoid_model(
     # the silhouette reads as hair rather than oversized ears.
     var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.235, skin_color)
     head.scale = Vector3(0.94, 1.08, 0.92)
-    var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
+    hero_hair_cap = _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
+    var hair_cap := hero_hair_cap
     hair_cap.scale = Vector3(1.03, 0.66, 1.02)
     hair_cap.material_override = hair_mat
-    var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
+    hero_fringe = _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
+    var fringe := hero_fringe
     fringe.scale = Vector3(1.18, 0.48, 0.58)
     fringe.material_override = hair_mat
     for side in [-1.0, 1.0]:
         var lock := _mesh_sphere_node(root, Vector3(side * 0.175, 2.055, -0.035), 0.09, hair_color)
         lock.scale = Vector3(0.72, 1.18, 0.78)
         lock.material_override = hair_mat
+        if side < 0.0:
+            hero_hair_left = lock
+        else:
+            hero_hair_right = lock
     for eye_x in [-0.082, 0.082]:
         _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.207), 0.026, Color(0.97, 0.95, 0.88))
         _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.229), 0.013, Color(0.07, 0.09, 0.12))
@@ -1777,19 +1788,52 @@ func _build_pause_menu() -> void:
 func _select_hero(hero: String) -> void:
     hero_name = hero
     GameData.active_hero = hero
+    if is_instance_valid(hero_bow):
+        hero_bow.queue_free()
+    hero_bow = null
     match hero:
         "Sunny":
             shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
             hair_material.albedo_color = Color(0.36, 0.19, 0.08)
             pants_material.albedo_color = Color(0.16, 0.22, 0.31)
+            hero_hair_cap.scale = Vector3(1.08, 0.58, 1.02)
+            hero_fringe.position.x = 0.075
+            hero_fringe.scale = Vector3(1.42, 0.42, 0.62)
+            hero_hair_left.scale.y = 0.88
+            hero_hair_right.scale.y = 0.88
         "Miku":
             shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
             hair_material.albedo_color = Color(0.12, 0.09, 0.20)
             pants_material.albedo_color = Color(0.19, 0.16, 0.28)
+            hero_hair_cap.scale = Vector3(1.03, 0.72, 1.02)
+            hero_fringe.position.x = -0.045
+            hero_fringe.scale = Vector3(1.35, 0.52, 0.66)
+            hero_hair_left.position.y = 1.91
+            hero_hair_right.position.y = 1.91
+            hero_hair_left.scale.y = 3.0
+            hero_hair_right.scale.y = 3.0
+            hero_bow = Node3D.new()
+            hero_bow.name = "MikuHairBow"
+            player_visual.get_node("StylizedHero").add_child(hero_bow)
+            var bow_mat := StandardMaterial3D.new()
+            bow_mat.albedo_color = Color(0.94, 0.52, 0.68)
+            bow_mat.roughness = 0.78
+            var bow_left := _mesh_sphere_node(hero_bow, Vector3(-0.15, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
+            bow_left.scale = Vector3(1.25, 0.58, 0.42)
+            var bow_right := _mesh_sphere_node(hero_bow, Vector3(0.0, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
+            bow_right.scale = Vector3(1.25, 0.58, 0.42)
+            _mesh_sphere_node(hero_bow, Vector3(-0.075, 2.31, -0.015), 0.055, Color(0.98, 0.76, 0.55))
         _:
             shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
             hair_material.albedo_color = Color(0.075, 0.055, 0.045)
             pants_material.albedo_color = Color(0.10, 0.13, 0.19)
+            hero_hair_cap.scale = Vector3(1.03, 0.66, 1.02)
+            hero_fringe.position.x = 0.0
+            hero_fringe.scale = Vector3(1.18, 0.48, 0.58)
+            hero_hair_left.position.y = 2.055
+            hero_hair_right.position.y = 2.055
+            hero_hair_left.scale.y = 1.18
+            hero_hair_right.scale.y = 1.18
     if is_instance_valid(selected_hero_label):
         selected_hero_label.text = "Выбран: " + hero.to_upper()
     _show_message("Выбран персонаж: " + hero)
