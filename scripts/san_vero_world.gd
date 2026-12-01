@@ -1802,7 +1802,6 @@ func _open_map_overlay() -> void:
     close.offset_bottom=70
     close.pressed.connect(func(): map_overlay.queue_free(); map_overlay=null)
     background.add_child(close)
-    map_widget=map_widget
     map.set_meta("tracks_player",true)
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
     var button := MobileActionButton.new()
