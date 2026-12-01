@@ -319,6 +319,10 @@ namespace SanVero
             moveInput = Vector2.zero;
             lookInput = Vector2.zero;
             jumpQueued = false;
+            moveFinger = -1;
+            lookFinger = -1;
+            sprintHeld = false;
+            sprintTouchHeld = false;
             if (playerCamera != null) playerCamera.transform.localRotation = Quaternion.identity;
             controller.enabled = true;
             enabled = true;
