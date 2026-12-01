@@ -1664,19 +1664,38 @@ func _build_hud() -> void:
 
 
 func _build_first_person_hands() -> void:
-    first_person_hands=Node3D.new()
-    first_person_hands.name="FirstPersonViewModel"
+    first_person_hands = Node3D.new()
+    first_person_hands.name = "FirstPersonViewModel"
     camera.add_child(first_person_hands)
-    var sleeve:=StandardMaterial3D.new()
-    sleeve.albedo_color=Color(0.16,0.37,0.62)
-    sleeve.roughness=0.88
-    var skin:=StandardMaterial3D.new()
-    skin.albedo_color=Color(0.78,0.57,0.43)
-    skin.roughness=0.92
-    # Keep the first-person view clean like the reference: no oversized floating hands.
-    # The selected item remains managed by the equipment system and can be shown later
-    # when a proper animated first-person rig is available.
+
+    var sleeve := StandardMaterial3D.new()
+    sleeve.albedo_color = Color(0.16, 0.37, 0.62)
+    sleeve.roughness = 0.88
+    var cuff := StandardMaterial3D.new()
+    cuff.albedo_color = Color(0.10, 0.23, 0.39)
+    cuff.roughness = 0.84
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color(0.78, 0.57, 0.43)
+    skin.roughness = 0.92
+
+    # Two forearms enter the frame from the lower corners and meet around
+    # the held item. The view model is parented to the camera, so it remains
+    # stable while the player looks and moves.
+    for side in [-1.0, 1.0]:
+        var arm := Node3D.new()
+        arm.name = "LeftFirstPersonArm" if side < 0.0 else "RightFirstPersonArm"
+        arm.position = Vector3(side * 0.37, -0.43, -0.48)
+        arm.rotation = Vector3(1.02, 0.0, -side * 0.48)
+        first_person_hands.add_child(arm)
+        _add_view_capsule(arm, Vector3(0.0, -0.18, 0.0), 0.105, 0.58, sleeve, Vector3.ZERO)
+        _add_view_capsule(arm, Vector3(0.0, -0.40, -0.015), 0.082, 0.19, cuff, Vector3.ZERO)
+        _add_view_sphere(first_person_hands,
+            Vector3(side * 0.17, -0.48, -0.88),
+            Vector3(0.105, 0.085, 0.12), skin)
+
+    # Keep the view model hidden on the title screen; enable it only in play.
     first_person_hands.visible = false
+    _rebuild_first_person_prop()
 
 
 func _add_view_capsule(parent: Node3D,at: Vector3,radius: float,height: float,material: Material,rot: Vector3) -> MeshInstance3D:
@@ -2441,6 +2460,9 @@ func _start_game() -> void:
     # camera from clipping through the head and shoulders.
     if is_instance_valid(player_visual):
         player_visual.visible = false
+    if is_instance_valid(first_person_hands):
+        first_person_hands.visible = true
+        _rebuild_first_person_prop()
     camera_pivot.position = player.position + Vector3(0.0, 0.96, 0.0)
     camera.position = Vector3.ZERO
     start_layer.visible = false
@@ -2474,6 +2496,8 @@ func _return_to_menu() -> void:
     player.visible = true
     if is_instance_valid(player_visual):
         player_visual.visible = true
+    if is_instance_valid(first_person_hands):
+        first_person_hands.visible = false
     camera_pivot.position = player.position + Vector3(0.0, 1.35, 0.0)
     camera.position = Vector3(0.0, 0.0, 5.8)
     active_vehicle = null
