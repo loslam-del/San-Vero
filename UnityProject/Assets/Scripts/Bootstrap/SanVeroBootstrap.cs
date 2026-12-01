@@ -77,6 +77,7 @@ namespace SanVero
             city.transform.SetParent(transform, false);
             city.AddComponent<CityWorldBuilder>().Build();
             city.AddComponent<StreetLifeSystem>().Build(city.transform);
+            city.AddComponent<TrafficSystem>().Build(city.transform);
 
             var player = new GameObject("Niko — Player");
             player.transform.position = new Vector3(0f, 1.1f, -24f);
