@@ -63,3 +63,6 @@ music_toggle={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":77)]
 }
+
+[input_devices]
+pointing/emulate_mouse_from_touch=true
