@@ -1654,6 +1654,11 @@ func _build_hud() -> void:
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
 
+    var map_btn := _make_button("КАРТА", Vector2.ZERO, Vector2(92, 48))
+    map_btn.position = Vector2(82, 254)
+    map_btn.pressed.connect(_open_map_overlay)
+    hud.add_child(map_btn)
+
     # Top-right equipment selector, visually separated from the world.
     var item_panel := _make_hud_panel()
     item_panel.anchor_left = 1.0
