@@ -388,8 +388,8 @@ namespace SanVero
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 150f, panel.width - 56f, 48f), "SAVE GAME", button))
             {
-                if (saves != null) saves.SaveSlot(0);
-                ShowToast("Saved to slot 1");
+                bool saved = saves != null && saves.SaveSlot(0);
+                ShowToast(saved ? "Saved to slot 1" : (saves != null ? saves.LastNotice : "Save system unavailable"));
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 208f, panel.width - 56f, 48f), "NEWS / PATCH NOTES", button))
             {
