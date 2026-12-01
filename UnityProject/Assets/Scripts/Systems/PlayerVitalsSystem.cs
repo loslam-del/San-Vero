@@ -16,6 +16,7 @@ namespace SanVero
         private float respawnAt;
         private Vector3 respawnPosition;
         private float respawnYaw;
+        private bool hasRespawnPoint;
 
         public float MaximumHealth => maximumHealth;
         public float Health => health;
@@ -25,11 +26,13 @@ namespace SanVero
 
         private void Start()
         {
+            if (hasRespawnPoint) return;
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
             if (player != null)
             {
                 respawnPosition = player.transform.position;
                 respawnYaw = player.transform.eulerAngles.y;
+                hasRespawnPoint = true;
             }
         }
 
@@ -53,19 +56,30 @@ namespace SanVero
 
         public void Restore()
         {
+            bool wasDowned = downed;
             downed = false;
             health = maximumHealth;
+            if (wasDowned)
+            {
+                FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
+                if (player != null) player.enabled = true;
+            }
         }
 
         public void SetHealth(float value)
         {
+            bool wasDowned = downed;
             health = Mathf.Clamp(value, 0f, maximumHealth);
             downed = health <= 0f;
+            FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
             if (downed)
             {
                 respawnAt = Time.time + Mathf.Max(0.5f, respawnDelay);
-                FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
                 if (player != null) player.enabled = false;
+            }
+            else if (wasDowned && player != null)
+            {
+                player.enabled = true;
             }
         }
 
@@ -73,6 +87,7 @@ namespace SanVero
         {
             respawnPosition = position;
             respawnYaw = yaw;
+            hasRespawnPoint = true;
         }
 
         private void Update()
