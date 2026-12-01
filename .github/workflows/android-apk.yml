@@ -39,15 +39,12 @@ jobs:
           restore-keys: |
             godot-4.5-import-${{ runner.os }}-
 
-      - name: Prepare Godot Android toolchain
+      - name: Prepare Godot Android toolchain and utilities
         run: |
           set -eu
-          # Copy the preinstalled Android export templates and editor settings.
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
 
-          # The CI image may lack fontconfig. Retry apt metadata refresh because
-          # Ubuntu mirrors occasionally fail transiently inside GitHub containers.
-          if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
+          if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1' || ! command -v curl >/dev/null 2>&1; then
             for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
               [ -f "$source" ] || continue
               sed -i \
@@ -73,9 +70,11 @@ jobs:
               echo "::error::Unable to refresh Ubuntu package indexes after 4 attempts."
               exit 1
             fi
-            apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends libfontconfig1
+            apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends libfontconfig1 curl
           fi
 
+          command -v curl
+          ldconfig -p | grep 'libfontconfig.so.1'
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
           cp /root/.config/godot/editor_settings-4.5.tres "$HOME/.config/godot/editor_settings-4.5.tres"
 
