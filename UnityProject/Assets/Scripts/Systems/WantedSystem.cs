@@ -23,6 +23,12 @@ namespace SanVero
             RecalculateStars();
         }
 
+        public void SetHeat(float value)
+        {
+            Heat = Mathf.Clamp(value, 0f, MaximumStars * heatPerStar);
+            RecalculateStars();
+        }
+
         public void ReduceHeat(float amount)
         {
             Heat = Mathf.Max(0f, Heat - Mathf.Max(0f, amount));
