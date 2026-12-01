@@ -31,14 +31,6 @@ jobs:
         with:
           lfs: true
 
-      - name: Cache Android toolchain packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            /var/lib/apt/lists
-            /var/cache/apt/archives
-          key: godot-ci-ubuntu24-fontconfig-v1
-
       - name: Cache Godot imported assets
         uses: actions/cache@v4
         with:
@@ -49,21 +41,41 @@ jobs:
 
       - name: Prepare Godot Android toolchain
         run: |
-          # The container may keep apt sources in either .list or .sources files.
-          for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
-            [ -f "$source" ] || continue
-            sed -i \
-              -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
-              -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
-              "$source"
-          done
-          if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
-            if [ -z "$(find /var/lib/apt/lists -maxdepth 1 -type f -name '*Packages*' -print -quit 2>/dev/null)" ]; then
-              timeout 300 apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::http::Pipeline-Depth=0 update
-            fi
-            timeout 120 apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 install -y --no-install-recommends libfontconfig1
-          fi
+          set -eu
+          # Copy the preinstalled Android export templates and editor settings.
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
+
+          # The CI image may lack fontconfig. Retry apt metadata refresh because
+          # Ubuntu mirrors occasionally fail transiently inside GitHub containers.
+          if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
+            for source in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+              [ -f "$source" ] || continue
+              sed -i \
+                -e 's|http://archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+                -e 's|http://security.ubuntu.com/ubuntu|https://security.ubuntu.com/ubuntu|g' \
+                "$source"
+            done
+
+            updated=0
+            for attempt in 1 2 3 4; do
+              echo "Refreshing Ubuntu package indexes (attempt $attempt/4)"
+              if apt-get -o Acquire::ForceIPv4=true \
+                  -o Acquire::Retries=3 \
+                  -o Acquire::http::Timeout=30 \
+                  -o Acquire::https::Timeout=30 \
+                  -o Acquire::http::Pipeline-Depth=0 update; then
+                updated=1
+                break
+              fi
+              sleep 15
+            done
+            if [ "$updated" -ne 1 ]; then
+              echo "::error::Unable to refresh Ubuntu package indexes after 4 attempts."
+              exit 1
+            fi
+            apt-get -o Acquire::ForceIPv4=true install -y --no-install-recommends libfontconfig1
+          fi
+
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
           cp /root/.config/godot/editor_settings-4.5.tres "$HOME/.config/godot/editor_settings-4.5.tres"
 
