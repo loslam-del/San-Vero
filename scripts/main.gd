@@ -249,6 +249,8 @@ func _find_miku_rig() -> void:
 	if gesture_bones.is_empty():
 		push_warning("Кости руки Мику не распознаны. Нужны точные имена костей рига.")
 	else:
+		for key in gesture_bones:
+			gesture_offsets[key] = Quaternion.IDENTITY
 		print("Miku arm bones found: ", gesture_bones)
 
 
