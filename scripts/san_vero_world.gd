@@ -1035,17 +1035,19 @@ func _build_humanoid_model(
     root.name = "StylizedHero"
     parent.add_child(root)
 
-    # NPCs use the verified Kenney GLB assets. Keep the player preview on its
-    # dedicated hero model so character-select materials and first-person flow
-    # are not affected by imported NPC rigs.
-    if parent != player_visual and not character_asset_path.is_empty():
-        var imported_character := _instantiate_character_asset(character_asset_path, root, 2.2)
+    # Every non-player preview is a real imported anime character model.
+    # The old procedural low-poly citizen/hero stand-ins are not allowed here.
+    if parent != player_visual:
+        var preview_asset := character_asset_path
+        if preview_asset.is_empty():
+            preview_asset = "res://assets/characters/anime_npcs/miku_nakano.glb"
+        var imported_character := _instantiate_character_asset(preview_asset, root, 2.2)
         if is_instance_valid(imported_character):
             imported_character.name = "ImportedAnimeCharacter"
             parent.set_meta("external_character", imported_character)
             return [root, root, root, root]
-        push_warning("Anime character model could not be loaded: " + character_asset_path + ". Using the stylized anime fallback.")
-        # Do not delete the NPC: continue below and build a visible character.
+        push_error("Required anime preview model could not be loaded: " + preview_asset)
+        return [root, root, root, root]
 
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
