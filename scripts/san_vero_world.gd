@@ -2218,6 +2218,8 @@ func _slap() -> void:
     tween.set_parallel(true)
     tween.tween_property(slap_pivot, "position", Vector3(0.02, -0.30, -1.05), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     tween.tween_property(slap_pivot, "rotation", Vector3(-0.22, 0.0, -0.32), 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+    # A tiny contact pause makes the slap read clearly before the arm retracts.
+    tween.chain().tween_interval(0.045)
     tween.chain().set_parallel(true)
     tween.tween_property(slap_pivot, "position", Vector3(0.30, -0.42, -0.62), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
     tween.tween_property(slap_pivot, "rotation", Vector3(0.0, 0.0, -0.10), 0.19).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
