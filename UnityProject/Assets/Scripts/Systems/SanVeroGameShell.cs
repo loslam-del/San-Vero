@@ -15,6 +15,7 @@ namespace SanVero
     {
         private enum ScreenMode { MainMenu, News, Settings, Pause, Playing }
         private ScreenMode mode = ScreenMode.MainMenu;
+        private ScreenMode newsReturnMode = ScreenMode.MainMenu;
         private SanVeroWorldRoot world;
         private EconomySystem economy;
         private WantedSystem wanted;
@@ -83,6 +84,8 @@ namespace SanVero
                 return;
             }
             if (mode == ScreenMode.Playing) DrawGameplayHUD();
+            else if (mode == ScreenMode.News) DrawNews();
+            else if (mode == ScreenMode.Settings) DrawSettings();
             else DrawPause();
         }
 
@@ -114,8 +117,16 @@ namespace SanVero
                 world.BeginGame(true);
             }
             GUI.enabled = true;
-            if (GUI.Button(new Rect(card.x + 22f, card.y + 184f, card.width - 44f, 44f), "NEWS  /  PATCH NOTES", button)) mode = ScreenMode.News;
-            if (GUI.Button(new Rect(card.x + 22f, card.y + 236f, card.width - 44f, 40f), "SETTINGS", button)) mode = ScreenMode.Settings;
+            if (GUI.Button(new Rect(card.x + 22f, card.y + 184f, card.width - 44f, 44f), "NEWS  /  PATCH NOTES", button))
+            {
+                newsReturnMode = ScreenMode.MainMenu;
+                mode = ScreenMode.News;
+            }
+            if (GUI.Button(new Rect(card.x + 22f, card.y + 236f, card.width - 44f, 40f), "SETTINGS", button))
+            {
+                newsReturnMode = ScreenMode.MainMenu;
+                mode = ScreenMode.Settings;
+            }
 
             Rect side = new Rect(w * 0.67f, h * 0.22f, w * 0.25f, h * 0.54f);
             Panel(side, new Color(0.035f, 0.075f, 0.1f, 0.82f));
@@ -123,7 +134,11 @@ namespace SanVero
             GUI.Label(new Rect(side.x + 20f, side.y + 62f, side.width - 40f, 34f), "ALPHA 2", title);
             GUI.Label(new Rect(side.x + 20f, side.y + 120f, side.width - 40f, 115f),
                 "Story foundation\nThree playable hero profiles\nCity map and mission journal\nFirst underground story area", body);
-            if (GUI.Button(new Rect(side.x + 20f, side.yMax - 66f, side.width - 40f, 42f), "READ PATCH NOTES", button)) mode = ScreenMode.News;
+            if (GUI.Button(new Rect(side.x + 20f, side.yMax - 66f, side.width - 40f, 42f), "READ PATCH NOTES", button))
+            {
+                newsReturnMode = ScreenMode.MainMenu;
+                mode = ScreenMode.News;
+            }
 
             GUI.Label(new Rect(w * 0.08f, h - 38f, w * 0.7f, 22f), "ALPHA 2  •  DEVELOPMENT BUILD  •  ANDROID / PC", muted);
         }
@@ -141,7 +156,7 @@ namespace SanVero
             float h = Screen.height;
             DrawBackdrop();
             GUI.Label(new Rect(w * 0.08f, h * 0.08f, w * 0.7f, 58f), "SAN VERO  /  NEWS", title);
-            if (GUI.Button(new Rect(w * 0.8f, h * 0.08f, w * 0.12f, 44f), "BACK", button)) mode = ScreenMode.MainMenu;
+            if (GUI.Button(new Rect(w * 0.8f, h * 0.08f, w * 0.12f, 44f), "BACK", button)) mode = newsReturnMode;
             Rect panel = new Rect(w * 0.08f, h * 0.2f, w * 0.84f, h * 0.68f);
             Panel(panel, new Color(0.035f, 0.075f, 0.1f, 0.96f));
             newsScroll = GUI.BeginScrollView(new Rect(panel.x + 18f, panel.y + 18f, panel.width - 36f, panel.height - 36f), newsScroll,
@@ -178,7 +193,7 @@ namespace SanVero
             GUI.Label(new Rect(panel.x + 26f, panel.y + 168f, panel.width - 52f, 26f), "GAMEPLAY", subtitle);
             showControls = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 210f, panel.width - 52f, 30f), showControls, "Show control hints");
             showMinimap = GUI.Toggle(new Rect(panel.x + 26f, panel.y + 246f, panel.width - 52f, 30f), showMinimap, "Show mini-map");
-            if (GUI.Button(new Rect(w * 0.8f, h * 0.1f, w * 0.12f, 44f), "BACK", button)) mode = ScreenMode.MainMenu;
+            if (GUI.Button(new Rect(w * 0.8f, h * 0.1f, w * 0.12f, 44f), "BACK", button)) mode = newsReturnMode;
         }
 
         private void DrawGameplayHUD()
@@ -268,7 +283,11 @@ namespace SanVero
                 if (saves != null) saves.SaveSlot(0);
                 ShowToast("Saved to slot 1");
             }
-            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 208f, panel.width - 56f, 48f), "NEWS / PATCH NOTES", button)) mode = ScreenMode.News;
+            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 208f, panel.width - 56f, 48f), "NEWS / PATCH NOTES", button))
+            {
+                newsReturnMode = ScreenMode.Pause;
+                mode = ScreenMode.News;
+            }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 266f, panel.width - 56f, 48f), "MAIN MENU", button))
             {
                 world.ReturnToMainMenu();
