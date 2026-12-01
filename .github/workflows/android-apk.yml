@@ -107,7 +107,7 @@ jobs:
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          if ! grep -F "[CHARACTER_SELECT] Exactly three unique character cards configured." /tmp/godot-smoke.log; then
+          if ! grep -F "[CHARACTER_SELECT] Four unique characters configured; three cards fit in the viewport at once." /tmp/godot-smoke.log; then
             echo "::error::Character selection did not configure exactly three unique cards."
             cat /tmp/godot-smoke.log
             exit 1
@@ -122,7 +122,7 @@ jobs:
             cat /tmp/godot-smoke.log
             exit 1
           fi
-          echo "Verified: five world NPCs, three unique menu models, three unique selectable cards and live rig-pose drivers."
+          echo "Verified: five world NPCs, three unique menu models, four selectable characters (three visible at once) and live rig-pose drivers."
 
       - name: Export Android ARM64 debug APK
         run: |
