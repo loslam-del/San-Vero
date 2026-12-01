@@ -2800,8 +2800,10 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     stage.add_child(environment_node)
 
     var camera_node := Camera3D.new()
+    camera_node.position = Vector3(0.0, 1.28, 4.85)
     camera_node.fov = 34.0
     stage.add_child(camera_node)
+    camera_node.look_at_from_position(camera_node.position, Vector3(0.0, 1.08, 0.0), Vector3.UP)
     camera_node.current = true
 
     var key_light := DirectionalLight3D.new()
@@ -2819,14 +2821,7 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
             _attach_character_preview_driver(stage, model)
     if is_instance_valid(model):
         model.rotation.y = deg_to_rad(-8.0)
-        # Each card gets its own isolated portrait camera and exactly one model.
-        var bounds := _get_model_bounds(model)
-        var center := bounds.position + bounds.size * 0.5
-        var model_height := maxf(bounds.size.y, 1.0)
-        var target := center + Vector3(0.0, model_height * 0.08, 0.0)
-        var camera_distance := maxf(3.0, model_height * 1.85)
-        camera_node.position = target + Vector3(0.0, model_height * 0.04, camera_distance)
-        camera_node.look_at_from_position(camera_node.position, target, Vector3.UP)
+        # The card viewport contains only this hero, centered as a full-body portrait.
     else:
         push_error("Character selection preview model missing: " + model_path)
 
