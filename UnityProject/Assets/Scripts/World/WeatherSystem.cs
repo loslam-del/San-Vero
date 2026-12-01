@@ -116,6 +116,8 @@ namespace SanVero
 
         private void OnGUI()
         {
+            SanVeroWorldRoot world = FindFirstObjectByType<SanVeroWorldRoot>();
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             GUI.color = new Color(1f, 1f, 1f, 0.85f);
             GUI.Label(new Rect(Screen.width - 190f, 18f, 176f, 28f), weatherLabel);
             GUI.color = Color.white;
