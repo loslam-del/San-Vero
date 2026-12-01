@@ -59,9 +59,9 @@ jobs:
           done
           if ! ldconfig -p 2>/dev/null | grep -q 'libfontconfig.so.1'; then
             if [ -z "$(find /var/lib/apt/lists -maxdepth 1 -type f -name '*Packages*' -print -quit 2>/dev/null)" ]; then
-              timeout 180 apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
+              timeout 300 apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::http::Pipeline-Depth=0 update
             fi
-            timeout 120 apt-get install -y --no-install-recommends libfontconfig1
+            timeout 120 apt-get -o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 install -y --no-install-recommends libfontconfig1
           fi
           mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
           cp -a /root/.local/share/godot/export_templates/4.5.stable "$HOME/.local/share/godot/export_templates/"
