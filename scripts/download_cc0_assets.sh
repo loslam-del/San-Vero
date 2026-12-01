@@ -58,12 +58,16 @@ fetch_anime_vrm() {
   # Establish a normal browser session first. Broadside's download endpoint
   # rejects bare CI requests with HTTP 403, so retain the page cookies and
   # send the same origin/referer and browser headers used by its download UI.
-  curl --fail --location --silent --show-error --compressed \
+  if ! curl --fail --location --silent --show-error --compressed \
     --connect-timeout 20 --max-time 90 \
     -c "$cookie_jar" -b "$cookie_jar" \
     -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
     -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8" \
-    "$page" -o /dev/null
+    "$page" -o /dev/null; then
+    echo "Broadside page unavailable for #${avatar_id}; skipping this model. No procedural NPC replacement will be used." >&2
+    rm -f "$archive" "$cookie_jar"
+    return 0
+  fi
 
   if ! curl --fail --location --silent --show-error --compressed \
     --retry 2 --retry-all-errors --connect-timeout 20 --max-time 180 \
