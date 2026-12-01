@@ -77,8 +77,9 @@ namespace SanVero
                     float x = -w * 0.5f + (column + 0.5f) * w / columns;
                     if (!(floor == 0 && Mathf.Abs(x) < doorWidth * 0.65f))
                     {
-                        AddWindow(windows, details, x, y, windowWidth, windowHeight, d * 0.5f + 0.035f);
-                        AddWindow(windows, details, x, y, windowWidth, windowHeight, -d * 0.5f - 0.035f);
+                        AddWindow(windows, details, x, y, windowWidth, windowHeight, d * 0.5f + 0.035f,
+                            (seed + floor * 3 + column) % 4 == 0 && floor > 0);
+                        AddWindow(windows, details, x, y, windowWidth, windowHeight, -d * 0.5f - 0.035f, false);
                     }
                 }
                 AddSideWindows(windows, details, w, d, y, windowWidth, windowHeight);
@@ -122,11 +123,34 @@ namespace SanVero
             return root;
         }
 
-        private static void AddWindow(PartMesh glass, PartMesh trim, float x, float y, float width, float height, float z)
+        private static void AddWindow(PartMesh glass, PartMesh trim, float x, float y, float width, float height, float z, bool balcony)
         {
+            // Recessed glazing with a complete four-sided frame and a central mullion.
             glass.Box(new Vector3(x, y, z), new Vector3(width, height, 0.09f));
-            trim.Box(new Vector3(x, y - height * 0.5f - 0.07f, z), new Vector3(width + 0.18f, 0.12f, 0.16f));
-            trim.Box(new Vector3(x, y, z), new Vector3(0.09f, height + 0.12f, 0.16f));
+            float frame = 0.11f;
+            float frameDepth = 0.18f;
+            trim.Box(new Vector3(x, y - height * 0.5f - frame * 0.5f, z), new Vector3(width + frame * 2f, frame, frameDepth));
+            trim.Box(new Vector3(x, y + height * 0.5f + frame * 0.5f, z), new Vector3(width + frame * 2f, frame, frameDepth));
+            trim.Box(new Vector3(x - width * 0.5f - frame * 0.5f, y, z), new Vector3(frame, height + frame * 2f, frameDepth));
+            trim.Box(new Vector3(x + width * 0.5f + frame * 0.5f, y, z), new Vector3(frame, height + frame * 2f, frameDepth));
+            trim.Box(new Vector3(x, y, z - 0.012f), new Vector3(0.055f, height, 0.11f));
+
+            if (!balcony) return;
+
+            // Small projecting balcony: slab, front rail and two returns.
+            float projection = 0.72f;
+            float front = z + (z > 0f ? 1f : -1f) * projection;
+            float railHeight = 0.72f;
+            trim.Box(new Vector3(x, y - height * 0.5f - 0.22f, z + (z > 0f ? 1f : -1f) * projection * 0.5f),
+                new Vector3(width + 0.7f, 0.16f, projection + 0.18f));
+            trim.Box(new Vector3(x, y - height * 0.5f + railHeight * 0.35f, front),
+                new Vector3(width + 0.62f, 0.09f, 0.09f));
+            trim.Box(new Vector3(x - width * 0.5f - 0.25f, y - height * 0.5f + railHeight * 0.35f, z),
+                new Vector3(0.09f, 0.09f, projection));
+            trim.Box(new Vector3(x + width * 0.5f + 0.25f, y - height * 0.5f + railHeight * 0.35f, z),
+                new Vector3(0.09f, 0.09f, projection));
+            trim.Box(new Vector3(x, y - height * 0.5f + railHeight * 0.5f, front),
+                new Vector3(0.07f, railHeight, 0.07f));
         }
 
         private static void AddSideWindows(PartMesh glass, PartMesh trim, float width, float depth, float y, float windowWidth, float windowHeight)
