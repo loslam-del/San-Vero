@@ -7,14 +7,18 @@ readonly ASSET_REV="e5bd31ec8b339b25d66dd5816a21dd517bd1ae87"
 readonly BASE_URL="https://raw.githubusercontent.com/Hidencod/tge-assets/${ASSET_REV}/packs"
 
 fetch_asset() {
-  local pack="$1" source="$2" target="$3" sha="$4"
+  local pack="$1" source="$2" target="$3" sha1="$4"
   mkdir -p "$(dirname "$target")"
   echo "Downloading ${pack}/${source} -> ${target}"
   curl --fail --location --silent --show-error \
     --retry 5 --retry-all-errors --connect-timeout 20 --max-time 180 \
     "${BASE_URL}/${pack}/${source}" -o "${target}"
-  echo "${sha}  ${target}" | sha256sum --check --status || {
-    echo "SHA-256 mismatch for ${target}" >&2
+  if [[ ! "$sha1" =~ ^[[:xdigit:]]{40}$ ]]; then
+    echo "Invalid SHA-1 digest configured for ${target}" >&2
+    exit 1
+  fi
+  echo "${sha1}  ${target}" | sha1sum --check --status || {
+    echo "SHA-1 mismatch for ${target}" >&2
     rm -f "${target}"
     exit 1
   }
