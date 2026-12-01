@@ -2033,7 +2033,6 @@ func _build_first_person_hands() -> void:
         var source_array_mesh := source_mesh.mesh as ArrayMesh
         if source_array_mesh == null:
             continue
-        var source_skeleton_path := source_mesh.skeleton
         var source_skin := source_mesh.skin
         for surface_index in range(source_array_mesh.get_surface_count()):
             var arrays := source_array_mesh.surface_get_arrays(surface_index)
