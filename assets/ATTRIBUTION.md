@@ -59,3 +59,8 @@ The build verifies each downloaded file against its Git blob SHA before import.
 The game spawns one NPC for each distinct model; it does not disguise recolored
 copies as separate characters.
 
+
+
+## Additional playable male anime character
+
+- Sakurada Fumiriya — official VRoid beta sample model, CC0. Source mirror: https://github.com/madjin/vrm-samples/blob/e16eb187100149a315ad92c3/vroid/beta/Sakurada_Fumiriya.vrm. Official profile and CC0 license: https://vroid.pixiv.help/hc/en-us/articles/360014788554-Sakurada-Fumiriya.
