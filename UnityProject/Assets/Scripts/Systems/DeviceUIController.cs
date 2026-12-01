@@ -9,6 +9,7 @@ namespace SanVero
     public sealed class DeviceUIController : MonoBehaviour
     {
         private DeviceSystem devices;
+        private EconomySystem economy;
         private bool phoneOpen;
         private bool pcOpen;
         private string notification = "Ready";
@@ -18,6 +19,7 @@ namespace SanVero
             devices = GetComponent<DeviceSystem>();
             if (devices == null) devices = FindFirstObjectByType<DeviceSystem>();
             if (devices != null) devices.Notice += message => notification = message;
+            economy = FindFirstObjectByType<EconomySystem>();
         }
 
         private void Update()
@@ -57,7 +59,12 @@ namespace SanVero
                 "Storage: " + devices.UsedStorage(DeviceKind.Smartphone).ToString("0.0") +
                 " / " + devices.Data.phoneStorageGB.ToString("0") + " GB", label);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 62f, width - 36f, 28f),
-                "Condition: " + devices.Data.phoneCondition.ToString("0") + "%", label);
+                "Condition: " + devices.Data.phoneCondition.ToString("0") + "%    Money: $" + (economy != null ? economy.Balance : 0), label);
+            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 90f, 180f, 30f), "REPAIR  •  $180"))
+            {
+                if (devices.Repair(DeviceKind.Smartphone, economy)) notification = "Phone repaired";
+                else notification = "Not enough money";
+            }
 
             var apps = devices.GetCatalog(DeviceKind.Smartphone);
             float y = panel.y + 98f;
@@ -91,10 +98,15 @@ namespace SanVero
                 "RAM: " + devices.Data.pcRamGB + " GB    CPU tier: " + devices.Data.pcCpuTier +
                 "    GPU tier: " + devices.Data.pcGpuTier, label);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 88f, width - 36f, 26f),
-                "Condition: " + devices.Data.pcCondition.ToString("0") + "%", label);
+                "Condition: " + devices.Data.pcCondition.ToString("0") + "%    Money: $" + (economy != null ? economy.Balance : 0), label);
+            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 116f, 180f, 30f), "REPAIR  •  $180"))
+            {
+                if (devices.Repair(DeviceKind.HomeComputer, economy)) notification = "Computer repaired";
+                else notification = "Not enough money";
+            }
 
             var apps = devices.GetCatalog(DeviceKind.HomeComputer);
-            float y = panel.y + 124f;
+            float y = panel.y + 154f;
             foreach (DeviceApp app in apps)
             {
                 bool installed = devices.IsInstalled(app.id, DeviceKind.HomeComputer);
@@ -108,13 +120,13 @@ namespace SanVero
             }
 
             float upgradeY = panel.yMax - 82f;
-            if (GUI.Button(new Rect(panel.x + 18f, upgradeY, 112f, 36f), "SSD +256 GB"))
+            if (GUI.Button(new Rect(panel.x + 18f, upgradeY, 112f, 36f), "SSD +256  $350") && economy != null && economy.TrySpend(350))
                 devices.UpgradePcStorage(devices.Data.pcStorageGB + 256f);
-            if (GUI.Button(new Rect(panel.x + 138f, upgradeY, 112f, 36f), "RAM +8 GB"))
+            if (GUI.Button(new Rect(panel.x + 138f, upgradeY, 112f, 36f), "RAM +8  $500") && economy != null && economy.TrySpend(500))
                 devices.UpgradePcRam(devices.Data.pcRamGB + 8);
-            if (GUI.Button(new Rect(panel.x + 258f, upgradeY, 112f, 36f), "CPU +1"))
+            if (GUI.Button(new Rect(panel.x + 258f, upgradeY, 112f, 36f), "CPU +1  $900") && economy != null && economy.TrySpend(900))
                 devices.UpgradePcProcessor(devices.Data.pcCpuTier + 1);
-            if (GUI.Button(new Rect(panel.x + 378f, upgradeY, 112f, 36f), "GPU +1"))
+            if (GUI.Button(new Rect(panel.x + 378f, upgradeY, 112f, 36f), "GPU +1  $900") && economy != null && economy.TrySpend(900))
                 devices.UpgradePcGraphics(devices.Data.pcGpuTier + 1);
             GUI.Label(new Rect(panel.x + 18f, panel.yMax - 42f, width - 120f, 24f), notification, label);
             if (GUI.Button(new Rect(panel.xMax - 92f, panel.yMax - 34f, 76f, 28f), "CLOSE")) pcOpen = false;
