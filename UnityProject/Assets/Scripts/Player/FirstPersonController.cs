@@ -21,6 +21,7 @@ namespace SanVero
         private Vector2 moveInput;
         private Vector2 lookInput;
         private bool sprintHeld;
+        private bool sprintTouchHeld;
         private bool jumpQueued;
         private int moveFinger = -1;
         private int lookFinger = -1;
@@ -82,7 +83,7 @@ namespace SanVero
             moveInput = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             lookInput = new Vector2(Input.GetAxis("Mouse X") * mouseSensitivity,
                                      Input.GetAxis("Mouse Y") * mouseSensitivity);
-            sprintHeld = Input.GetKey(KeyCode.LeftShift);
+            sprintHeld = Input.GetKey(KeyCode.LeftShift) || sprintTouchHeld;
             if (Input.GetKeyDown(KeyCode.Space)) jumpQueued = true;
         }
 
@@ -92,6 +93,11 @@ namespace SanVero
             foreach (Touch touch in Input.touches)
             {
                 Vector2 position = touch.position;
+                if (IsTouchOnActionButton(position))
+                {
+                    if (touch.phase == TouchPhase.Began) jumpQueued = true;
+                    continue;
+                }
                 if (touch.phase == TouchPhase.Began)
                 {
                     if (position.x < Screen.width * 0.48f && moveFinger == -1)
@@ -134,6 +140,25 @@ namespace SanVero
             pitch = Mathf.Clamp(pitch - lookInput.y, -82f, 82f);
             playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             lookInput = Vector2.zero;
+        }
+
+        private bool IsTouchOnActionButton(Vector2 screenPosition)
+        {
+            Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            return new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f).Contains(guiPosition);
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isMobilePlatform) return;
+            Color old = GUI.color;
+            GUI.color = new Color(0.08f, 0.12f, 0.16f, 0.62f);
+            GUI.Box(new Rect(24f, Screen.height - 174f, 190f, 150f), "MOVE");
+            GUI.Box(new Rect(Screen.width * 0.55f, 24f, Screen.width * 0.36f, Screen.height - 210f), "LOOK");
+            GUI.color = new Color(0.12f, 0.18f, 0.22f, 0.82f);
+            if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "JUMP")) jumpQueued = true;
+            sprintTouchHeld = GUI.RepeatButton(new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f), "RUN");
+            GUI.color = old;
         }
 
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
