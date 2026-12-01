@@ -121,19 +121,50 @@ class MiniMapDisplay extends Control:
 
 class MenuBackdrop extends Control:
     func _draw() -> void:
-        draw_rect(Rect2(Vector2.ZERO,size),Color(0.018,0.035,0.052))
-        draw_rect(Rect2(Vector2(size.x*0.43,0),Vector2(size.x*0.57,size.y)),Color(0.035,0.085,0.105))
-        draw_circle(Vector2(size.x*0.76,size.y*0.42),size.y*0.37,Color(0.08,0.22,0.24,0.34))
+        draw_rect(Rect2(Vector2.ZERO,size),Color(0.10,0.12,0.12))
+        draw_rect(Rect2(Vector2(size.x*0.43,0),Vector2(size.x*0.57,size.y)),Color(0.20,0.21,0.18))
+        draw_circle(Vector2(size.x*0.76,size.y*0.42),size.y*0.30,Color(0.63,0.54,0.39,0.20))
         var base_y := size.y*0.83
         for i in range(15):
             var bw := size.x*0.025+float((i*13)%5)*5.0
             var bh := size.y*(0.12+float((i*7)%8)*0.035)
             var x := size.x*0.48+float(i)*size.x*0.036
-            draw_rect(Rect2(x,base_y-bh,bw,bh),Color(0.07,0.15,0.17,0.8))
+            draw_rect(Rect2(x,base_y-bh,bw,bh),Color(0.25,0.27,0.23,0.92))
             for w in range(2):
                 for h in range(3):
-                    draw_rect(Rect2(x+5+w*9,base_y-bh+10+h*15,3,5),Color(0.37,0.68,0.61,0.42))
-        draw_line(Vector2(size.x*0.43,0),Vector2(size.x*0.43,size.y),Color(0.24,0.65,0.64,0.8),2.0)
+                    draw_rect(Rect2(x+5+w*9,base_y-bh+10+h*15,3,5),Color(0.68,0.57,0.40,0.48))
+        draw_line(Vector2(size.x*0.43,0),Vector2(size.x*0.43,size.y),Color(0.58,0.49,0.36,0.75),2.0)
+
+class BootBackdrop extends Control:
+    func _draw() -> void:
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.30, 0.34, 0.35))
+        draw_rect(Rect2(0, 0, size.x, size.y * 0.53), Color(0.48, 0.53, 0.54))
+        draw_circle(Vector2(size.x * 0.78, size.y * 0.25), size.y * 0.095, Color(0.83, 0.73, 0.55))
+        # Distant hills and a quiet coastal town, painted in the game's muted palette.
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(0,size.y*0.60),Vector2(size.x*0.13,size.y*0.43),
+            Vector2(size.x*0.27,size.y*0.56),Vector2(size.x*0.43,size.y*0.40),
+            Vector2(size.x*0.59,size.y*0.57),Vector2(size.x*0.78,size.y*0.42),
+            Vector2(size.x,size.y*0.56),Vector2(size.x,size.y*0.78),Vector2(0,size.y*0.78)
+        ]), Color(0.27,0.33,0.32))
+        var base_y := size.y * 0.79
+        for i in range(24):
+            var x := float(i) * size.x / 24.0
+            var w := size.x / 24.0 + 2.0
+            var h := size.y * (0.10 + float((i * 13) % 9) * 0.025)
+            var shade := Color(0.25,0.28,0.27) if i % 2 == 0 else Color(0.31,0.32,0.29)
+            draw_rect(Rect2(x, base_y-h, w, h), shade)
+            for row in range(3):
+                if (i + row) % 3 != 0:
+                    draw_rect(Rect2(x+w*0.24,base_y-h+12+row*14,w*0.16,5),Color(0.67,0.58,0.43,0.62))
+                    draw_rect(Rect2(x+w*0.60,base_y-h+12+row*14,w*0.16,5),Color(0.67,0.58,0.43,0.52))
+        draw_rect(Rect2(0,base_y,size.x,size.y-base_y),Color(0.20,0.22,0.21))
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(size.x*0.35,size.y),Vector2(size.x*0.46,base_y),
+            Vector2(size.x*0.57,base_y),Vector2(size.x*0.72,size.y)
+        ]),Color(0.14,0.16,0.16))
+        draw_line(Vector2(size.x*0.515,base_y+8),Vector2(size.x*0.54,size.y),Color(0.68,0.58,0.42,0.65),3.0)
+
 
 class HeroPortrait extends Control:
     var shirt := Color(0.16, 0.39, 0.64)
@@ -166,7 +197,7 @@ class MobileActionButton extends Control:
     signal tapped
     signal held_changed(held: bool)
     var text_value := ""
-    var tint := Color(0.18, 0.55, 0.66)
+    var tint := Color(0.48, 0.43, 0.34)
     var finger := -1
     var mouse_held := false
     var is_pressed := false
@@ -208,19 +239,18 @@ class MobileActionButton extends Control:
                 queue_redraw()
 
     func _draw() -> void:
-        var style := StyleBoxFlat.new()
-        style.bg_color = tint.darkened(0.34 if is_pressed else 0.55)
-        style.border_color = tint.lightened(0.20)
-        style.set_border_width_all(2)
-        style.set_corner_radius_all(13)
-        draw_style_box(style, Rect2(Vector2.ZERO, size))
+        var radius := minf(size.x, size.y) * 0.46
+        var center := size * 0.5
+        draw_circle(center + Vector2(0, 3), radius + 1.0, Color(0.02, 0.025, 0.025, 0.42))
+        draw_circle(center, radius, tint.darkened(0.48 if is_pressed else 0.62))
+        draw_arc(center, radius, 0.0, TAU, 56, tint.lightened(0.12), 2.4)
         var font := ThemeDB.fallback_font
         if font == null:
             return
-        var font_size := 15
+        var font_size := int(clampf(radius * 0.92, 22.0, 34.0))
         var text_width := font.get_string_size(text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
-        var baseline := (size.y + font.get_height(font_size)) * 0.5 - font.get_descent(font_size)
-        draw_string(font, Vector2((size.x - text_width) * 0.5, baseline), text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.95, 0.98, 0.98))
+        var baseline := center.y + (font.get_ascent(font_size) - font.get_descent(font_size)) * 0.5
+        draw_string(font, Vector2(center.x - text_width * 0.5, baseline), text_value, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color(0.94, 0.91, 0.84))
 
 var player: CharacterBody3D
 var player_visual: Node3D
@@ -361,43 +391,48 @@ func _create_boot_screen() -> void:
     boot_layer.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(boot_layer)
 
-    var background := ColorRect.new()
-    background.color = Color(0.035, 0.075, 0.095, 1.0)
+    var background := BootBackdrop.new()
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     boot_layer.add_child(background)
 
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    background.add_child(center)
-
-    var stack := VBoxContainer.new()
-    stack.custom_minimum_size = Vector2(460, 150)
-    stack.add_theme_constant_override("separation", 18)
-    center.add_child(stack)
+    var shade := ColorRect.new()
+    shade.color = Color(0.035, 0.043, 0.041, 0.72)
+    shade.anchor_right = 0.56
+    shade.anchor_bottom = 1.0
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    boot_layer.add_child(shade)
 
     var title := Label.new()
     title.text = "SAN VERO"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 42)
-    title.add_theme_color_override("font_color", Color(0.88, 0.96, 0.96))
-    stack.add_child(title)
+    title.position = Vector2(64, 82)
+    title.add_theme_font_size_override("font_size", 52)
+    title.add_theme_color_override("font_color", Color(0.94, 0.91, 0.84))
+    boot_layer.add_child(title)
+
+    var subtitle := Label.new()
+    subtitle.text = "ГОРОДСКОЙ SANDBOX"
+    subtitle.position = Vector2(68, 151)
+    subtitle.add_theme_font_size_override("font_size", 16)
+    subtitle.add_theme_color_override("font_color", Color(0.77, 0.72, 0.62))
+    boot_layer.add_child(subtitle)
 
     boot_status = Label.new()
-    boot_status.text = "Запуск игры…"
-    boot_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    boot_status.add_theme_font_size_override("font_size", 17)
-    boot_status.add_theme_color_override("font_color", Color(0.48, 0.78, 0.80))
-    stack.add_child(boot_status)
+    boot_status.position = Vector2(68, 558)
+    boot_status.add_theme_font_size_override("font_size", 16)
+    boot_status.add_theme_color_override("font_color", Color(0.88, 0.84, 0.75))
+    boot_layer.add_child(boot_status)
 
     var track := ColorRect.new()
-    track.custom_minimum_size = Vector2(360, 7)
-    track.color = Color(0.12, 0.20, 0.22)
-    track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-    stack.add_child(track)
+    track.position = Vector2(68, 594)
+    track.custom_minimum_size = Vector2(430, 8)
+    track.size = Vector2(430, 8)
+    track.color = Color(0.18, 0.19, 0.17, 0.95)
+    boot_layer.add_child(track)
 
     boot_progress = ColorRect.new()
-    boot_progress.color = Color(0.24, 0.78, 0.76)
-    boot_progress.size = Vector2(8, 7)
+    boot_progress.color = Color(0.70, 0.59, 0.40)
+    boot_progress.size = Vector2(8, 8)
     track.add_child(boot_progress)
 
 
@@ -407,7 +442,7 @@ func _set_boot_status(message: String, progress: float) -> void:
     boot_status.text = message
     var track := boot_progress.get_parent() as Control
     if track != null:
-        boot_progress.size = Vector2(maxf(8.0, track.custom_minimum_size.x * clampf(progress, 0.0, 1.0)), 7.0)
+        boot_progress.size = Vector2(maxf(8.0, track.size.x * clampf(progress, 0.0, 1.0)), 8.0)
 
 func _process(delta: float) -> void:
     if not game_started:
@@ -1534,7 +1569,17 @@ func _refresh_context_action() -> void:
     action_button.visible = not prompt.is_empty()
     if prompt != action_prompt:
         action_prompt = prompt
-        action_button.text_value = prompt
+        match prompt:
+            "БРОСИТЬ":
+                action_button.text_value = "↘"
+            "СЕСТЬ":
+                action_button.text_value = "↗"
+            "ОБЩАТЬСЯ":
+                action_button.text_value = "…"
+            "ВЗЯТЬ":
+                action_button.text_value = "↓"
+            _:
+                action_button.text_value = "•"
         action_button.queue_redraw()
 
 
@@ -1627,7 +1672,7 @@ func _build_hud() -> void:
 
     status_label = Label.new()
     status_label.add_theme_font_size_override("font_size", 16)
-    status_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.42))
+    status_label.add_theme_color_override("font_color", Color(0.91, 0.79, 0.56))
     status_label.text = "₡ %d   •   08:00" % money
     stats_col.add_child(status_label)
 
@@ -1647,7 +1692,7 @@ func _build_hud() -> void:
     stamina_bar.custom_minimum_size = Vector2(94, 10)
     stamina_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     var stamina_fill := StyleBoxFlat.new()
-    stamina_fill.bg_color = Color(0.28, 0.78, 0.55)
+    stamina_fill.bg_color = Color(0.55, 0.61, 0.42)
     stamina_fill.set_corner_radius_all(4)
     stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
     var stamina_bg := StyleBoxFlat.new()
@@ -1661,7 +1706,7 @@ func _build_hud() -> void:
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
 
-    var map_btn := _make_button("КАРТА", Vector2.ZERO, Vector2(92, 48))
+    var map_btn := _make_button("⌖", Vector2.ZERO, Vector2(54, 48))
     map_btn.position = Vector2(82, 254)
     map_btn.pressed.connect(_open_map_overlay)
     hud.add_child(map_btn)
@@ -1681,7 +1726,7 @@ func _build_hud() -> void:
     var item_title := Label.new()
     item_title.text = "В РУКАХ"
     item_title.add_theme_font_size_override("font_size", 10)
-    item_title.add_theme_color_override("font_color", Color(0.68, 0.82, 0.80))
+    item_title.add_theme_color_override("font_color", Color(0.76, 0.70, 0.58))
     item_col.add_child(item_title)
     var item_row := HBoxContainer.new()
     item_row.add_theme_constant_override("separation", 5)
@@ -1695,7 +1740,7 @@ func _build_hud() -> void:
     gear_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
     gear_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     gear_label.add_theme_font_size_override("font_size", 10)
-    gear_label.add_theme_color_override("font_color", Color(0.98, 0.93, 0.78))
+    gear_label.add_theme_color_override("font_color", Color(0.91, 0.86, 0.74))
     item_row.add_child(gear_label)
     var next_item := _make_button("›", Vector2.ZERO, Vector2(38, 38))
     next_item.pressed.connect(func(): _select_gear(posmod(gear_index + 1, gear_names.size())))
@@ -1751,18 +1796,18 @@ func _build_hud() -> void:
     hud.add_child(stick)
 
     # Right thumb action cluster, like the reference game's floating controls.
-    _add_touch_button("ПРЫЖОК", Vector2(-176, -202), func(): jump_requested = true)
-    _add_hold_button("БЕГ", Vector2(-176, -136), func(value: bool): sprint_held = value)
-    action_button = _add_touch_button("ДЕЙСТВИЕ", Vector2(-176, -70), func(): interact_requested = true)
+    _add_touch_button("↑", Vector2(-96, -210), func(): jump_requested = true)
+    _add_hold_button("»", Vector2(-184, -134), func(value: bool): sprint_held = value)
+    action_button = _add_touch_button("•", Vector2(-184, -64), func(): interact_requested = true)
     action_button.visible = false
-    _add_touch_button("ШЛЁП", Vector2(-278, -82), _slap)
+    _add_touch_button("✋", Vector2(-106, -120), _slap)
 
 
 func _make_hud_panel() -> PanelContainer:
     var panel := PanelContainer.new()
     var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.012, 0.026, 0.034, 0.84)
-    style.border_color = Color(0.72, 0.78, 0.73, 0.24)
+    style.bg_color = Color(0.035, 0.038, 0.034, 0.88)
+    style.border_color = Color(0.76, 0.68, 0.53, 0.24)
     style.set_border_width_all(1)
     style.set_corner_radius_all(9)
     style.content_margin_left = 10
@@ -1800,15 +1845,25 @@ func _build_first_person_hands() -> void:
     _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.22), 0.115, 0.62, sleeve, Vector3(-PI * 0.5, 0.0, 0.0))
     _add_view_capsule(slap_pivot, Vector3(0.0, 0.0, -0.49), 0.09, 0.16, cuff, Vector3(-PI * 0.5, 0.0, 0.0))
 
-    # Open palm and four separated fingers; no bulky gloves or second arm.
-    _add_view_sphere(slap_pivot, Vector3(0.0, -0.005, -0.64), Vector3(0.145, 0.065, 0.16), skin)
-    for finger in range(4):
-        var finger_x := -0.105 + float(finger) * 0.07
-        var finger_length := 0.20 if finger == 1 or finger == 2 else 0.17
-        _add_view_capsule(slap_pivot,
-            Vector3(finger_x, 0.0, -0.79 - (finger_length - 0.17) * 0.5),
-            0.026, finger_length, skin, Vector3(-PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(slap_pivot, Vector3(-0.17, -0.005, -0.65), 0.031, 0.19, skin, Vector3(-PI * 0.5, 0.0, -0.72))
+    # Full open hand: palm, four separated fingers with visible joints, and a thumb.
+    _add_view_sphere(slap_pivot, Vector3(0.0, -0.004, -0.655), Vector3(0.15, 0.072, 0.17), skin)
+    var finger_lengths := [0.175, 0.215, 0.205, 0.165]
+    for finger_index in range(4):
+        var finger_x := -0.112 + float(finger_index) * 0.074
+        var finger_length: float = finger_lengths[finger_index]
+        var base_z := -0.755
+        var segment := finger_length / 3.0
+        for joint_index in range(3):
+            var segment_z := base_z - segment * (float(joint_index) + 0.5)
+            _add_view_capsule(slap_pivot, Vector3(finger_x, 0.0, segment_z),
+                0.024 if joint_index < 2 else 0.022, segment + 0.018, skin, Vector3(-PI * 0.5, 0.0, 0.0))
+        _add_view_sphere(slap_pivot, Vector3(finger_x, 0.0, base_z - finger_length), Vector3(0.023, 0.023, 0.023), skin)
+        _add_view_sphere(slap_pivot, Vector3(finger_x, -0.002, base_z - 0.018), Vector3(0.026, 0.025, 0.025), skin)
+    # Thumb angles outward from the palm and has two clear phalanges.
+    _add_view_capsule(slap_pivot, Vector3(-0.164, -0.004, -0.704), 0.033, 0.115, skin, Vector3(-PI * 0.5, 0.0, -0.62))
+    _add_view_capsule(slap_pivot, Vector3(-0.215, -0.004, -0.765), 0.029, 0.105, skin, Vector3(-PI * 0.5, 0.0, -0.82))
+    _add_view_sphere(slap_pivot, Vector3(-0.247, -0.004, -0.807), Vector3(0.028, 0.028, 0.028), skin)
+    _add_view_sphere(slap_pivot, Vector3(-0.156, -0.003, -0.716), Vector3(0.034, 0.034, 0.034), skin)
 
     first_person_hands.visible = false
     _rebuild_first_person_prop()
@@ -1986,18 +2041,20 @@ func _open_map_overlay() -> void:
     map.set_meta("tracks_player",true)
 
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> MobileActionButton:
+    var diameter := 84.0 if text_value == "✋" else (72.0 if text_value == "↑" else 64.0)
     var button := MobileActionButton.new()
     button.text_value = text_value
-    button.tint = Color(0.82, 0.57, 0.22) if text_value == "ПРЫЖОК" else Color(0.18, 0.55, 0.66)
-    button.custom_minimum_size = Vector2(144, 58)
+    button.tint = Color(0.72, 0.59, 0.39) if text_value == "✋" else Color(0.59, 0.56, 0.48)
+    button.custom_minimum_size = Vector2(diameter, diameter)
+    button.size = Vector2(diameter, diameter)
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.offset_left = offset.x
-    button.offset_right = offset.x + 144
+    button.offset_right = offset.x + diameter
     button.offset_top = offset.y
-    button.offset_bottom = offset.y + 58
+    button.offset_bottom = offset.y + diameter
     button.tapped.connect(callback)
     hud.add_child(button)
     return button
@@ -2006,16 +2063,17 @@ func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) 
 func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -> void:
     var button := MobileActionButton.new()
     button.text_value = text_value
-    button.tint = Color(0.20, 0.48, 0.62)
-    button.custom_minimum_size = Vector2(144, 58)
+    button.tint = Color(0.54, 0.53, 0.47)
+    button.custom_minimum_size = Vector2(60, 60)
+    button.size = Vector2(60, 60)
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.offset_left = offset.x
-    button.offset_right = offset.x + 144
+    button.offset_right = offset.x + 60
     button.offset_top = offset.y
-    button.offset_bottom = offset.y + 58
+    button.offset_bottom = offset.y + 60
     button.held_changed.connect(callback)
     hud.add_child(button)
 
@@ -2042,7 +2100,7 @@ func _build_start_menu() -> void:
     eyebrow.text="ОТКРЫТЫЙ МИР  •  3D SANDBOX"
     eyebrow.position=Vector2(64,58)
     eyebrow.add_theme_font_size_override("font_size",13)
-    eyebrow.add_theme_color_override("font_color",Color(0.36,0.79,0.75))
+    eyebrow.add_theme_color_override("font_color",Color(0.78,0.68,0.51))
     backdrop.add_child(eyebrow)
     var title:=Label.new()
     title.text="SAN VERO"
@@ -2059,14 +2117,14 @@ func _build_start_menu() -> void:
     var divider:=ColorRect.new()
     divider.position=Vector2(64,190)
     divider.size=Vector2(280,3)
-    divider.color=Color(0.22,0.62,0.62)
+    divider.color=Color(0.63,0.53,0.38)
     backdrop.add_child(divider)
     var preview_frame := Panel.new()
     preview_frame.position = Vector2(560, 62)
     preview_frame.size = Vector2(520, 600)
     var preview_style := StyleBoxFlat.new()
     preview_style.bg_color = Color(0.035, 0.085, 0.105, 0.42)
-    preview_style.border_color = Color(0.18, 0.48, 0.50, 0.72)
+    preview_style.border_color = Color(0.55, 0.47, 0.35, 0.72)
     preview_style.set_border_width_all(1)
     preview_style.set_corner_radius_all(20)
     preview_frame.add_theme_stylebox_override("panel", preview_style)
@@ -2105,7 +2163,7 @@ func _build_start_menu() -> void:
     menu_world.add_child(menu_light)
     var rim_light := OmniLight3D.new()
     rim_light.position = Vector3(2.2, 2.8, 1.5)
-    rim_light.light_color = Color(0.28, 0.82, 0.86)
+    rim_light.light_color = Color(0.86, 0.72, 0.52)
     rim_light.light_energy = 1.2
     rim_light.omni_range = 7.0
     menu_world.add_child(rim_light)
@@ -2659,8 +2717,8 @@ func _make_button(text_value: String, at: Vector2, minimum: Vector2) -> Button:
     button.add_theme_font_size_override("font_size", 15)
     button.add_theme_color_override("font_color", Color(0.93, 0.97, 0.97))
     var normal := StyleBoxFlat.new()
-    normal.bg_color = Color(0.12, 0.25, 0.3, 0.96)
-    normal.border_color = Color(0.25, 0.62, 0.66)
+    normal.bg_color = Color(0.20, 0.21, 0.19, 0.97)
+    normal.border_color = Color(0.58, 0.52, 0.41)
     normal.set_border_width_all(1)
     normal.set_corner_radius_all(9)
     normal.content_margin_left = 14
@@ -2669,7 +2727,7 @@ func _make_button(text_value: String, at: Vector2, minimum: Vector2) -> Button:
     normal.content_margin_bottom = 10
     button.add_theme_stylebox_override("normal", normal)
     var hover := normal.duplicate() as StyleBoxFlat
-    hover.bg_color = Color(0.17, 0.36, 0.4, 1.0)
+    hover.bg_color = Color(0.31, 0.29, 0.24, 1.0)
     button.add_theme_stylebox_override("hover", hover)
     button.add_theme_stylebox_override("pressed", hover)
     return button
