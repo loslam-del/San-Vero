@@ -257,6 +257,7 @@ namespace SanVero
                 wheel.transform.localScale = new Vector3(0.72f, 0.24f, 0.72f);
                 wheel.GetComponent<Renderer>().sharedMaterial = BuildingArchitect.CreateMaterial(new Color(0.07f, 0.08f, 0.09f));
             }
+            car.AddComponent<VehicleController>();
         }
 
         private void CreateCarPart(Transform parent, string name, Vector3 localPosition, Vector3 scale, Color color)
