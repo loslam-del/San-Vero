@@ -1545,7 +1545,7 @@ func _build_npcs() -> void:
         var outfit_palette := [Color(0.20, 0.43, 0.72), Color(0.72, 0.24, 0.39), Color(0.28, 0.58, 0.48), Color(0.58, 0.39, 0.75), Color(0.82, 0.55, 0.22), Color(0.24, 0.58, 0.68)]
         var hair_palette := [Color(0.08, 0.10, 0.18), Color(0.22, 0.55, 0.82), Color(0.78, 0.35, 0.48), Color(0.88, 0.72, 0.36), Color(0.36, 0.22, 0.16), Color(0.50, 0.42, 0.72)]
         var palette_index := i % outfit_palette.size()
-        _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path)
+        var limbs := _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path)
         if not model.has_meta("external_character"):
             model.set_meta("external_character", null)
         npc.set_meta("limbs", limbs)
@@ -1573,8 +1573,40 @@ func _update_npcs(delta: float) -> void:
         npc.set_meta("anim_state", anim_state)
         npc.set_meta("anim_timer", anim_timer)
         npc.velocity = Vector3.ZERO
-        if npc.has_meta("external_character"):
-            _animate_external_character_state(npc.get_meta("external_character") as Node3D, anim_state, anim_phase)
+        var external_character = npc.get_meta("external_character") as Node3D
+        if is_instance_valid(external_character):
+            _animate_external_character_state(external_character, anim_state, anim_phase)
+        else:
+            _animate_procedural_npc(npc.get_meta("limbs") as Array, anim_state, anim_phase)
+
+func _animate_procedural_npc(limbs: Array, state: String, phase: float) -> void:
+    if limbs.size() < 4:
+        return
+    var left_arm := limbs[0] as Node3D
+    var right_arm := limbs[1] as Node3D
+    var left_leg := limbs[2] as Node3D
+    var right_leg := limbs[3] as Node3D
+    if not is_instance_valid(left_arm) or not is_instance_valid(right_arm) or not is_instance_valid(left_leg) or not is_instance_valid(right_leg):
+        return
+    var gait := sin(phase * 2.0) * 0.24
+    left_arm.rotation.x = 0.0
+    right_arm.rotation.x = 0.0
+    left_leg.rotation.x = 0.0
+    right_leg.rotation.x = 0.0
+    if state == "wave":
+        left_arm.rotation.x = -1.05 + sin(phase * 5.0) * 0.18
+    elif state == "talk" or state == "point":
+        right_arm.rotation.x = -0.55 + sin(phase * 3.0) * 0.18
+    elif state == "phone":
+        right_arm.rotation.x = -0.85
+    elif state == "shrug":
+        left_arm.rotation.x = -0.65
+        right_arm.rotation.x = -0.65
+    elif state == "walk" or state == "run":
+        left_arm.rotation.x = gait
+        right_arm.rotation.x = -gait
+        left_leg.rotation.x = -gait
+        right_leg.rotation.x = gait
 
 func _build_physics_props() -> void:
     for i in range(24):
