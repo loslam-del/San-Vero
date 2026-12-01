@@ -38,6 +38,34 @@ class MobileStick extends Control:
         draw_arc(center, radius, 0.0, TAU, 48, Color(0.72, 0.82, 0.86, 0.55), 2.0)
         draw_circle(center + axis * radius, radius * 0.42, Color(0.3, 0.72, 0.78, 0.78))
 
+
+class HeroPortrait extends Control:
+    var shirt := Color(0.16, 0.39, 0.64)
+    var hair := Color(0.08, 0.06, 0.05)
+    var skin := Color(0.78, 0.57, 0.43)
+    func _draw() -> void:
+        var w := size.x
+        var h := size.y
+        draw_rect(Rect2(Vector2.ZERO, size), Color(0.055, 0.085, 0.105))
+        draw_circle(Vector2(w * 0.5, h * 0.42), minf(w, h) * 0.40, shirt.darkened(0.25))
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(w * 0.17, h * 1.04), Vector2(w * 0.22, h * 0.80),
+            Vector2(w * 0.36, h * 0.70), Vector2(w * 0.64, h * 0.70),
+            Vector2(w * 0.78, h * 0.80), Vector2(w * 0.83, h * 1.04)
+        ]), shirt)
+        draw_rect(Rect2(w * 0.42, h * 0.62, w * 0.16, h * 0.18), skin)
+        draw_circle(Vector2(w * 0.5, h * 0.42), h * 0.27, skin)
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(w * 0.23, h * 0.43), Vector2(w * 0.25, h * 0.20),
+            Vector2(w * 0.39, h * 0.08), Vector2(w * 0.62, h * 0.08),
+            Vector2(w * 0.77, h * 0.24), Vector2(w * 0.76, h * 0.43),
+            Vector2(w * 0.64, h * 0.32), Vector2(w * 0.48, h * 0.30),
+            Vector2(w * 0.35, h * 0.39)
+        ]), hair)
+        draw_circle(Vector2(w * 0.405, h * 0.45), h * 0.018, Color(0.07, 0.08, 0.09))
+        draw_circle(Vector2(w * 0.595, h * 0.45), h * 0.018, Color(0.07, 0.08, 0.09))
+        draw_arc(Rect2(w * 0.43, h * 0.50, w * 0.14, h * 0.08), 0.0, PI, 12, Color(0.38, 0.16, 0.15), 1.4)
+
 var player: CharacterBody3D
 var player_visual: Node3D
 var camera_pivot: Node3D
@@ -73,11 +101,16 @@ var clock := 9.0
 var money := 250
 var hero_name := "Niko"
 var shirt_material: StandardMaterial3D
+var hair_material: StandardMaterial3D
+var pants_material: StandardMaterial3D
+var skin_material: StandardMaterial3D
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var message_timer := 0.0
+var walk_phase := 0.0
+var idle_phase := 0.0
 var message_label: Label
 var status_label: Label
 var rng := RandomNumberGenerator.new()
@@ -255,20 +288,30 @@ func _physics_process(delta: float) -> void:
     jump_requested = false
     player.move_and_slide()
     _set_external_character_animation(player_external_model, direction.length() > 0.1)
+    var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if direction.length() > 0.1:
         player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
-        var gait := sin(Time.get_ticks_msec() * (0.012 if speed > 5.0 else 0.008)) * (0.62 if speed > 5.0 else 0.28)
-        player_visual.position.y = -1.1 + absf(gait) * 0.055
+        var gait_rate := 11.5 if sprinting else 7.6
+        var gait_strength := 0.72 if sprinting else 0.43
+        walk_phase += delta * gait_rate
+        var gait := sin(walk_phase) * gait_strength * clampf(horizontal_speed / maxf(speed, 0.1), 0.0, 1.0)
+        player_visual.position.y = -1.1 + absf(sin(walk_phase * 2.0)) * (0.035 if sprinting else 0.022)
         left_arm.rotation.x = gait
         right_arm.rotation.x = -gait
-        left_leg.rotation.x = -gait * 0.8
-        right_leg.rotation.x = gait * 0.8
+        left_leg.rotation.x = -gait * 0.9
+        right_leg.rotation.x = gait * 0.9
     else:
-        player_visual.position.y = move_toward(player_visual.position.y, -1.1, delta * 0.2)
-        left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 8.0)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 8.0)
-        left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 8.0)
-        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 8.0)
+        idle_phase += delta * 2.2
+        player_visual.position.y = move_toward(player_visual.position.y, -1.1 + sin(idle_phase) * 0.012, delta * 0.25)
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 7.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 7.0)
+        left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 7.0)
+        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 7.0)
+    if not player.is_on_floor():
+        left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.55, delta * 5.0)
+        right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.55, delta * 5.0)
+        left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.28, delta * 5.0)
+        right_leg.rotation.x = lerpf(right_leg.rotation.x, -0.18, delta * 5.0)
     _update_camera_follow(delta)
     if interact_requested or Input.is_action_just_pressed("interact"):
         _interact()
@@ -833,15 +876,18 @@ func _build_humanoid_model(
         shirt_mat = StandardMaterial3D.new()
         shirt_mat.albedo_color = shirt_color
     shirt_mat.roughness = 0.82
-    var skin_mat := StandardMaterial3D.new()
-    skin_mat.albedo_color = skin_color
-    skin_mat.roughness = 0.9
-    var pants_mat := StandardMaterial3D.new()
-    pants_mat.albedo_color = pants_color
-    pants_mat.roughness = 0.92
-    var hair_mat := StandardMaterial3D.new()
-    hair_mat.albedo_color = hair_color
-    hair_mat.roughness = 0.95
+    skin_material = StandardMaterial3D.new()
+    skin_material.albedo_color = skin_color
+    skin_material.roughness = 0.9
+    pants_material = StandardMaterial3D.new()
+    pants_material.albedo_color = pants_color
+    pants_material.roughness = 0.92
+    hair_material = StandardMaterial3D.new()
+    hair_material.albedo_color = hair_color
+    hair_material.roughness = 0.95
+    var skin_mat := skin_material
+    var pants_mat := pants_material
+    var hair_mat := hair_material
 
     # Jacket / hoodie torso with a small collar and front seam.
     var torso := _capsule_visual(root, Vector3(0.0, 1.34, 0.0), 0.315, 0.94, shirt_color)
@@ -1496,9 +1542,9 @@ func _build_character_select_menu() -> void:
     cards.add_theme_constant_override("separation", 12)
     col.add_child(cards)
     var hero_data := [
-        {"name":"Niko", "title":"НИКО", "role":"Сбалансированный", "color":Color(0.16,0.39,0.64), "detail":"Универсальный герой для первого прохождения."},
-        {"name":"Sunny", "title":"САННИ", "role":"Быстрый и ловкий", "color":Color(0.78,0.48,0.13), "detail":"Быстрее перемещается и лучше прыгает."},
-        {"name":"Miku", "title":"МИКУ", "role":"Наблюдательная", "color":Color(0.66,0.25,0.48), "detail":"Лучше замечает интересные места и детали."}
+        {"name":"Niko", "title":"НИКО", "role":"Сбалансированный", "color":Color(0.16,0.39,0.64), "hair":Color(0.075,0.055,0.045), "skin":Color(0.78,0.57,0.43), "detail":"Универсальный герой для первого прохождения."},
+        {"name":"Sunny", "title":"САННИ", "role":"Быстрый и ловкий", "color":Color(0.78,0.48,0.13), "hair":Color(0.36,0.19,0.08), "skin":Color(0.91,0.70,0.52), "detail":"Быстрее перемещается и лучше прыгает."},
+        {"name":"Miku", "title":"МИКУ", "role":"Наблюдательная", "color":Color(0.66,0.25,0.48), "hair":Color(0.12,0.09,0.20), "skin":Color(0.92,0.75,0.66), "detail":"Лучше замечает интересные места и детали."}
     ]
     for data in hero_data:
         var card := PanelContainer.new()
@@ -1517,9 +1563,12 @@ func _build_character_select_menu() -> void:
         var card_col := VBoxContainer.new()
         card_col.add_theme_constant_override("separation", 8)
         card.add_child(card_col)
-        var portrait := ColorRect.new()
-        portrait.custom_minimum_size = Vector2(0, 74)
-        portrait.color = data["color"]
+        var portrait := HeroPortrait.new()
+        portrait.custom_minimum_size = Vector2(0, 112)
+        portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        portrait.shirt = data["color"]
+        portrait.hair = data["hair"]
+        portrait.skin = data["skin"]
         card_col.add_child(portrait)
         var hero_title := Label.new()
         hero_title.text = data["title"]
@@ -1624,10 +1673,16 @@ func _select_hero(hero: String) -> void:
     match hero:
         "Sunny":
             shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
+            hair_material.albedo_color = Color(0.36, 0.19, 0.08)
+            pants_material.albedo_color = Color(0.16, 0.22, 0.31)
         "Miku":
             shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
+            hair_material.albedo_color = Color(0.12, 0.09, 0.20)
+            pants_material.albedo_color = Color(0.19, 0.16, 0.28)
         _:
             shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
+            hair_material.albedo_color = Color(0.075, 0.055, 0.045)
+            pants_material.albedo_color = Color(0.10, 0.13, 0.19)
     if is_instance_valid(selected_hero_label):
         selected_hero_label.text = "Выбран: " + hero.to_upper()
     _show_message("Выбран персонаж: " + hero)
