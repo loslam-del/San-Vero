@@ -18,6 +18,8 @@ namespace SanVero
         public bool secretRevealed;
         public float playerHealth;
         public float timeOfDay;
+        public int sunnyFriendship;
+        public int mikuFriendship;
     }
 
     /// <summary>Three independent local save slots for the single-player campaign.</summary>
@@ -62,7 +64,9 @@ namespace SanVero
                 selectedHero = StoryCampaignSystem.Instance != null ? (int)StoryCampaignSystem.Instance.ActiveHero : 0,
                 secretRevealed = StoryCampaignSystem.Instance != null && StoryCampaignSystem.Instance.IsSecretRevealed,
                 playerHealth = FindFirstObjectByType<PlayerVitalsSystem>()?.Health ?? 100f,
-                timeOfDay = FindFirstObjectByType<DayNightCycle>()?.CurrentHour ?? 10.5f
+                timeOfDay = FindFirstObjectByType<DayNightCycle>()?.CurrentHour ?? 10.5f,
+                sunnyFriendship = StoryCampaignSystem.Instance != null ? StoryCampaignSystem.Instance.SunnyFriendship : 0,
+                mikuFriendship = StoryCampaignSystem.Instance != null ? StoryCampaignSystem.Instance.MikuFriendship : 0
             };
             PlayerPrefs.SetString(Key(slot), JsonUtility.ToJson(data));
             PlayerPrefs.Save();
@@ -87,7 +91,12 @@ namespace SanVero
             WantedSystem wanted = FindFirstObjectByType<WantedSystem>();
             if (wanted != null) wanted.SetHeat(data.wantedHeat);
             StoryCampaignSystem campaign = StoryCampaignSystem.Instance;
-            if (campaign != null) campaign.RestoreSaveState(data.campaignObjective, data.selectedHero, data.secretRevealed);
+            if (campaign != null)
+            {
+                PlayerPrefs.SetInt("SanVero.Bond.Sunny", data.schemaVersion >= 2 ? data.sunnyFriendship : 0);
+                PlayerPrefs.SetInt("SanVero.Bond.Miku", data.schemaVersion >= 2 ? data.mikuFriendship : 0);
+                campaign.RestoreSaveState(data.campaignObjective, data.selectedHero, data.secretRevealed);
+            }
             PlayerVitalsSystem vitals = FindFirstObjectByType<PlayerVitalsSystem>();
             if (vitals != null) vitals.SetHealth(data.schemaVersion >= 2 ? data.playerHealth : 100f);
             DayNightCycle clock = FindFirstObjectByType<DayNightCycle>();
