@@ -55,8 +55,19 @@ namespace SanVero
             if (world == null || !world.GameStarted) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (mode == ScreenMode.Playing) mode = ScreenMode.Pause;
-                else if (mode == ScreenMode.Pause) mode = ScreenMode.Playing;
+                if (mode == ScreenMode.Playing)
+                {
+                    mode = ScreenMode.Pause;
+                    Time.timeScale = 0f;
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
+                else if (mode == ScreenMode.Pause)
+                {
+                    mode = ScreenMode.Playing;
+                    Time.timeScale = 1f;
+                    if (!Application.isMobilePlatform) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                }
             }
             if (mode == ScreenMode.Playing && Input.GetKeyDown(KeyCode.F1))
                 showControls = !showControls;
@@ -283,6 +294,7 @@ namespace SanVero
             {
                 mode = ScreenMode.Playing;
                 Time.timeScale = 1f;
+                if (!Application.isMobilePlatform) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 150f, panel.width - 56f, 48f), "SAVE GAME", button))
             {
