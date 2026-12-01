@@ -1438,7 +1438,16 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
             root.position.y += sin(phase * 1.6) * 0.008
     if not root.has_meta("procedural_pose_logged"):
         root.set_meta("procedural_pose_logged", true)
-        print("[ANIME_POSE] Procedural rig pose active for ", root.name, " (skeletons: ", skeletons.size(), ").")
+        var rig_summary := PackedStringArray()
+        for rig in skeletons:
+            if is_instance_valid(rig):
+                var rig_skeleton := rig as Skeleton3D
+                if rig_skeleton != null:
+                    var bone_names := PackedStringArray()
+                    for bone_index in range(rig_skeleton.get_bone_count()):
+                        bone_names.append(rig_skeleton.get_bone_name(bone_index))
+                    rig_summary.append("%s: %s" % [rig_skeleton.name, ", ".join(bone_names)])
+        print("[ANIME_POSE] Procedural rig pose active for ", root.name, " (", " | ".join(rig_summary), ").")
     for skeleton_node in skeletons:
         if not is_instance_valid(skeleton_node):
             continue
@@ -2530,8 +2539,8 @@ func _build_start_menu() -> void:
 
     var floor := MeshInstance3D.new()
     var floor_mesh := CylinderMesh.new()
-    floor_mesh.top_radius = 2.55
-    floor_mesh.bottom_radius = 2.55
+    floor_mesh.top_radius = 3.35
+    floor_mesh.bottom_radius = 3.35
     floor_mesh.height = 0.08
     floor_mesh.radial_segments = 64
     floor.mesh = floor_mesh
@@ -2543,7 +2552,7 @@ func _build_start_menu() -> void:
     menu_world.add_child(floor)
 
     var menu_camera := Camera3D.new()
-    menu_camera.position = Vector3(0.0, 1.72, 7.7)
+    menu_camera.position = Vector3(0.0, 1.78, 9.0)
     menu_camera.fov = 38.0
     menu_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
     menu_world.add_child(menu_camera)
@@ -2562,9 +2571,9 @@ func _build_start_menu() -> void:
     menu_world.add_child(fill_light)
 
     var menu_models := [
-        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -1.45, "name": "Shibu"},
+        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -2.15, "name": "Shibu"},
         {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "name": "Vivi"},
-        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.45, "name": "Victoria"}
+        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 2.15, "name": "Victoria"}
     ]
     assert(menu_models.size() == 3, "The menu must show exactly three characters.")
     var menu_paths: Dictionary = {}
