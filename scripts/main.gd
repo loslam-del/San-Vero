@@ -63,7 +63,6 @@ func _build_world() -> void:
 	camera.look_at(Vector3(0.5, 1.1, 0), Vector3.UP)
 	camera.current = true
 
-	# Mirror frame and reflective-looking glass, positioned to the right.
 	var frame := MeshInstance3D.new()
 	var frame_mesh := BoxMesh.new()
 	frame_mesh.size = Vector3(1.75, 2.85, 0.16)
@@ -109,7 +108,6 @@ func _spawn_miku() -> void:
 	_find_miku_rig()
 	_play_walk_animation()
 
-	# A second, mirrored copy gives a clear mirror reflection placeholder.
 	mirror_miku = packed.instantiate() as Node3D
 	if mirror_miku != null:
 		mirror_miku.name = "MikuMirrorReflection"
@@ -187,7 +185,7 @@ func _build_ui() -> void:
 	hud.add_child(back)
 
 	var slap := Button.new()
-	slap.text = "УДАР"
+	slap.text = ""
 	slap.position = Vector2(1040, 540)
 	slap.size = Vector2(190, 120)
 	slap.add_theme_font_size_override("font_size", 26)
@@ -208,7 +206,7 @@ func _start_game() -> void:
 	menu_layer.visible = false
 	game_layer.visible = true
 	if status_label:
-		status_label.text = "Свободный режим — нажми «УДАР»"
+		status_label.text = "Свободный режим — нажми кнопку справа"
 
 func _back_to_menu() -> void:
 	playing = false
@@ -253,7 +251,6 @@ func _find_miku_rig() -> void:
 			gesture_offsets[key] = Quaternion.IDENTITY
 		print("Miku arm bones found: ", gesture_bones)
 
-
 func _play_walk_animation() -> void:
 	if miku == null:
 		return
@@ -264,7 +261,6 @@ func _play_walk_animation() -> void:
 			if animation_name.to_lower().contains("walk"):
 				player.play(animation_name)
 				return
-
 
 func _process(_delta: float) -> void:
 	if miku_skeleton == null or gesture_offsets.is_empty():
@@ -289,7 +285,6 @@ func _process(_delta: float) -> void:
 		gesture_offsets[key] = target
 	if gesture_time > 0.0:
 		gesture_time = maxf(0.0, gesture_time - _delta)
-
 
 func _slap() -> void:
 	if slap_cooldown or not playing:
