@@ -54,6 +54,7 @@ namespace SanVero
         public void ReturnToMainMenu()
         {
             GameStarted = false;
+            Time.timeScale = 0f;
             FirstPersonController controller = FindFirstObjectByType<FirstPersonController>();
             if (controller != null) controller.enabled = false;
             Time.timeScale = 1f;
