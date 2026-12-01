@@ -279,5 +279,17 @@ namespace SanVero
             Vector3 dash = transform.forward * Mathf.Clamp(distance, 0f, 10f);
             controller.Move(dash);
         }
+
+        public void TeleportTo(Vector3 position, float yaw)
+        {
+            if (currentVehicle != null) return;
+            bool wasEnabled = controller.enabled;
+            controller.enabled = false;
+            transform.SetParent(null, true);
+            transform.position = position;
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            verticalSpeed = 0f;
+            controller.enabled = wasEnabled;
+        }
     }
 }
