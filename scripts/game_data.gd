@@ -10,7 +10,8 @@ var completed_city_jobs:Array=[]
 const HERO_STATS={
 "Shibu":{"strength":8,"speed":5,"endurance":8,"agility":4,"driving":5,"observation":5},
 "Vivi":{"strength":4,"speed":8,"endurance":5,"agility":9,"driving":5,"observation":6},
-"Victoria":{"strength":6,"speed":6,"endurance":7,"agility":6,"driving":8,"observation":7}
+"Victoria":{"strength":6,"speed":6,"endurance":7,"agility":6,"driving":8,"observation":7},
+"Sakurada":{"strength":6,"speed":7,"endurance":6,"agility":7,"driving":7,"observation":8}
 }
 func advance_time(delta:float)->void:
     elapsed_day_seconds+=delta
@@ -23,7 +24,7 @@ func get_game_hour() -> int:
 
 func get_hero_stats(hero_name:String="")->Dictionary:
     var key:=hero_name if hero_name!="" else active_hero
-    return HERO_STATS.get(key,HERO_STATS["Miku"]).duplicate(true)
+    return HERO_STATS.get(key,HERO_STATS["Shibu"]).duplicate(true)
 func add_secret(secret_name:String)->void:
     if not discovered_secrets.has(secret_name):
         discovered_secrets.append(secret_name)
@@ -56,7 +57,7 @@ func load_slot(slot:int)->Dictionary:
     money=int(cfg.get_value("world","money",100))
     discovered_secrets=cfg.get_value("world","discovered_secrets",[])
     completed_city_jobs=cfg.get_value("world","completed_city_jobs",[])
-    active_hero=str(cfg.get_value("player","hero","Miku"))
+    active_hero=str(cfg.get_value("player","hero","Shibu"))
     return {"hero":active_hero,"position":cfg.get_value("player","position",Vector3(0,1,8)),"hunger":float(cfg.get_value("player","hunger",100.0)),"thirst":float(cfg.get_value("player","thirst",100.0)),"stamina":float(cfg.get_value("player","stamina",100.0))}
 func has_save(slot:int)->bool:
     return FileAccess.file_exists("user://save_slot_%d.cfg"%slot)
