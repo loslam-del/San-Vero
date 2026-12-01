@@ -1992,85 +1992,113 @@ func _build_first_person_hands() -> void:
     slap_pivot.rotation = Vector3(0.0, 0.0, -0.10)
     first_person_hands.add_child(slap_pivot)
 
-    # Use the actual Miku GLB supplied by the user. Prefer separately named
-    # arm/hand mesh nodes so only her extended arm is shown in first person.
     var miku_path := "res://assets/characters/anime_npcs/miku_nakano.glb"
+    if not ResourceLoader.exists(miku_path):
+        push_error("Miku first-person arm asset is missing: " + miku_path)
+        return
     var miku := _instantiate_character_asset(miku_path, slap_pivot, 1.65)
-    if is_instance_valid(miku):
-        miku.name = "MikuFirstPersonArm"
-        miku.scale *= 0.48
-        miku.position = Vector3(-0.06, -0.24, -0.10)
-        miku.rotation = Vector3(0.0, PI, 0.0)
-        var meshes := miku.find_children("*", "MeshInstance3D", true, false)
-        var skeletons := miku.find_children("*", "Skeleton3D", true, false)
-        for mesh_node in meshes:
-            var mesh_instance := mesh_node as MeshInstance3D
-            if mesh_instance != null:
-                print("[MIKU_MODEL] mesh node=", mesh_instance.name,
-                    " mesh=", mesh_instance.mesh.resource_name if mesh_instance.mesh != null else "<none>")
-        for skeleton_node in skeletons:
-            var skeleton := skeleton_node as Skeleton3D
-            if skeleton != null:
-                var bone_names: Array[String] = []
-                for bone_index in range(skeleton.get_bone_count()):
-                    bone_names.append(skeleton.get_bone_name(bone_index))
-                print("[MIKU_MODEL] skeleton=", skeleton.name, " bones=", ", ".join(bone_names))
-        var arm_mesh_count := 0
-        var hidden_surface_material := StandardMaterial3D.new()
-        hidden_surface_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        hidden_surface_material.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
-        hidden_surface_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-        hidden_surface_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-        for mesh_node in meshes:
-            var mesh_instance := mesh_node as MeshInstance3D
-            if mesh_instance.mesh == null:
-                mesh_instance.visible = false
+    if not is_instance_valid(miku):
+        push_error("Miku first-person arm model failed to instantiate.")
+        return
+    miku.name = "MikuArmSource"
+    miku.scale *= 0.48
+    miku.position = Vector3(-0.06, -0.24, -0.10)
+    miku.rotation = Vector3(0.0, PI, 0.0)
+
+    var skeletons := miku.find_children("*", "Skeleton3D", true, false)
+    var meshes := miku.find_children("*", "MeshInstance3D", true, false)
+    if skeletons.is_empty() or meshes.is_empty():
+        miku.queue_free()
+        push_error("Miku GLB contains no skinned skeleton/mesh for a real first-person arm.")
+        return
+
+    var skeleton := skeletons[0] as Skeleton3D
+    var arm_bones: Array[int] = []
+    var bone_names: Array[String] = []
+    for bone_index in range(skeleton.get_bone_count()):
+        var bone_name := skeleton.get_bone_name(bone_index).to_lower()
+        if (bone_name.contains("arm") or bone_name.contains("shoulder") or bone_name.contains("hand") or bone_name.contains("wrist")) and (bone_name.contains("left") or bone_name.ends_with("_l") or bone_name.ends_with(".l")):
+            arm_bones.append(bone_index)
+            bone_names.append(skeleton.get_bone_name(bone_index))
+    if arm_bones.is_empty():
+        miku.queue_free()
+        push_error("Miku skeleton has no identifiable left arm/hand bones; refusing to show a fake low-poly replacement.")
+        return
+
+    var extracted_triangles := 0
+    var arm_mesh_root := Node3D.new()
+    arm_mesh_root.name = "MikuRealArmOnly"
+    slap_pivot.add_child(arm_mesh_root)
+    for mesh_node in meshes:
+        var source_mesh := mesh_node as MeshInstance3D
+        if source_mesh == null or source_mesh.mesh == null:
+            continue
+        var source_array_mesh := source_mesh.mesh as ArrayMesh
+        if source_array_mesh == null:
+            continue
+        var source_skeleton_path := source_mesh.skeleton
+        var source_skin := source_mesh.skin
+        for surface_index in range(source_array_mesh.get_surface_count()):
+            var arrays := source_array_mesh.surface_get_arrays(surface_index)
+            if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
                 continue
-            var mesh_label := String(mesh_instance.name).to_lower() + " " + String(mesh_instance.mesh.resource_name).to_lower()
-            var node_is_arm := mesh_label.contains("arm") or mesh_label.contains("hand") or mesh_label.contains("wrist") or mesh_label.contains("forearm")
-            if node_is_arm:
-                mesh_instance.visible = true
-                arm_mesh_count += 1
+            var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+            var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+            var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+            var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+            if indices.is_empty():
+                indices = PackedInt32Array()
+                for vertex_index in range(vertices.size()):
+                    indices.append(vertex_index)
+            var filtered_indices := PackedInt32Array()
+            for tri in range(0, indices.size() - 2, 3):
+                var arm_score := 0.0
+                for corner in range(3):
+                    var vertex_index := indices[tri + corner]
+                    for influence in range(4):
+                        var influence_index := vertex_index * 4 + influence
+                        if influence_index < bones.size() and influence_index < weights.size() and arm_bones.has(bones[influence_index]):
+                            arm_score += weights[influence_index]
+                if arm_score >= 0.75:
+                    filtered_indices.append(indices[tri])
+                    filtered_indices.append(indices[tri + 1])
+                    filtered_indices.append(indices[tri + 2])
+            if filtered_indices.is_empty():
                 continue
-            var kept_arm_surface := false
-            for surface_index in range(mesh_instance.mesh.get_surface_count()):
-                var surface_label := String(mesh_instance.mesh.surface_get_name(surface_index)).to_lower()
-                if surface_label.contains("arm") or surface_label.contains("hand") or surface_label.contains("wrist") or surface_label.contains("forearm"):
-                    kept_arm_surface = true
-                    arm_mesh_count += 1
-                else:
-                    mesh_instance.set_surface_override_material(surface_index, hidden_surface_material)
-            mesh_instance.visible = kept_arm_surface
-        if arm_mesh_count == 0:
-            # Never show Miku's full body as a fake first-person hand.
-            miku.visible = false
-            _build_miku_arm_fallback(slap_pivot)
-            push_warning("Miku GLB has no separately named arm surface; showing a dedicated extended first-person arm instead of the full character.")
-    else:
-        push_warning("Miku GLB missing: " + miku_path)
+            var filtered_arrays := arrays.duplicate()
+            filtered_arrays[Mesh.ARRAY_INDEX] = filtered_indices
+            var arm_mesh := ArrayMesh.new()
+            arm_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, filtered_arrays)
+            if arm_mesh.get_surface_count() == 0:
+                continue
+            var arm_instance := MeshInstance3D.new()
+            arm_instance.name = "MikuLeftArmSurface"
+            arm_instance.mesh = arm_mesh
+            arm_instance.skin = source_skin
+            arm_instance.skeleton = source_skeleton_path
+            arm_instance.material_override = source_mesh.get_active_material(surface_index)
+            arm_mesh_root.add_child(arm_instance)
+            extracted_triangles += filtered_indices.size() / 3
+
+    # Keep the original imported skeleton and its animations, but hide every full-body mesh.
+    for mesh_node in meshes:
+        (mesh_node as MeshInstance3D).visible = false
+    if extracted_triangles <= 0:
+        arm_mesh_root.queue_free()
+        miku.queue_free()
+        push_error("Could not extract Miku arm polygons from her actual skin weights. No substitute arm will be shown.")
+        return
+    miku.name = "MikuArmRig"
+    miku.visible = true
+    print("[MIKU_ARM] Extracted ", extracted_triangles, " real Miku arm triangles; bones=", ", ".join(bone_names))
     first_person_hands.visible = true
     _rebuild_first_person_prop()
 
-func _build_miku_arm_fallback(parent: Node3D) -> void:
-    var skin := StandardMaterial3D.new()
-    skin.albedo_color = Color(0.91, 0.73, 0.65)
-    skin.roughness = 0.78
-    var sleeve := StandardMaterial3D.new()
-    sleeve.albedo_color = Color(0.10, 0.14, 0.25)
-    sleeve.roughness = 0.74
-    var cuff := StandardMaterial3D.new()
-    cuff.albedo_color = Color(0.88, 0.89, 0.91)
-    cuff.roughness = 0.82
-    # A separate forearm and open hand, extended forward from the camera.
-    _add_view_capsule(parent, Vector3(0.0, -0.015, -0.16), 0.115, 0.34, sleeve, Vector3(PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(parent, Vector3(0.0, -0.018, -0.31), 0.105, 0.13, cuff, Vector3(PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(parent, Vector3(0.0, -0.012, -0.52), 0.082, 0.47, skin, Vector3(PI * 0.5, 0.0, 0.0))
-    _add_view_sphere(parent, Vector3(0.0, -0.012, -0.755), Vector3(0.095, 0.052, 0.12), skin)
-    for finger_i in range(4):
-        var finger_x := (float(finger_i) - 1.5) * 0.047
-        var finger_len := 0.18 - absf(float(finger_i) - 1.5) * 0.018
-        _add_view_capsule(parent, Vector3(finger_x, -0.012, -0.91 - finger_len * 0.18), 0.021, finger_len, skin, Vector3(PI * 0.5, 0.0, 0.0))
-    _add_view_capsule(parent, Vector3(-0.125, -0.012, -0.79), 0.023, 0.15, skin, Vector3(PI * 0.5, 0.0, -0.72))
+
+func _build_miku_arm_fallback(_parent: Node3D) -> void:
+    # Deliberately disabled: the first-person hand must come from Miku's skinned GLB.
+    push_error("Procedural low-poly hand fallback is disabled.")
+
 
 
 func _slap() -> void:
