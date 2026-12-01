@@ -45,6 +45,8 @@ var camera_ray: RayCast3D
 var player_external_model: Node3D
 var hud: CanvasLayer
 var start_layer: CanvasLayer
+var character_select_layer: CanvasLayer
+var selected_hero_label: Label
 var pause_layer: CanvasLayer
 var device_menu: SanVeroDeviceMenu
 var stick: MobileStick
@@ -56,6 +58,8 @@ var active_vehicle: CharacterBody3D
 var vehicle_speed := 0.0
 var move_axis := Vector2.ZERO
 var jump_requested := false
+var jump_buffer_timer := 0.0
+var coyote_timer := 0.0
 var sprint_held := false
 var interact_requested := false
 var camera_drag_index := -1
@@ -225,15 +229,28 @@ func _physics_process(delta: float) -> void:
     right.y = 0.0
     right = right.normalized()
     var direction := (right * input_vec.x + forward * -input_vec.y).normalized()
-    var speed := 7.0 if sprint_held or Input.is_action_pressed("sprint") else 4.5
-    player.velocity.x = move_toward(player.velocity.x, direction.x * speed, 24.0 * delta)
-    player.velocity.z = move_toward(player.velocity.z, direction.z * speed, 24.0 * delta)
-    if not player.is_on_floor():
-        player.velocity.y -= 22.0 * delta
-    elif jump_requested or Input.is_action_just_pressed("jump"):
-        player.velocity.y = 7.2
+    var sprinting := sprint_held or Input.is_action_pressed("sprint")
+    var speed := 7.4 if sprinting else 4.6
+    player.velocity.x = move_toward(player.velocity.x, direction.x * speed, 30.0 * delta)
+    player.velocity.z = move_toward(player.velocity.z, direction.z * speed, 30.0 * delta)
+
+    # Buffered jump + short coyote window make touch controls reliable on mobile.
+    if jump_requested or Input.is_action_just_pressed("jump"):
+        jump_buffer_timer = 0.18
     else:
-        player.velocity.y = -0.5
+        jump_buffer_timer = maxf(0.0, jump_buffer_timer - delta)
+    if player.is_on_floor():
+        coyote_timer = 0.14
+    else:
+        coyote_timer = maxf(0.0, coyote_timer - delta)
+    if jump_buffer_timer > 0.0 and coyote_timer > 0.0:
+        player.velocity.y = 7.6
+        jump_buffer_timer = 0.0
+        coyote_timer = 0.0
+    elif not player.is_on_floor():
+        player.velocity.y -= 22.0 * delta
+    else:
+        player.velocity.y = -0.6
     jump_requested = false
     player.move_and_slide()
     _set_external_character_animation(player_external_model, direction.length() > 0.1)
@@ -751,6 +768,9 @@ func _build_player() -> void:
     capsule.height = 2.2
     collision.shape = capsule
     player.add_child(collision)
+    player.floor_snap_length = 0.28
+    player.floor_max_angle = deg_to_rad(48.0)
+    player.safe_margin = 0.035
     player_visual = Node3D.new()
     player_visual.name = "HeroVisual"
     player_visual.position.y = -1.1
@@ -1263,78 +1283,87 @@ func _build_hud() -> void:
     hud.layer = 5
     add_child(hud)
     status_label = Label.new()
-    status_label.position = Vector2(22, 16)
+    status_label.position = Vector2(24, 16)
     status_label.add_theme_font_size_override("font_size", 18)
-    status_label.add_theme_color_override("font_color", Color(0.93, 0.96, 0.97))
+    status_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.98))
     hud.add_child(status_label)
     message_label = Label.new()
-    message_label.position = Vector2(0, 76)
-    message_label.anchor_left = 0.2
-    message_label.anchor_right = 0.8
+    message_label.anchor_left = 0.22
+    message_label.anchor_right = 0.78
+    message_label.offset_top = 72
+    message_label.offset_bottom = 112
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     message_label.add_theme_font_size_override("font_size", 18)
     message_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
     hud.add_child(message_label)
     stick = MobileStick.new()
-    stick.position = Vector2(28, -205)
+    stick.anchor_left = 0.025
     stick.anchor_top = 1.0
     stick.anchor_bottom = 1.0
-    stick.custom_minimum_size = Vector2(180, 180)
-    stick.size = Vector2(180, 180)
+    stick.offset_left = 0
+    stick.offset_top = -204
+    stick.offset_right = 184
+    stick.offset_bottom = -20
+    stick.custom_minimum_size = Vector2(184, 184)
+    stick.size = Vector2(184, 184)
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
-    _add_touch_button("ПРЫЖОК", Vector2(-190, -190), func(): jump_requested = true)
-    _add_hold_button("БЕГ", Vector2(-190, -125), func(value: bool): sprint_held = value)
-    _add_touch_button("ДЕЙСТВИЕ", Vector2(-190, -60), func(): interact_requested = true)
-    var pause_btn := _make_button("Ⅱ", Vector2(0, 18), Vector2(68, 54))
+    _add_touch_button("ПРЫЖОК", Vector2(-174, -202), func(): jump_requested = true)
+    _add_hold_button("БЕГ", Vector2(-174, -136), func(value: bool): sprint_held = value)
+    _add_touch_button("ДЕЙСТВИЕ", Vector2(-174, -70), func(): interact_requested = true)
+    var pause_btn := _make_button("Ⅱ", Vector2.ZERO, Vector2(64, 50))
     pause_btn.anchor_left = 1.0
     pause_btn.anchor_right = 1.0
-    pause_btn.offset_left = -86
-    pause_btn.offset_right = -18
+    pause_btn.offset_left = -78
+    pause_btn.offset_right = -14
+    pause_btn.offset_top = 14
+    pause_btn.offset_bottom = 64
     pause_btn.pressed.connect(_toggle_pause)
     hud.add_child(pause_btn)
-    var phone_btn := _make_button("ТЕЛЕФОН / ПК", Vector2.ZERO, Vector2(150, 48))
+    var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(116, 46))
     phone_btn.anchor_left = 1.0
     phone_btn.anchor_right = 1.0
-    phone_btn.offset_left = -250
-    phone_btn.offset_right = -94
-    phone_btn.offset_top = 18
-    phone_btn.offset_bottom = 66
+    phone_btn.offset_left = -210
+    phone_btn.offset_right = -88
+    phone_btn.offset_top = 14
+    phone_btn.offset_bottom = 60
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
-    var music_btn := _make_button("МУЗЫКА", Vector2.ZERO, Vector2(112, 48))
+    var music_btn := _make_button("МУЗЫКА", Vector2.ZERO, Vector2(104, 46))
     music_btn.anchor_left = 1.0
     music_btn.anchor_right = 1.0
-    music_btn.offset_left = -382
-    music_btn.offset_right = -264
-    music_btn.offset_top = 18
-    music_btn.offset_bottom = 66
+    music_btn.offset_left = -322
+    music_btn.offset_right = -218
+    music_btn.offset_top = 14
+    music_btn.offset_bottom = 60
     music_btn.pressed.connect(MusicPlayer.play_pause)
     hud.add_child(music_btn)
 
+
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
-    var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
+    var button := _make_button(text_value, Vector2.ZERO, Vector2(144, 58))
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.offset_left = offset.x
-    button.offset_right = offset.x + 132
+    button.offset_right = offset.x + 144
     button.offset_top = offset.y
-    button.offset_bottom = offset.y + 54
+    button.offset_bottom = offset.y + 58
     button.pressed.connect(callback)
     hud.add_child(button)
 
+
 func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -> void:
-    var button := _make_button(text_value, Vector2.ZERO, Vector2(132, 54))
+    var button := _make_button(text_value, Vector2.ZERO, Vector2(144, 58))
     button.anchor_left = 1.0
     button.anchor_right = 1.0
     button.anchor_top = 1.0
     button.anchor_bottom = 1.0
     button.offset_left = offset.x
-    button.offset_right = offset.x + 132
+    button.offset_right = offset.x + 144
     button.offset_top = offset.y
-    button.offset_bottom = offset.y + 54
+    button.offset_bottom = offset.y + 58
     button.button_down.connect(func(): callback.call(true))
     button.button_up.connect(func(): callback.call(false))
     hud.add_child(button)
@@ -1344,71 +1373,185 @@ func _build_start_menu() -> void:
     start_layer.layer = 30
     add_child(start_layer)
     var shade := ColorRect.new()
-    shade.color = Color(0.025, 0.045, 0.065, 0.94)
+    shade.color = Color(0.018, 0.035, 0.052, 0.66)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     start_layer.add_child(shade)
+    var panel := PanelContainer.new()
+    panel.anchor_left = 0.055
+    panel.anchor_right = 0.43
+    panel.anchor_top = 0.08
+    panel.anchor_bottom = 0.92
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.035, 0.065, 0.085, 0.96)
+    style.border_color = Color(0.20, 0.55, 0.58, 0.9)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(18)
+    style.content_margin_left = 30
+    style.content_margin_right = 30
+    style.content_margin_top = 24
+    style.content_margin_bottom = 24
+    panel.add_theme_stylebox_override("panel", style)
+    shade.add_child(panel)
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", 13)
+    panel.add_child(col)
+    var eyebrow := Label.new()
+    eyebrow.text = "ОТКРЫТЫЙ МИР • 3D SANDBOX"
+    eyebrow.add_theme_font_size_override("font_size", 11)
+    eyebrow.add_theme_color_override("font_color", Color(0.40, 0.78, 0.77))
+    col.add_child(eyebrow)
+    var title := Label.new()
+    title.text = "SAN VERO"
+    title.add_theme_font_size_override("font_size", 42)
+    title.add_theme_color_override("font_color", Color(0.95, 0.97, 0.94))
+    col.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "ТВОЙ ГОРОД. ТВОИ ПРАВИЛА."
+    subtitle.add_theme_font_size_override("font_size", 13)
+    subtitle.add_theme_color_override("font_color", Color(0.70, 0.82, 0.82))
+    col.add_child(subtitle)
+    var line := HSeparator.new()
+    line.add_theme_color_override("separator", Color(0.20, 0.34, 0.38))
+    col.add_child(line)
+    var description := Label.new()
+    description.text = "Исследуй мир, садись за руль и знакомься с его жителями."
+    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    description.add_theme_font_size_override("font_size", 15)
+    description.add_theme_color_override("font_color", Color(0.77, 0.84, 0.85))
+    col.add_child(description)
+    var fill := Control.new()
+    fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    col.add_child(fill)
+    var start := _make_button("НОВАЯ ИГРА  →", Vector2.ZERO, Vector2(0, 58))
+    start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    start.pressed.connect(_open_character_select)
+    col.add_child(start)
+    var settings := _make_button("НАСТРОЙКИ", Vector2.ZERO, Vector2(0, 48))
+    settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    settings.pressed.connect(func(): _show_message("Настройки графики и управления появятся в следующем обновлении."))
+    col.add_child(settings)
+    var footer := Label.new()
+    footer.text = "ANDROID • РАННЯЯ СБОРКА"
+    footer.add_theme_font_size_override("font_size", 10)
+    footer.add_theme_color_override("font_color", Color(0.44, 0.57, 0.61))
+    col.add_child(footer)
+    _build_character_select_menu()
+
+
+func _build_character_select_menu() -> void:
+    character_select_layer = CanvasLayer.new()
+    character_select_layer.layer = 31
+    add_child(character_select_layer)
+    var shade := ColorRect.new()
+    shade.color = Color(0.012, 0.025, 0.04, 0.92)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    character_select_layer.add_child(shade)
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.add_child(center)
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(560, 500)
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.055, 0.085, 0.11, 0.98)
-    style.border_color = Color(0.25, 0.62, 0.66)
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(18)
-    style.content_margin_left = 34
-    style.content_margin_right = 34
-    style.content_margin_top = 28
-    style.content_margin_bottom = 28
-    panel.add_theme_stylebox_override("panel", style)
+    panel.custom_minimum_size = Vector2(820, 0)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.045, 0.075, 0.095, 0.99)
+    panel_style.border_color = Color(0.20, 0.55, 0.58)
+    panel_style.set_border_width_all(1)
+    panel_style.set_corner_radius_all(18)
+    panel_style.content_margin_left = 26
+    panel_style.content_margin_right = 26
+    panel_style.content_margin_top = 22
+    panel_style.content_margin_bottom = 22
+    panel.add_theme_stylebox_override("panel", panel_style)
     center.add_child(panel)
     var col := VBoxContainer.new()
-    col.add_theme_constant_override("separation", 16)
+    col.add_theme_constant_override("separation", 14)
     panel.add_child(col)
-    var title := Label.new()
-    title.text = "SAN VERO"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 48)
-    title.add_theme_color_override("font_color", Color(0.9, 0.96, 0.96))
-    col.add_child(title)
-    var subtitle := Label.new()
-    subtitle.text = "THE ISLAND IS YOURS"
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 15)
-    subtitle.add_theme_color_override("font_color", Color(0.38, 0.78, 0.78))
-    col.add_child(subtitle)
-    var description := Label.new()
-    description.text = "Город, сельские дороги и сотни мест для исследования.\nПоднимай предметы, садись за руль и знакомься с жителями."
-    description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.add_theme_font_size_override("font_size", 16)
-    col.add_child(description)
-    var hero_title := Label.new()
-    hero_title.text = "ВЫБЕРИ ПЕРСОНАЖА"
-    hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    hero_title.add_theme_font_size_override("font_size", 13)
-    hero_title.add_theme_color_override("font_color", Color(0.6, 0.8, 0.8))
-    col.add_child(hero_title)
-    var hero_row := HBoxContainer.new()
-    hero_row.add_theme_constant_override("separation", 8)
-    col.add_child(hero_row)
-    for hero in ["Niko", "Sunny", "Miku"]:
-        var hero_button := _make_button(hero.to_upper(), Vector2.ZERO, Vector2(0, 44))
-        hero_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        hero_button.pressed.connect(_select_hero.bind(hero))
-        hero_row.add_child(hero_button)
-    var start := _make_button("НОВАЯ ИГРА", Vector2.ZERO, Vector2(0, 58))
-    start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    start.pressed.connect(_start_game)
-    col.add_child(start)
-    var hint := Label.new()
-    hint.text = "УПРАВЛЕНИЕ: левый стик — движение • свайп справа — камера\nДействие — поднять предмет / сесть в машину"
-    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    hint.add_theme_font_size_override("font_size", 13)
-    hint.add_theme_color_override("font_color", Color(0.65, 0.74, 0.77))
-    col.add_child(hint)
+    var heading := Label.new()
+    heading.text = "ВЫБЕРИ ГЕРОЯ"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 28)
+    heading.add_theme_color_override("font_color", Color(0.94, 0.97, 0.96))
+    col.add_child(heading)
+    var note := Label.new()
+    note.text = "Персонажа можно выбрать перед началом новой игры."
+    note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    note.add_theme_font_size_override("font_size", 13)
+    note.add_theme_color_override("font_color", Color(0.66, 0.78, 0.80))
+    col.add_child(note)
+    var cards := HBoxContainer.new()
+    cards.add_theme_constant_override("separation", 12)
+    col.add_child(cards)
+    var hero_data := [
+        {"name":"Niko", "title":"НИКО", "role":"Сбалансированный", "color":Color(0.16,0.39,0.64), "detail":"Универсальный герой для первого прохождения."},
+        {"name":"Sunny", "title":"САННИ", "role":"Быстрый и ловкий", "color":Color(0.78,0.48,0.13), "detail":"Быстрее перемещается и лучше прыгает."},
+        {"name":"Miku", "title":"МИКУ", "role":"Наблюдательная", "color":Color(0.66,0.25,0.48), "detail":"Лучше замечает интересные места и детали."}
+    ]
+    for data in hero_data:
+        var card := PanelContainer.new()
+        card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        var card_style := StyleBoxFlat.new()
+        card_style.bg_color = Color(0.085,0.12,0.15)
+        card_style.border_color = data["color"]
+        card_style.set_border_width_all(2)
+        card_style.set_corner_radius_all(12)
+        card_style.content_margin_left = 12
+        card_style.content_margin_right = 12
+        card_style.content_margin_top = 12
+        card_style.content_margin_bottom = 12
+        card.add_theme_stylebox_override("panel", card_style)
+        cards.add_child(card)
+        var card_col := VBoxContainer.new()
+        card_col.add_theme_constant_override("separation", 8)
+        card.add_child(card_col)
+        var portrait := ColorRect.new()
+        portrait.custom_minimum_size = Vector2(0, 74)
+        portrait.color = data["color"]
+        card_col.add_child(portrait)
+        var hero_title := Label.new()
+        hero_title.text = data["title"]
+        hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        hero_title.add_theme_font_size_override("font_size", 19)
+        card_col.add_child(hero_title)
+        var role := Label.new()
+        role.text = data["role"]
+        role.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        role.add_theme_font_size_override("font_size", 12)
+        role.add_theme_color_override("font_color", data["color"].lightened(0.3))
+        card_col.add_child(role)
+        var detail := Label.new()
+        detail.text = data["detail"]
+        detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        detail.add_theme_font_size_override("font_size", 11)
+        detail.add_theme_color_override("font_color", Color(0.70,0.78,0.80))
+        card_col.add_child(detail)
+        var choose := _make_button("ВЫБРАТЬ", Vector2.ZERO, Vector2(0, 42))
+        choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        choose.pressed.connect(_select_hero.bind(data["name"]))
+        card_col.add_child(choose)
+    selected_hero_label = Label.new()
+    selected_hero_label.text = "Выбран: НИКО"
+    selected_hero_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    selected_hero_label.add_theme_font_size_override("font_size", 14)
+    selected_hero_label.add_theme_color_override("font_color", Color(0.42,0.82,0.75))
+    col.add_child(selected_hero_label)
+    var footer_row := HBoxContainer.new()
+    footer_row.add_theme_constant_override("separation", 12)
+    col.add_child(footer_row)
+    var back := _make_button("НАЗАД", Vector2.ZERO, Vector2(0, 50))
+    back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    back.pressed.connect(func(): character_select_layer.hide(); start_layer.show())
+    footer_row.add_child(back)
+    var enter := _make_button("ИГРАТЬ  →", Vector2.ZERO, Vector2(0, 50))
+    enter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    enter.pressed.connect(_start_game)
+    footer_row.add_child(enter)
+    character_select_layer.hide()
+
+
+func _open_character_select() -> void:
+    start_layer.hide()
+    character_select_layer.show()
+
 
 func _build_pause_menu() -> void:
     pause_layer = CanvasLayer.new()
@@ -1462,6 +1605,7 @@ func _build_pause_menu() -> void:
 
 func _select_hero(hero: String) -> void:
     hero_name = hero
+    GameData.active_hero = hero
     match hero:
         "Sunny":
             shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
@@ -1469,8 +1613,9 @@ func _select_hero(hero: String) -> void:
             shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
         _:
             shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
-    player_visual.scale = Vector3.ONE
-    _replace_player_character_asset(hero)
+    if is_instance_valid(selected_hero_label):
+        selected_hero_label.text = "Выбран: " + hero.to_upper()
+    _show_message("Выбран персонаж: " + hero)
 
 func _replace_player_character_asset(hero: String) -> void:
     if is_instance_valid(player_external_model):
@@ -1488,6 +1633,8 @@ func _replace_player_character_asset(hero: String) -> void:
 func _start_game() -> void:
     game_started = true
     start_layer.visible = false
+    if is_instance_valid(character_select_layer):
+        character_select_layer.hide()
     get_tree().paused = false
     _show_message("San Vero • Исследуй город и сельский район.")
 
@@ -1510,6 +1657,8 @@ func _return_to_menu() -> void:
     get_tree().paused = false
     pause_layer.visible = false
     start_layer.visible = true
+    if is_instance_valid(character_select_layer):
+        character_select_layer.hide()
     player.global_position = Vector3(-102, 1.1, 74)
     player.visible = true
     active_vehicle = null
