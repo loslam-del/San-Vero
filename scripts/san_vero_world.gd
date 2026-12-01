@@ -1798,6 +1798,8 @@ func _select_hero(hero: String) -> void:
             pants_material.albedo_color = Color(0.16, 0.22, 0.31)
             hero_hair_cap.scale = Vector3(1.08, 0.58, 1.02)
             hero_fringe.position.x = 0.075
+            hero_hair_left.position.y = 2.055
+            hero_hair_right.position.y = 2.055
             hero_fringe.scale = Vector3(1.42, 0.42, 0.62)
             hero_hair_left.scale.y = 0.88
             hero_hair_right.scale.y = 0.88
@@ -1815,9 +1817,6 @@ func _select_hero(hero: String) -> void:
             hero_bow = Node3D.new()
             hero_bow.name = "MikuHairBow"
             player_visual.get_node("StylizedHero").add_child(hero_bow)
-            var bow_mat := StandardMaterial3D.new()
-            bow_mat.albedo_color = Color(0.94, 0.52, 0.68)
-            bow_mat.roughness = 0.78
             var bow_left := _mesh_sphere_node(hero_bow, Vector3(-0.15, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
             bow_left.scale = Vector3(1.25, 0.58, 0.42)
             var bow_right := _mesh_sphere_node(hero_bow, Vector3(0.0, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
