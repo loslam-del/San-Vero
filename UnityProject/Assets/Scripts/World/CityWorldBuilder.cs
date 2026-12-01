@@ -26,6 +26,7 @@ namespace SanVero
             BuildCentralPark();
             BuildCanal();
             BuildWaterfront();
+            BuildDistrictLandmarks();
             BuildBridgeApproach();
         }
 
@@ -87,6 +88,97 @@ namespace SanVero
                         new Vector3(width, height, depth), palettes[buildingId % palettes.Length], buildingId);
                 }
             }
+        }
+
+
+        private void BuildDistrictLandmarks()
+        {
+            // Old Town: compact stone square, clock tower and narrow historic frontage.
+            CreateBox("Old Town Square", new Vector3(-112f, 0.02f, -54f), new Vector3(36f, 0.3f, 34f), new Color(0.68f, 0.59f, 0.46f));
+            CreateBox("Old Town Clock Tower", new Vector3(-112f, 12f, -54f), new Vector3(7f, 24f, 7f), new Color(0.73f, 0.66f, 0.54f));
+            CreateBox("Clock Tower Roof", new Vector3(-112f, 25f, -54f), new Vector3(9f, 2f, 9f), new Color(0.28f, 0.24f, 0.2f));
+            CreateDistrictSign("OLD TOWN", new Vector3(-112f, 27f, -45f), new Color(0.94f, 0.83f, 0.62f));
+
+            // Industrial district: workshops, loading bays and chimneys.
+            for (int i = 0; i < 4; i++)
+            {
+                float x = 95f + i * 14f;
+                CreateBox("Industrial Factory", new Vector3(x, 6f, 54f), new Vector3(12f, 12f, 24f), new Color(0.42f, 0.46f, 0.47f));
+                CreateBox("Factory Roof", new Vector3(x, 12.3f, 54f), new Vector3(12.8f, 0.7f, 24.8f), new Color(0.24f, 0.28f, 0.3f));
+                CreateBox("Factory Loading Door", new Vector3(x, 2.4f, 41.8f), new Vector3(4.5f, 4.8f, 0.2f), new Color(0.16f, 0.2f, 0.22f));
+                var chimney = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                chimney.name = "Factory Chimney";
+                chimney.transform.SetParent(transform, false);
+                chimney.transform.localPosition = new Vector3(x - 3.5f, 17f, 61f);
+                chimney.transform.localScale = new Vector3(1.6f, 5f, 1.6f);
+                chimney.GetComponent<Renderer>().sharedMaterial = BuildingArchitect.CreateMaterial(new Color(0.38f, 0.34f, 0.31f));
+            }
+            CreateDistrictSign("INDUSTRIAL ZONE", new Vector3(116f, 22f, 72f), new Color(0.93f, 0.7f, 0.42f));
+
+            // Airport: a compact city runway, terminal and control tower.
+            CreateBox("City Airport Runway", new Vector3(95f, 0.02f, 116f), new Vector3(128f, 0.16f, 22f), new Color(0.17f, 0.19f, 0.2f));
+            for (int i = -5; i <= 5; i++)
+                CreateBox("Runway Center Marking", new Vector3(95f + i * 10f, 0.12f, 116f), new Vector3(4.5f, 0.035f, 0.32f), new Color(0.9f, 0.89f, 0.78f));
+            CreateBox("Airport Terminal", new Vector3(105f, 4.5f, 93f), new Vector3(42f, 9f, 16f), new Color(0.67f, 0.72f, 0.72f));
+            CreateBox("Airport Glass Front", new Vector3(105f, 4.8f, 84.8f), new Vector3(34f, 6.5f, 0.16f), new Color(0.12f, 0.28f, 0.34f));
+            CreateBox("Airport Control Tower", new Vector3(133f, 12f, 95f), new Vector3(5f, 24f, 5f), new Color(0.73f, 0.75f, 0.72f));
+            CreateBox("Airport Control Room", new Vector3(133f, 24.5f, 95f), new Vector3(8f, 3f, 8f), new Color(0.15f, 0.3f, 0.36f));
+            CreateDistrictSign("SAN VERO AIRPORT", new Vector3(105f, 15f, 91f), Color.white);
+
+            // Affluent district: fenced plots and landscaped villas.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 48f + i * 22f;
+                float z = 64f;
+                CreateBox("Villa", new Vector3(x, 4f, z), new Vector3(15f, 8f, 14f), new Color(0.82f, 0.77f, 0.66f));
+                CreateBox("Villa Roof", new Vector3(x, 8.3f, z), new Vector3(16f, 0.6f, 15f), new Color(0.31f, 0.24f, 0.2f));
+                CreateBox("Villa Garden", new Vector3(x, 0.02f, z - 12f), new Vector3(19f, 0.12f, 8f), new Color(0.22f, 0.42f, 0.24f));
+                CreateTree(new Vector3(x - 6f, 0f, z - 12f), 0.85f);
+                CreateTree(new Vector3(x + 6f, 0f, z - 12f), 0.85f);
+            }
+            CreateDistrictSign("HILLSIDE RESIDENCES", new Vector3(70f, 15f, 76f), new Color(0.96f, 0.88f, 0.7f));
+
+            // Compact lower-income housing block with shared courtyard.
+            CreateBox("Courtyard Housing A", new Vector3(-118f, 5f, 58f), new Vector3(22f, 10f, 14f), new Color(0.63f, 0.56f, 0.48f));
+            CreateBox("Courtyard Housing B", new Vector3(-91f, 4f, 58f), new Vector3(22f, 8f, 14f), new Color(0.59f, 0.61f, 0.57f));
+            CreateBox("Shared Courtyard", new Vector3(-105f, 0.02f, 77f), new Vector3(36f, 0.14f, 18f), new Color(0.35f, 0.39f, 0.31f));
+            CreateDistrictSign("SOUTH QUARTER", new Vector3(-105f, 13f, 70f), new Color(0.9f, 0.82f, 0.68f));
+
+            // Tourist strip and hotel cluster along the beach promenade.
+            for (int i = 0; i < 3; i++)
+            {
+                float x = -46f + i * 42f;
+                CreateBox("Seaside Hotel", new Vector3(x, 10f, -105f), new Vector3(24f, 20f + i * 3f, 17f), new Color(0.82f, 0.74f, 0.63f));
+                CreateBox("Hotel Balcony Band", new Vector3(x, 7f, -96.2f), new Vector3(21f, 0.35f, 0.25f), new Color(0.25f, 0.39f, 0.44f));
+            }
+            CreateDistrictSign("MARINA RESORT", new Vector3(0f, 26f, -92f), new Color(1f, 0.91f, 0.7f));
+
+            // Freight port with cranes and container stacks.
+            CreateBox("Cargo Dock", new Vector3(137f, 0.15f, -86f), new Vector3(42f, 0.5f, 34f), new Color(0.37f, 0.39f, 0.38f));
+            for (int i = 0; i < 6; i++)
+            {
+                Color container = i % 3 == 0 ? new Color(0.62f, 0.22f, 0.16f) :
+                    i % 3 == 1 ? new Color(0.16f, 0.35f, 0.52f) : new Color(0.68f, 0.53f, 0.2f);
+                CreateBox("Cargo Container", new Vector3(122f + (i % 3) * 11f, 2.2f, -93f + (i / 3) * 10f),
+                    new Vector3(9.5f, 4.2f, 8f), container);
+            }
+            CreateBox("Port Crane Mast", new Vector3(157f, 12f, -84f), new Vector3(1.2f, 24f, 1.2f), new Color(0.86f, 0.65f, 0.18f));
+            CreateBox("Port Crane Boom", new Vector3(145f, 24f, -84f), new Vector3(25f, 1.1f, 1.1f), new Color(0.86f, 0.65f, 0.18f));
+            CreateDistrictSign("CARGO PORT", new Vector3(136f, 19f, -65f), Color.white);
+        }
+
+        private void CreateDistrictSign(string title, Vector3 position, Color color)
+        {
+            var sign = new GameObject("District Sign — " + title);
+            sign.transform.SetParent(transform, false);
+            sign.transform.localPosition = position;
+            var text = sign.AddComponent<TextMesh>();
+            text.text = title;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.fontSize = 72;
+            text.characterSize = 0.12f;
+            text.color = color;
         }
 
         private void BuildBridgeApproach()
