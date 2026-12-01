@@ -361,7 +361,10 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion and camera_drag_index == 99 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
         _rotate_camera(event.relative)
     if event.is_action_pressed("ui_cancel") and game_started:
-        _toggle_pause()
+        if is_instance_valid(settings_layer):
+            _close_settings_menu()
+        else:
+            _toggle_pause()
 
 func _rotate_camera(delta_pos: Vector2) -> void:
     if not is_instance_valid(camera_pivot):
