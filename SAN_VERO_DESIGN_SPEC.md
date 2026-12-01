@@ -101,7 +101,10 @@ This document consolidates the user's approved answers from questions 1–100 an
 - A small set of generated cars can be entered and driven with WheelCollider physics and Android touch controls.
 - Smartphone and home-PC prototype screens support app installation, storage limits, hardware checks, paid repairs and paid PC upgrades.
 - Money, skill progression, wanted level and three local save slots have persistent data foundations.
-- These are prototype systems, not final production-quality assets or a complete game. They still require Unity Editor compilation, Android builds, on-device testing, balancing and replacement/refinement of placeholder art.
+- A first story-flow prototype now includes Sunny and Miku interaction actors, five sequential Chapter 1 objectives, locally persisted campaign progress, a mission journal, a city map with player and objective markers, and a hero selection panel.
+- Niko, Sunny and Miku can be selected as hero profiles. Current prototype abilities are Niko focus, Sunny movement boost/dash and Miku clue reveal; these are gameplay foundations, not finished character-specific animation sets or fully distinct playable models.
+- The first chapter includes a small underground metro chamber reached through a scripted transition from the sealed terminal. The full 11–20-station network, timetable-driven trains, physical station traversal and full gold-mine complex are not implemented.
+- The story and hero systems are prototype systems, not a finished multi-chapter campaign: dialogue, branching choices, cutscenes, final Niko/Sunny/Miku character models, Miku's final approved likeness, companion AI and complete mission content remain unfinished. These are not final production-quality assets or a complete game. They still require Unity Editor compilation, Android builds, on-device testing, balancing and replacement/refinement of placeholder art.
 
 ## Development principles
 1. Do not overwrite or delete the Godot prototype on `main`.
