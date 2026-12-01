@@ -1575,8 +1575,11 @@ func _build_npcs() -> void:
         "activity.glb": "Activity",
         "perseus.glb": "Perseus",
         "valery.glb": "Valery",
-        "adagio.glb": "Adagio",
-        "miku_nakano.glb": "Miku"
+        "miku_nakano.glb": "Miku",
+        "darkness_shibu.glb": "Shibu",
+        "vivi.glb": "Vivi",
+        "vita.glb": "Vita",
+        "victoria_rubin.glb": "Victoria"
     }
     var character_paths: Array[String] = []
     var character_dir := DirAccess.open("res://assets/characters/anime_npcs")
@@ -1595,15 +1598,16 @@ func _build_npcs() -> void:
         character_paths.append(guaranteed_miku)
 
     var spawn_positions: Array[Vector3] = [
-        Vector3(-42.0, 1.0, -30.0), Vector3(-21.0, 1.0, -30.0),
-        Vector3(0.0, 1.0, -30.0), Vector3(21.0, 1.0, -30.0),
-        Vector3(42.0, 1.0, -30.0), Vector3(-42.0, 1.0, 25.0),
-        Vector3(-21.0, 1.0, 25.0), Vector3(0.0, 1.0, 25.0),
-        Vector3(21.0, 1.0, 25.0), Vector3(42.0, 1.0, 25.0)
+        Vector3(-42.0, 1.0, -30.0),
+        Vector3(-21.0, 1.0, 25.0),
+        Vector3(0.0, 1.0, -30.0),
+        Vector3(21.0, 1.0, 25.0),
+        Vector3(42.0, 1.0, -30.0)
     ]
-    var target_count := spawn_positions.size()
+    # One NPC per distinct bundled model. Never fill missing slots with recolors or clones.
+    var target_count := mini(character_paths.size(), spawn_positions.size())
     for i in range(target_count):
-        var character_path := character_paths[i % character_paths.size()]
+        var character_path := character_paths[i]
         var file_name := character_path.get_file().to_lower()
         var npc := CharacterBody3D.new()
         npc.name = String(character_names.get(file_name, "Anime NPC %02d" % (i + 1)))
@@ -1623,8 +1627,6 @@ func _build_npcs() -> void:
             continue
 
         external_character.name = "AnimeNPCModel"
-        if file_name == "miku_nakano.glb" and i > 0:
-            _apply_anime_variant_tint(external_character, i)
         npc.set_meta("limbs", [])
         npc.set_meta("external_character", external_character)
         npc.set_meta("walk_phase", float(i) * 0.71)
@@ -1636,7 +1638,7 @@ func _build_npcs() -> void:
         add_child(npc)
         npcs.append(npc)
 
-    print("[ANIME_NPCS] Spawned ", npcs.size(), " real anime-model NPCs; guaranteed base: Miku Nakano")
+    print("[ANIME_NPCS] Spawned ", npcs.size(), " unique anime-model NPCs from bundled, hash-verified assets.")
 
 
 func _apply_anime_variant_tint(root: Node3D, variant_index: int) -> void:
