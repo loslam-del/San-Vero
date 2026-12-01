@@ -172,6 +172,7 @@ namespace SanVero
             var sign = new GameObject("District Sign — " + title);
             sign.transform.SetParent(transform, false);
             sign.transform.localPosition = position;
+            sign.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             var text = sign.AddComponent<TextMesh>();
             text.text = title;
             text.anchor = TextAnchor.MiddleCenter;
