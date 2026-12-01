@@ -189,6 +189,16 @@ namespace SanVero
             return true;
         }
 
+        public bool Repair(DeviceKind kind, EconomySystem economy)
+        {
+            if (economy == null || !economy.TrySpend(RepairPrice)) return false;
+            if (kind == DeviceKind.Smartphone) Data.phoneCondition = 100f;
+            else Data.pcCondition = 100f;
+            Save();
+            Notice?.Invoke("Устройство отремонтировано.");
+            return true;
+        }
+
         private void Save()
         {
             PlayerPrefs.SetString("SanVero.Devices", JsonUtility.ToJson(Data));
