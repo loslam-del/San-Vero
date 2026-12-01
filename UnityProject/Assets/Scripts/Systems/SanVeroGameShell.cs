@@ -25,6 +25,7 @@ namespace SanVero
         private FirstPersonController player;
         private PlayerVitalsSystem vitals;
         private DayNightCycle cityClock;
+        private WeatherSystem cityWeather;
         private GUIStyle title;
         private GUIStyle subtitle;
         private GUIStyle body;
@@ -51,6 +52,7 @@ namespace SanVero
             player = FindFirstObjectByType<FirstPersonController>();
             vitals = FindFirstObjectByType<PlayerVitalsSystem>();
             cityClock = FindFirstObjectByType<DayNightCycle>();
+            cityWeather = FindFirstObjectByType<WeatherSystem>();
         }
 
         private void Update()
@@ -245,7 +247,9 @@ namespace SanVero
             {
                 int hour = Mathf.FloorToInt(cityClock.CurrentHour);
                 int minute = Mathf.FloorToInt((cityClock.CurrentHour - hour) * 60f);
-                GUI.Label(new Rect(w - 190f, 78f, 170f, 24f), "CITY TIME  " + hour.ToString("00") + ":" + minute.ToString("00"), muted);
+                string weatherName = cityWeather != null ? cityWeather.CurrentWeather.ToString().ToUpper() : "CLEAR";
+                GUI.Label(new Rect(w - 190f, 78f, 170f, 24f),
+                    "CITY " + hour.ToString("00") + ":" + minute.ToString("00") + "  " + weatherName, muted);
             }
             float controlsY = h - 68f;
             if (GUI.Button(new Rect(w * 0.38f, controlsY, 82f, 46f), "MAP")) story?.ToggleMap();
@@ -274,7 +278,10 @@ namespace SanVero
             Vector3 flatDirection = Vector3.ProjectOnPlane(offset, Vector3.up);
             float angle = Vector3.SignedAngle(player.transform.forward, flatDirection, Vector3.up);
             Panel(rect, new Color(0.025f, 0.055f, 0.075f, 0.78f));
+            Matrix4x4 oldMatrix = GUI.matrix;
+            GUIUtility.RotateAroundPivot(angle, new Vector2(rect.x + 18f, rect.y + 17f));
             GUI.Label(new Rect(rect.x + 8f, rect.y + 5f, 28f, 22f), "▲", subtitle);
+            GUI.matrix = oldMatrix;
             GUI.Label(new Rect(rect.x + 36f, rect.y + 5f, rect.width - 44f, 22f),
                 "MISSION  " + Mathf.RoundToInt(distance) + " m   •   " + Mathf.RoundToInt(angle) + "°", body);
         }
@@ -297,12 +304,25 @@ namespace SanVero
                 GUI.DrawTexture(new Rect(map.x + map.width * i / 5f, map.y + 4f, 2f, map.height - 8f), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(map.x + 4f, map.y + map.height * i / 5f, map.width - 8f, 2f), Texture2D.whiteTexture);
             }
+            if (story != null && story.CurrentObjectiveIndex < 5)
+            {
+                Vector3 target = story.CurrentObjectivePosition;
+                float tx = Mathf.InverseLerp(-180f, 180f, target.x);
+                float ty = Mathf.InverseLerp(145f, -145f, target.z);
+                GUI.color = new Color(1f, 0.76f, 0.25f);
+                GUI.DrawTexture(new Rect(map.x + tx * map.width - 3f, map.y + ty * map.height - 3f, 7f, 7f), Texture2D.whiteTexture);
+            }
             if (player != null)
             {
                 float px = Mathf.InverseLerp(-180f, 180f, player.transform.position.x);
                 float py = Mathf.InverseLerp(145f, -145f, player.transform.position.z);
+                Vector2 marker = new Vector2(map.x + px * map.width, map.y + py * map.height);
                 GUI.color = new Color(0.3f, 1f, 0.82f);
-                GUI.DrawTexture(new Rect(map.x + px * map.width - 4f, map.y + py * map.height - 4f, 8f, 8f), Texture2D.whiteTexture);
+                Matrix4x4 oldMatrix = GUI.matrix;
+                GUIUtility.RotateAroundPivot(player.transform.eulerAngles.y, marker);
+                GUI.DrawTexture(new Rect(marker.x - 1f, marker.y - 12f, 2f, 10f), Texture2D.whiteTexture);
+                GUI.matrix = oldMatrix;
+                GUI.DrawTexture(new Rect(marker.x - 4f, marker.y - 4f, 8f, 8f), Texture2D.whiteTexture);
             }
             GUI.color = Color.white;
         }
