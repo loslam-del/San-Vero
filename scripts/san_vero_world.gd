@@ -1020,7 +1020,8 @@ func _build_humanoid_model(
     pants_color: Color,
     add_backpack: bool = false,
     shared_shirt_material: StandardMaterial3D = null,
-    character_asset_path: String = ""
+    character_asset_path: String = "",
+    style_variant: int = 0
 ) -> Array[Node3D]:
     # Clean stylized proportions: a readable torso, separate limbs and a
     # compact head silhouette. Every joint is a pivot for the walk cycle.
@@ -1074,38 +1075,76 @@ func _build_humanoid_model(
     collar.scale = Vector3(1.0, 0.52, 0.92)
     _add_box_visual(root, Vector3(0.0, 1.30, -0.274), Vector3(0.035, 0.48, 0.025), shirt_color.darkened(0.22))
     _add_box_visual(root, Vector3(0.0, 0.94, -0.22), Vector3(0.43, 0.055, 0.035), Color(0.08, 0.09, 0.10))
+    # Layered school/casual outfit details, kept rounded rather than box-body shapes.
+    var lapel_left := _capsule_visual(root, Vector3(-0.105, 1.60, -0.235), 0.045, 0.32, Color(0.92, 0.91, 0.84))
+    var lapel_right := _capsule_visual(root, Vector3(0.105, 1.60, -0.235), 0.045, 0.32, Color(0.92, 0.91, 0.84))
+    lapel_left.rotation.z = -0.28
+    lapel_right.rotation.z = 0.28
+    var tie_color := [Color(0.78,0.20,0.28), Color(0.16,0.40,0.72), Color(0.88,0.66,0.18), Color(0.35,0.62,0.48)][posmod(style_variant,4)]
+    var tie := _capsule_visual(root, Vector3(0.0, 1.43, -0.285), 0.035, 0.36, tie_color)
+    tie.scale = Vector3(0.72, 1.0, 0.58)
+    for button_y in [1.48, 1.34, 1.20]:
+        _mesh_sphere_child(root, Vector3(0.0, button_y, -0.292), 0.018, Color(0.92,0.84,0.62))
 
-    # Head, hair cap and fringe. Side spheres are deliberately avoided so
-    # the silhouette reads as hair rather than oversized ears.
-    var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.235, skin_color)
-    head.scale = Vector3(0.94, 1.08, 0.92)
-    var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
+    # Anime face: oversized eyes with irises, highlights and separate lashes.
+    var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.255, skin_color)
+    head.scale = Vector3(0.94, 1.08, 0.86)
+    var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.205, 0.025), 0.265, hair_color)
     hair_cap.name = "HairCap"
-    hair_cap.scale = Vector3(1.03, 0.66, 1.02)
+    hair_cap.scale = Vector3(1.04, 0.68, 1.02)
     hair_cap.material_override = hair_mat
-    var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
+    var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.115, -0.185), 0.155, hair_color)
     fringe.name = "HairFringe"
-    fringe.scale = Vector3(1.18, 0.48, 0.58)
+    fringe.scale = Vector3(1.22, 0.46, 0.58)
     fringe.material_override = hair_mat
     if parent == player_visual:
         hero_hair_cap = hair_cap
         hero_fringe = fringe
+    # Three tapered-looking locks create a recognisable anime fringe silhouette.
+    for lock_i in range(3):
+        var strand_x := (float(lock_i) - 1.0) * 0.105
+        var strand := _mesh_sphere_node(root, Vector3(strand_x, 2.105 + (0.025 if lock_i == 1 else 0.0), -0.235), 0.078, hair_color)
+        strand.scale = Vector3(0.54, 1.55, 0.48)
+        strand.rotation.z = -strand_x * 1.7
+        strand.material_override = hair_mat
     for side in [-1.0, 1.0]:
-        var lock := _mesh_sphere_node(root, Vector3(side * 0.175, 2.055, -0.035), 0.09, hair_color)
+        var lock := _mesh_sphere_node(root, Vector3(side * 0.19, 2.045, -0.025), 0.092, hair_color)
         lock.name = "HairLockLeft" if side < 0.0 else "HairLockRight"
-        lock.scale = Vector3(0.72, 1.18, 0.78)
+        lock.scale = Vector3(0.72, 1.42, 0.82)
         lock.material_override = hair_mat
         if parent == player_visual:
             if side < 0.0:
                 hero_hair_left = lock
             else:
                 hero_hair_right = lock
-    for eye_x in [-0.082, 0.082]:
-        _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.207), 0.026, Color(0.97, 0.95, 0.88))
-        _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.229), 0.013, Color(0.07, 0.09, 0.12))
-        _add_box_visual(root, Vector3(eye_x, 2.094, -0.205), Vector3(0.074, 0.018, 0.022), hair_color)
-    _mesh_sphere_child(root, Vector3(0.0, 1.995, -0.215), 0.022, skin_color.darkened(0.06))
-    _add_box_visual(root, Vector3(0.0, 1.948, -0.211), Vector3(0.07, 0.012, 0.018), Color(0.36, 0.16, 0.15))
+    # Distinct back-hair silhouettes: twin tails, ponytail, bob and long hair.
+    var tail_a := _mesh_sphere_node(root, Vector3(-0.19, 1.91, 0.17), 0.115, hair_color)
+    var tail_b := _mesh_sphere_node(root, Vector3(0.19, 1.91, 0.17), 0.115, hair_color)
+    tail_a.scale = Vector3(0.72, 1.85, 0.72)
+    tail_b.scale = Vector3(0.72, 1.85, 0.72)
+    if style_variant % 4 == 1:
+        tail_a.position = Vector3(0.0, 1.78, 0.25)
+        tail_a.scale = Vector3(0.95, 2.1, 0.9)
+        tail_b.visible = false
+    elif style_variant % 4 == 2:
+        tail_a.position.x = -0.29
+        tail_b.position.x = 0.29
+        tail_a.scale = Vector3(0.68, 2.25, 0.68)
+        tail_b.scale = Vector3(0.68, 2.25, 0.68)
+    elif style_variant % 4 == 3:
+        tail_a.scale = Vector3(0.75, 1.05, 0.72)
+        tail_b.scale = Vector3(0.75, 1.05, 0.72)
+    var eye_colors := [Color(0.16,0.42,0.82), Color(0.28,0.68,0.56), Color(0.62,0.30,0.72), Color(0.18,0.62,0.76), Color(0.76,0.39,0.27), Color(0.32,0.35,0.68)]
+    var iris_color: Color = eye_colors[posmod(style_variant, eye_colors.size())]
+    for eye_x in [-0.09, 0.09]:
+        _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.213), 0.046, Color(0.98, 0.97, 0.91))
+        _mesh_sphere_child(root, Vector3(eye_x, 2.044, -0.248), 0.031, iris_color)
+        _mesh_sphere_child(root, Vector3(eye_x, 2.043, -0.271), 0.016, Color(0.035, 0.045, 0.075))
+        _mesh_sphere_child(root, Vector3(eye_x - 0.009, 2.058, -0.284), 0.009, Color(1.0, 1.0, 1.0))
+        var lash := _add_box_visual(root, Vector3(eye_x, 2.094, -0.222), Vector3(0.095, 0.018, 0.018), hair_color)
+        lash.rotation.z = -signf(eye_x) * 0.10
+    _mesh_sphere_child(root, Vector3(0.0, 1.995, -0.236), 0.018, skin_color.darkened(0.06))
+    _add_box_visual(root, Vector3(0.0, 1.955, -0.232), Vector3(0.055, 0.012, 0.014), Color(0.48, 0.20, 0.25))
 
     if add_backpack:
         _add_box_visual(root, Vector3(0.0, 1.30, 0.30), Vector3(0.46, 0.62, 0.24), Color(0.075, 0.12, 0.16))
@@ -1125,6 +1164,10 @@ func _build_humanoid_model(
         var forearm := _capsule_visual(elbow, Vector3(0.0, -0.15, 0.0), 0.087, 0.35, skin_color)
         forearm.material_override = skin_mat
         _mesh_sphere_child(elbow, Vector3(0.0, -0.335, -0.012), 0.075, skin_color)
+        # Small articulated fingers make the hands readable at normal gameplay distance.
+        for finger_i in range(3):
+            var finger := _capsule_visual(elbow, Vector3((float(finger_i) - 1.0) * 0.038, -0.405, -0.055), 0.018, 0.105, skin_color)
+            finger.rotation.x = 0.18
         arm_pivots.append(shoulder)
 
     # Legs have independent hip pivots and grounded shoes.
@@ -1541,11 +1584,16 @@ func _build_npcs() -> void:
         model.name = "CitizenModel"
         model.position.y = -1.0
         npc.add_child(model)
-        var character_path: String = character_paths[i % character_paths.size()] if not character_paths.is_empty() else ""
+        # If only Miku is present, use her once; the remaining slots become distinct original anime-style citizens.
+        var character_path: String = ""
+        if character_paths.size() > 1:
+            character_path = character_paths[i % character_paths.size()]
+        elif character_paths.size() == 1 and i == 0:
+            character_path = character_paths[0]
         var outfit_palette := [Color(0.20, 0.43, 0.72), Color(0.72, 0.24, 0.39), Color(0.28, 0.58, 0.48), Color(0.58, 0.39, 0.75), Color(0.82, 0.55, 0.22), Color(0.24, 0.58, 0.68)]
         var hair_palette := [Color(0.08, 0.10, 0.18), Color(0.22, 0.55, 0.82), Color(0.78, 0.35, 0.48), Color(0.88, 0.72, 0.36), Color(0.36, 0.22, 0.16), Color(0.50, 0.42, 0.72)]
         var palette_index := i % outfit_palette.size()
-        var limbs := _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path)
+        var limbs := _build_humanoid_model(model, outfit_palette[palette_index], Color(0.91, 0.72, 0.62), hair_palette[palette_index], Color(0.12, 0.16, 0.22), false, null, character_path, i)
         if not model.has_meta("external_character"):
             model.set_meta("external_character", null)
         npc.set_meta("limbs", limbs)
@@ -1934,11 +1982,34 @@ func _build_first_person_hands() -> void:
         if arm_mesh_count == 0:
             # Never show Miku's full body as a fake first-person hand.
             miku.visible = false
-            push_warning("Miku GLB has no separable arm mesh/surface. The full character is hidden; export the arm as its own mesh to use it here.")
+            _build_miku_arm_fallback(slap_pivot)
+            push_warning("Miku GLB has no separately named arm surface; showing a dedicated extended first-person arm instead of the full character.")
     else:
         push_warning("Miku GLB missing: " + miku_path)
     first_person_hands.visible = true
     _rebuild_first_person_prop()
+
+func _build_miku_arm_fallback(parent: Node3D) -> void:
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color(0.91, 0.73, 0.65)
+    skin.roughness = 0.78
+    var sleeve := StandardMaterial3D.new()
+    sleeve.albedo_color = Color(0.10, 0.14, 0.25)
+    sleeve.roughness = 0.74
+    var cuff := StandardMaterial3D.new()
+    cuff.albedo_color = Color(0.88, 0.89, 0.91)
+    cuff.roughness = 0.82
+    # A separate forearm and open hand, extended forward from the camera.
+    _add_view_capsule(parent, Vector3(0.0, -0.015, -0.16), 0.115, 0.34, sleeve, Vector3(PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(parent, Vector3(0.0, -0.018, -0.31), 0.105, 0.13, cuff, Vector3(PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(parent, Vector3(0.0, -0.012, -0.52), 0.082, 0.47, skin, Vector3(PI * 0.5, 0.0, 0.0))
+    _add_view_sphere(parent, Vector3(0.0, -0.012, -0.755), Vector3(0.095, 0.052, 0.12), skin)
+    for finger_i in range(4):
+        var finger_x := (float(finger_i) - 1.5) * 0.047
+        var finger_len := 0.18 - absf(float(finger_i) - 1.5) * 0.018
+        _add_view_capsule(parent, Vector3(finger_x, -0.012, -0.91 - finger_len * 0.18), 0.021, finger_len, skin, Vector3(PI * 0.5, 0.0, 0.0))
+    _add_view_capsule(parent, Vector3(-0.125, -0.012, -0.79), 0.023, 0.15, skin, Vector3(PI * 0.5, 0.0, -0.72))
+
 
 func _slap() -> void:
     if slap_busy or not game_started or game_paused or not is_instance_valid(slap_pivot):
