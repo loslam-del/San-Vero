@@ -9,9 +9,7 @@ var discovered_secrets:Array=[]
 var completed_city_jobs:Array=[]
 const HERO_STATS={
 "Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":7,"observation":10},
-"Shibu":{"strength":8,"speed":5,"endurance":8,"agility":4,"driving":5,"observation":5},
 "Vivi":{"strength":4,"speed":8,"endurance":5,"agility":9,"driving":5,"observation":6},
-"Vita":{"strength":5,"speed":7,"endurance":6,"agility":7,"driving":6,"observation":8},
 "Victoria":{"strength":6,"speed":6,"endurance":7,"agility":6,"driving":8,"observation":7}
 }
 func advance_time(delta:float)->void:
