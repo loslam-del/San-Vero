@@ -1017,6 +1017,7 @@ func _build_player() -> void:
     camera_ray = null
     camera_pivot.rotation_degrees.x = camera_pitch
     _build_first_person_hands()
+    _replace_player_character_asset(hero_name)
 
 func _build_humanoid_model(
     parent: Node3D,
@@ -2938,71 +2939,56 @@ func _build_pause_menu() -> void:
     col.add_child(exit)
     pause_layer.visible = false
 
+func _hero_model_path(hero: String) -> String:
+    match hero:
+        "Miku":
+            return "res://assets/characters/anime_npcs/miku_nakano.glb"
+        "Shibu":
+            return "res://assets/characters/anime_npcs/Darkness_Shibu.glb"
+        "Vivi":
+            return "res://assets/characters/anime_npcs/Vivi.glb"
+        "Vita":
+            return "res://assets/characters/anime_npcs/Vita.glb"
+        "Victoria":
+            return "res://assets/characters/anime_npcs/Victoria_Rubin.glb"
+        _:
+            return ""
+
+
 func _select_hero(hero: String) -> void:
+    if _hero_model_path(hero).is_empty():
+        push_error("Unknown playable anime character: " + hero)
+        return
     hero_name = hero
     GameData.active_hero = hero
     _update_hero_preview(hero)
-    if is_instance_valid(hero_bow):
-        hero_bow.queue_free()
-    hero_bow = null
-    match hero:
-        "Sunny":
-            shirt_material.albedo_color = Color(0.91, 0.66, 0.2)
-            hair_material.albedo_color = Color(0.36, 0.19, 0.08)
-            pants_material.albedo_color = Color(0.16, 0.22, 0.31)
-            hero_hair_cap.scale = Vector3(1.08, 0.58, 1.02)
-            hero_fringe.position.x = 0.075
-            hero_hair_left.position.y = 2.055
-            hero_hair_right.position.y = 2.055
-            hero_fringe.scale = Vector3(1.42, 0.42, 0.62)
-            hero_hair_left.scale.y = 0.88
-            hero_hair_right.scale.y = 0.88
-        "Miku":
-            shirt_material.albedo_color = Color(0.72, 0.28, 0.54)
-            hair_material.albedo_color = Color(0.12, 0.09, 0.20)
-            pants_material.albedo_color = Color(0.19, 0.16, 0.28)
-            hero_hair_cap.scale = Vector3(1.03, 0.72, 1.02)
-            hero_fringe.position.x = -0.045
-            hero_fringe.scale = Vector3(1.35, 0.52, 0.66)
-            hero_hair_left.position.y = 1.91
-            hero_hair_right.position.y = 1.91
-            hero_hair_left.scale.y = 3.0
-            hero_hair_right.scale.y = 3.0
-            hero_bow = Node3D.new()
-            hero_bow.name = "MikuHairBow"
-            player_visual.get_node("StylizedHero").add_child(hero_bow)
-            var bow_left := _mesh_sphere_node(hero_bow, Vector3(-0.15, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
-            bow_left.scale = Vector3(1.25, 0.58, 0.42)
-            var bow_right := _mesh_sphere_node(hero_bow, Vector3(0.0, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
-            bow_right.scale = Vector3(1.25, 0.58, 0.42)
-            _mesh_sphere_node(hero_bow, Vector3(-0.075, 2.31, -0.015), 0.055, Color(0.98, 0.76, 0.55))
-        _:
-            shirt_material.albedo_color = Color(0.17, 0.38, 0.65)
-            hair_material.albedo_color = Color(0.075, 0.055, 0.045)
-            pants_material.albedo_color = Color(0.10, 0.13, 0.19)
-            hero_hair_cap.scale = Vector3(1.03, 0.66, 1.02)
-            hero_fringe.position.x = 0.0
-            hero_fringe.scale = Vector3(1.18, 0.48, 0.58)
-            hero_hair_left.position.y = 2.055
-            hero_hair_right.position.y = 2.055
-            hero_hair_left.scale.y = 1.18
-            hero_hair_right.scale.y = 1.18
+    _replace_player_character_asset(hero)
     if is_instance_valid(selected_hero_label):
-        selected_hero_label.text = "Выбран: " + hero.to_upper()
+        selected_hero_label.text = "ВЫБРАН: " + hero.to_upper()
     _show_message("Выбран персонаж: " + hero)
+
 
 func _replace_player_character_asset(hero: String) -> void:
     if is_instance_valid(player_external_model):
         player_external_model.queue_free()
-    var path := "res://assets/characters/male-a.glb"
-    if hero == "Sunny":
-        path = "res://assets/characters/male-b.glb"
-    elif hero == "Miku":
-        path = "res://assets/characters/female-a.glb"
+    player_external_model = null
+
+    # Delete the former low-poly stand-in. Only the selected production anime GLB remains.
+    var old_placeholder := player_visual.get_node_or_null("StylizedHero")
+    if is_instance_valid(old_placeholder):
+        old_placeholder.queue_free()
+
+    var path := _hero_model_path(hero)
+    if path.is_empty() or not ResourceLoader.exists(path):
+        push_error("Required playable anime model is unavailable: " + path)
+        return
     player_external_model = _instantiate_character_asset(path, player_visual, 2.2)
-    if is_instance_valid(player_external_model):
-        _set_external_character_animation(player_external_model, false)
-    _show_message("Выбран персонаж: " + hero)
+    if not is_instance_valid(player_external_model):
+        push_error("Failed to instantiate playable anime character: " + path)
+        return
+    player_external_model.name = "SelectedPlayableAnimeCharacter"
+    _set_external_character_animation(player_external_model, false)
+
 
 func _start_game() -> void:
     game_started = true
