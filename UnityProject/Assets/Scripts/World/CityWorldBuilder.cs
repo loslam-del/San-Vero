@@ -96,7 +96,7 @@ namespace SanVero
             go.transform.localPosition = position;
             go.transform.localScale = scale;
             var renderer = go.GetComponent<Renderer>();
-            renderer.sharedMaterial = BuildingArchitect.Material(color);
+            renderer.sharedMaterial = BuildingArchitect.CreateMaterial(color);
             return go;
         }
     }
