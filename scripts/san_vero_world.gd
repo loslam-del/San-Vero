@@ -934,9 +934,11 @@ func _build_humanoid_model(
     var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.235, skin_color)
     head.scale = Vector3(0.94, 1.08, 0.92)
     var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
+    hair_cap.name = "HairCap"
     hair_cap.scale = Vector3(1.03, 0.66, 1.02)
     hair_cap.material_override = hair_mat
     var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
+    fringe.name = "HairFringe"
     fringe.scale = Vector3(1.18, 0.48, 0.58)
     fringe.material_override = hair_mat
     if parent == player_visual:
@@ -944,6 +946,7 @@ func _build_humanoid_model(
         hero_fringe = fringe
     for side in [-1.0, 1.0]:
         var lock := _mesh_sphere_node(root, Vector3(side * 0.175, 2.055, -0.035), 0.09, hair_color)
+        lock.name = "HairLockLeft" if side < 0.0 else "HairLockRight"
         lock.scale = Vector3(0.72, 1.18, 0.78)
         lock.material_override = hair_mat
         if parent == player_visual:
@@ -1822,7 +1825,24 @@ func _update_hero_preview(hero: String) -> void:
     hero_preview_model = hero_preview_root.get_node_or_null("StylizedHero") as Node3D
     if is_instance_valid(hero_preview_model):
         hero_preview_model.rotation.y = deg_to_rad(-12.0)
-        if hero == "Miku":
+        var preview_cap := hero_preview_model.get_node_or_null("HairCap") as MeshInstance3D
+        var preview_fringe := hero_preview_model.get_node_or_null("HairFringe") as MeshInstance3D
+        var preview_left := hero_preview_model.get_node_or_null("HairLockLeft") as MeshInstance3D
+        var preview_right := hero_preview_model.get_node_or_null("HairLockRight") as MeshInstance3D
+        if hero == "Sunny":
+            preview_cap.scale = Vector3(1.08, 0.58, 1.02)
+            preview_fringe.position.x = 0.075
+            preview_fringe.scale = Vector3(1.42, 0.42, 0.62)
+            preview_left.scale.y = 0.88
+            preview_right.scale.y = 0.88
+        elif hero == "Miku":
+            preview_cap.scale = Vector3(1.03, 0.72, 1.02)
+            preview_fringe.position.x = -0.045
+            preview_fringe.scale = Vector3(1.35, 0.52, 0.66)
+            preview_left.position.y = 1.91
+            preview_right.position.y = 1.91
+            preview_left.scale.y = 3.0
+            preview_right.scale.y = 3.0
             var bow_root := Node3D.new()
             bow_root.name = "PreviewHairBow"
             hero_preview_model.add_child(bow_root)
