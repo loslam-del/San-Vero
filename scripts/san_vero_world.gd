@@ -39,6 +39,45 @@ class MobileStick extends Control:
         draw_circle(center + axis * radius, radius * 0.42, Color(0.3, 0.72, 0.78, 0.78))
 
 
+class MiniMapDisplay extends Control:
+    var world_position := Vector3.ZERO
+    var heading := 0.0
+    var large_map := false
+    func _draw() -> void:
+        draw_rect(Rect2(Vector2.ZERO,size),Color(0.025,0.055,0.065,0.98))
+        draw_rect(Rect2(Vector2.ZERO,size),Color(0.28,0.69,0.69),false,2.0)
+        var pad := 12.0
+        var area := Rect2(Vector2(pad,pad),size-Vector2(pad*2.0,pad*2.0))
+        for i in range(1,4):
+            var x := area.position.x+area.size.x*float(i)/4.0
+            var y := area.position.y+area.size.y*float(i)/4.0
+            draw_line(Vector2(x,area.position.y),Vector2(x,area.end.y),Color(0.48,0.57,0.54,0.8),2.0)
+            draw_line(Vector2(area.position.x,y),Vector2(area.end.x,y),Color(0.48,0.57,0.54,0.8),2.0)
+        for p in [Vector2(0.12,0.18),Vector2(0.25,0.73),Vector2(0.48,0.34),Vector2(0.72,0.22),Vector2(0.83,0.68),Vector2(0.56,0.82)]:
+            draw_circle(Vector2(area.position.x+p.x*area.size.x,area.position.y+p.y*area.size.y),4.0 if large_map else 2.5,Color(0.92,0.69,0.34))
+        var pos := Vector2(area.position.x+clampf((world_position.x+210.0)/420.0,0.0,1.0)*area.size.x,area.position.y+clampf((world_position.z+210.0)/420.0,0.0,1.0)*area.size.y)
+        draw_circle(pos,7.0 if large_map else 5.0,Color(0.25,0.91,0.83))
+        draw_line(pos,pos+Vector2(sin(heading),-cos(heading))*(14.0 if large_map else 9.0),Color(0.95,0.98,0.95),3.0)
+        if large_map and ThemeDB.fallback_font:
+            draw_string(ThemeDB.fallback_font,Vector2(18,size.y-18),"SAN VERO  •  СХЕМА РАЙОНОВ",HORIZONTAL_ALIGNMENT_LEFT,-1.0,17,Color(0.78,0.90,0.88))
+
+
+class MenuBackdrop extends Control:
+    func _draw() -> void:
+        draw_rect(Rect2(Vector2.ZERO,size),Color(0.018,0.035,0.052))
+        draw_rect(Rect2(Vector2(size.x*0.43,0),Vector2(size.x*0.57,size.y)),Color(0.035,0.085,0.105))
+        draw_circle(Vector2(size.x*0.76,size.y*0.42),size.y*0.37,Color(0.08,0.22,0.24,0.34))
+        var base_y := size.y*0.83
+        for i in range(15):
+            var bw := size.x*0.025+float((i*13)%5)*5.0
+            var bh := size.y*(0.12+float((i*7)%8)*0.035)
+            var x := size.x*0.48+float(i)*size.x*0.036
+            draw_rect(Rect2(x,base_y-bh,bw,bh),Color(0.07,0.15,0.17,0.8))
+            for w in range(2):
+                for h in range(3):
+                    draw_rect(Rect2(x+5+w*9,base_y-bh+10+h*15,3,5),Color(0.37,0.68,0.61,0.42))
+        draw_line(Vector2(size.x*0.43,0),Vector2(size.x*0.43,size.y),Color(0.24,0.65,0.64,0.8),2.0)
+
 class HeroPortrait extends Control:
     var shirt := Color(0.16, 0.39, 0.64)
     var hair := Color(0.08, 0.06, 0.05)
@@ -191,6 +230,15 @@ var _npc_clock := 0.0
 var expansion: Node
 var boot_layer: CanvasLayer
 var boot_status: Label
+var first_person_hands: Node3D
+var first_person_prop: Node3D
+var gear_overlay: CanvasLayer
+var map_overlay: CanvasLayer
+var map_widget: MiniMapDisplay
+var gear_label: Label
+var gear_index := 0
+var gear_names := ["ПЕННАЯ ПУШКА", "ПУЗЫРЁК", "ИГРУШЕЧНЫЙ МОЛОТОК"]
+
 var boot_progress: ColorRect
 
 func _ready() -> void:
@@ -326,6 +374,18 @@ func _process(delta: float) -> void:
         carried.global_rotation = Vector3.ZERO
     if status_label:
         status_label.text = "SAN VERO   •   %02d:%02d   •   ₡%d" % [int(clock), int(fposmod(clock * 60.0, 60.0)), money]
+    if is_instance_valid(map_widget) and is_instance_valid(player):
+        map_widget.world_position=player.global_position
+        map_widget.heading=player.rotation.y
+        map_widget.queue_redraw()
+    if is_instance_valid(map_overlay):
+        for child in map_overlay.get_children():
+            if child is ColorRect:
+                for panel_child in child.get_children():
+                    if panel_child is MiniMapDisplay:
+                        panel_child.world_position=player.global_position
+                        panel_child.heading=player.rotation.y
+                        panel_child.queue_redraw()
 
 func _physics_process(delta: float) -> void:
     if not game_started or game_paused:
@@ -936,6 +996,7 @@ func _build_player() -> void:
     camera_pivot.add_child(camera)
     camera_ray = null
     camera_pivot.rotation_degrees.x = camera_pitch
+    _build_first_person_hands()
 
 func _build_humanoid_model(
     parent: Node3D,
@@ -1440,9 +1501,9 @@ func _build_hud() -> void:
     hud.layer = 5
     add_child(hud)
     status_label = Label.new()
-    status_label.position = Vector2(24, 16)
-    status_label.add_theme_font_size_override("font_size", 18)
-    status_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.98))
+    status_label.position = Vector2(24,16)
+    status_label.add_theme_font_size_override("font_size",17)
+    status_label.add_theme_color_override("font_color",Color(0.96,0.98,0.98))
     hud.add_child(status_label)
     message_label = Label.new()
     message_label.anchor_left = 0.22
@@ -1450,8 +1511,8 @@ func _build_hud() -> void:
     message_label.offset_top = 72
     message_label.offset_bottom = 112
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    message_label.add_theme_font_size_override("font_size", 18)
-    message_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
+    message_label.add_theme_font_size_override("font_size",18)
+    message_label.add_theme_color_override("font_color",Color(1.0,0.88,0.58))
     hud.add_child(message_label)
     stick = MobileStick.new()
     stick.anchor_left = 0.025
@@ -1461,8 +1522,8 @@ func _build_hud() -> void:
     stick.offset_top = -214
     stick.offset_right = 184
     stick.offset_bottom = -30
-    stick.custom_minimum_size = Vector2(184, 184)
-    stick.size = Vector2(184, 184)
+    stick.custom_minimum_size = Vector2(184,184)
+    stick.size = Vector2(184,184)
     stick.changed.connect(func(value: Vector2): move_axis = value)
     hud.add_child(stick)
     stamina_bar = ProgressBar.new()
@@ -1477,47 +1538,272 @@ func _build_hud() -> void:
     stamina_bar.offset_right = 176
     stamina_bar.offset_top = -246
     stamina_bar.offset_bottom = -236
-    var stamina_fill := StyleBoxFlat.new()
-    stamina_fill.bg_color = Color(0.30, 0.78, 0.69)
-    stamina_fill.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("fill", stamina_fill)
-    var stamina_bg := StyleBoxFlat.new()
-    stamina_bg.bg_color = Color(0.025, 0.055, 0.065, 0.82)
-    stamina_bg.set_corner_radius_all(5)
-    stamina_bar.add_theme_stylebox_override("background", stamina_bg)
+    var fill := StyleBoxFlat.new()
+    fill.bg_color = Color(0.30,0.78,0.69)
+    fill.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("fill",fill)
+    var bg := StyleBoxFlat.new()
+    bg.bg_color = Color(0.025,0.055,0.065,0.82)
+    bg.set_corner_radius_all(5)
+    stamina_bar.add_theme_stylebox_override("background",bg)
     hud.add_child(stamina_bar)
-    _add_touch_button("ПРЫЖОК", Vector2(-188, -202), func(): jump_requested = true)
-    _add_hold_button("БЕГ", Vector2(-188, -136), func(value: bool): sprint_held = value)
-    _add_touch_button("ДЕЙСТВИЕ", Vector2(-188, -70), func(): interact_requested = true)
-    var pause_btn := _make_button("Ⅱ", Vector2.ZERO, Vector2(64, 50))
-    pause_btn.anchor_left = 1.0
-    pause_btn.anchor_right = 1.0
-    pause_btn.offset_left = -94
-    pause_btn.offset_right = -30
-    pause_btn.offset_top = 14
-    pause_btn.offset_bottom = 64
+    _add_touch_button("ПРЫЖОК",Vector2(-188,-202),func(): jump_requested=true)
+    _add_hold_button("БЕГ",Vector2(-188,-136),func(value: bool): sprint_held=value)
+    _add_touch_button("ДЕЙСТВИЕ",Vector2(-188,-70),func(): interact_requested=true)
+    map_widget = MiniMapDisplay.new()
+    map_widget.anchor_left=1.0
+    map_widget.anchor_right=1.0
+    map_widget.offset_left=-174
+    map_widget.offset_right=-18
+    map_widget.offset_top=76
+    map_widget.offset_bottom=232
+    hud.add_child(map_widget)
+    var map_btn := _make_button("КАРТА",Vector2.ZERO,Vector2(156,42))
+    map_btn.anchor_left=1.0
+    map_btn.anchor_right=1.0
+    map_btn.offset_left=-174
+    map_btn.offset_right=-18
+    map_btn.offset_top=238
+    map_btn.offset_bottom=280
+    map_btn.pressed.connect(_open_map_overlay)
+    hud.add_child(map_btn)
+    var pause_btn := _make_button("Ⅱ",Vector2.ZERO,Vector2(54,46))
+    pause_btn.anchor_left=1.0
+    pause_btn.anchor_right=1.0
+    pause_btn.offset_left=-70
+    pause_btn.offset_right=-16
+    pause_btn.offset_top=14
+    pause_btn.offset_bottom=60
     pause_btn.pressed.connect(_toggle_pause)
     hud.add_child(pause_btn)
-    var phone_btn := _make_button("ТЕЛЕФОН", Vector2.ZERO, Vector2(116, 46))
-    phone_btn.anchor_left = 1.0
-    phone_btn.anchor_right = 1.0
-    phone_btn.offset_left = -226
-    phone_btn.offset_right = -104
-    phone_btn.offset_top = 14
-    phone_btn.offset_bottom = 60
+    var phone_btn := _make_button("ТЕЛЕФОН",Vector2.ZERO,Vector2(112,42))
+    phone_btn.anchor_left=1.0
+    phone_btn.anchor_right=1.0
+    phone_btn.offset_left=-190
+    phone_btn.offset_right=-74
+    phone_btn.offset_top=14
+    phone_btn.offset_bottom=56
     phone_btn.pressed.connect(func(): device_menu.open_menu())
     hud.add_child(phone_btn)
-    var music_btn := _make_button("МУЗЫКА", Vector2.ZERO, Vector2(104, 46))
-    music_btn.anchor_left = 1.0
-    music_btn.anchor_right = 1.0
-    music_btn.offset_left = -338
-    music_btn.offset_right = -234
-    music_btn.offset_top = 14
-    music_btn.offset_bottom = 60
+    var music_btn := _make_button("♫",Vector2.ZERO,Vector2(48,42))
+    music_btn.anchor_left=1.0
+    music_btn.anchor_right=1.0
+    music_btn.offset_left=-246
+    music_btn.offset_right=-196
+    music_btn.offset_top=14
+    music_btn.offset_bottom=56
     music_btn.pressed.connect(MusicPlayer.play_pause)
     hud.add_child(music_btn)
+    var gear_btn := _make_button("СНАРЯЖЕНИЕ",Vector2.ZERO,Vector2(168,48))
+    gear_btn.anchor_left=1.0
+    gear_btn.anchor_right=1.0
+    gear_btn.anchor_top=1.0
+    gear_btn.anchor_bottom=1.0
+    gear_btn.offset_left=-188
+    gear_btn.offset_right=-18
+    gear_btn.offset_top=-296
+    gear_btn.offset_bottom=-248
+    gear_btn.pressed.connect(_open_gear_menu)
+    hud.add_child(gear_btn)
+    gear_label = Label.new()
+    gear_label.anchor_left=1.0
+    gear_label.anchor_right=1.0
+    gear_label.anchor_top=1.0
+    gear_label.anchor_bottom=1.0
+    gear_label.offset_left=-250
+    gear_label.offset_right=-18
+    gear_label.offset_top=-324
+    gear_label.offset_bottom=-300
+    gear_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+    gear_label.add_theme_font_size_override("font_size",12)
+    gear_label.add_theme_color_override("font_color",Color(0.91,0.85,0.62))
+    gear_label.text=gear_names[gear_index]
+    hud.add_child(gear_label)
 
 
+func _build_first_person_hands() -> void:
+    first_person_hands=Node3D.new()
+    first_person_hands.name="FirstPersonViewModel"
+    camera.add_child(first_person_hands)
+    var sleeve:=StandardMaterial3D.new()
+    sleeve.albedo_color=Color(0.16,0.37,0.62)
+    sleeve.roughness=0.88
+    var skin:=StandardMaterial3D.new()
+    skin.albedo_color=Color(0.78,0.57,0.43)
+    skin.roughness=0.92
+    _add_view_capsule(first_person_hands,Vector3(-0.30,-0.43,-0.55),0.105,0.44,sleeve,Vector3(0,0,-0.52))
+    _add_view_capsule(first_person_hands,Vector3(0.30,-0.43,-0.55),0.105,0.44,sleeve,Vector3(0,0,0.52))
+    _add_view_sphere(first_person_hands,Vector3(-0.17,-0.36,-0.78),Vector3(0.10,0.075,0.10),skin)
+    _add_view_sphere(first_person_hands,Vector3(0.17,-0.36,-0.78),Vector3(0.10,0.075,0.10),skin)
+    _rebuild_first_person_prop()
+
+
+func _add_view_capsule(parent: Node3D,at: Vector3,radius: float,height: float,material: Material,rot: Vector3) -> MeshInstance3D:
+    var node:=MeshInstance3D.new()
+    var mesh:=CapsuleMesh.new()
+    mesh.radius=radius
+    mesh.height=height
+    node.mesh=mesh
+    node.position=at
+    node.rotation=rot
+    node.material_override=material
+    parent.add_child(node)
+    return node
+
+
+func _add_view_sphere(parent: Node3D,at: Vector3,dimensions: Vector3,material: Material) -> MeshInstance3D:
+    var node:=MeshInstance3D.new()
+    var mesh:=SphereMesh.new()
+    node.mesh=mesh
+    node.position=at
+    node.scale=dimensions*2.0
+    node.material_override=material
+    parent.add_child(node)
+    return node
+
+
+func _add_prop_mesh(parent: Node3D,mesh: Mesh,at: Vector3,material: Material) -> MeshInstance3D:
+    var node:=MeshInstance3D.new()
+    node.mesh=mesh
+    node.position=at
+    node.material_override=material
+    parent.add_child(node)
+    return node
+
+
+func _rebuild_first_person_prop() -> void:
+    if not is_instance_valid(first_person_hands): return
+    if is_instance_valid(first_person_prop): first_person_prop.queue_free()
+    first_person_prop=Node3D.new()
+    first_person_prop.position=Vector3(0,-0.42,-0.91)
+    first_person_hands.add_child(first_person_prop)
+    var body_mat:=StandardMaterial3D.new()
+    body_mat.albedo_color=[Color(0.12,0.67,0.72),Color(0.28,0.72,0.48),Color(0.82,0.58,0.20)][gear_index]
+    var accent:=StandardMaterial3D.new()
+    accent.albedo_color=Color(0.95,0.76,0.35)
+    if gear_index==0:
+        var body:=BoxMesh.new()
+        body.size=Vector3(0.22,0.14,0.36)
+        _add_prop_mesh(first_person_prop,body,Vector3.ZERO,body_mat)
+        var nozzle:=CylinderMesh.new()
+        nozzle.top_radius=0.075
+        nozzle.bottom_radius=0.09
+        nozzle.height=0.19
+        _add_prop_mesh(first_person_prop,nozzle,Vector3(0,0.01,-0.23),accent).rotation.x=PI*0.5
+        _add_view_sphere(first_person_prop,Vector3(0,0.01,-0.34),Vector3(0.09,0.09,0.09),accent)
+    elif gear_index==1:
+        var stick_mesh:=CylinderMesh.new()
+        stick_mesh.top_radius=0.025
+        stick_mesh.bottom_radius=0.035
+        stick_mesh.height=0.32
+        _add_prop_mesh(first_person_prop,stick_mesh,Vector3(0,-0.06,0),body_mat)
+        var ring:=TorusMesh.new()
+        ring.inner_radius=0.08
+        ring.outer_radius=0.11
+        _add_prop_mesh(first_person_prop,ring,Vector3(0,0.09,-0.12),accent)
+    else:
+        var grip:=BoxMesh.new()
+        grip.size=Vector3(0.12,0.12,0.16)
+        _add_prop_mesh(first_person_prop,grip,Vector3(0,-0.08,0),body_mat)
+        var head:=BoxMesh.new()
+        head.size=Vector3(0.36,0.12,0.14)
+        _add_prop_mesh(first_person_prop,head,Vector3(0,0.12,0),accent)
+
+
+func _open_gear_menu() -> void:
+    if is_instance_valid(gear_overlay): gear_overlay.queue_free()
+    gear_overlay=CanvasLayer.new()
+    gear_overlay.layer=24
+    gear_overlay.process_mode=Node.PROCESS_MODE_ALWAYS
+    add_child(gear_overlay)
+    var panel:=PanelContainer.new()
+    panel.anchor_left=1.0
+    panel.anchor_right=1.0
+    panel.anchor_top=1.0
+    panel.anchor_bottom=1.0
+    panel.offset_left=-430
+    panel.offset_right=-18
+    panel.offset_top=-310
+    panel.offset_bottom=-18
+    var style:=StyleBoxFlat.new()
+    style.bg_color=Color(0.025,0.055,0.07,0.98)
+    style.border_color=Color(0.28,0.69,0.69)
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(14)
+    style.content_margin_left=16
+    style.content_margin_right=16
+    style.content_margin_top=14
+    style.content_margin_bottom=14
+    panel.add_theme_stylebox_override("panel",style)
+    gear_overlay.add_child(panel)
+    var col:=VBoxContainer.new()
+    col.add_theme_constant_override("separation",10)
+    panel.add_child(col)
+    var heading:=Label.new()
+    heading.text="СНАРЯЖЕНИЕ"
+    heading.add_theme_font_size_override("font_size",22)
+    col.add_child(heading)
+    var note:=Label.new()
+    note.text="Выбери предмет для рук персонажа"
+    note.add_theme_font_size_override("font_size",12)
+    note.add_theme_color_override("font_color",Color(0.64,0.78,0.78))
+    col.add_child(note)
+    for i in range(gear_names.size()):
+        var item_btn:=_make_button("%d   %s%s" % [i+1,gear_names[i],"   ✓" if gear_index==i else ""],Vector2.ZERO,Vector2(0,48))
+        item_btn.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        item_btn.pressed.connect(_select_gear.bind(i))
+        col.add_child(item_btn)
+    var close:=_make_button("ЗАКРЫТЬ",Vector2.ZERO,Vector2(0,44))
+    close.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    close.pressed.connect(func(): gear_overlay.queue_free(); gear_overlay=null)
+    col.add_child(close)
+
+
+func _select_gear(index: int) -> void:
+    gear_index=clampi(index,0,gear_names.size()-1)
+    if is_instance_valid(gear_label): gear_label.text=gear_names[gear_index]
+    _rebuild_first_person_prop()
+    if is_instance_valid(gear_overlay):
+        gear_overlay.queue_free()
+        gear_overlay=null
+    _show_message("Выбрано: "+gear_names[gear_index])
+
+
+func _open_map_overlay() -> void:
+    if is_instance_valid(map_overlay): map_overlay.queue_free()
+    map_overlay=CanvasLayer.new()
+    map_overlay.layer=45
+    map_overlay.process_mode=Node.PROCESS_MODE_ALWAYS
+    add_child(map_overlay)
+    var background:=ColorRect.new()
+    background.color=Color(0.012,0.03,0.04,0.99)
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    map_overlay.add_child(background)
+    var title:=Label.new()
+    title.text="КАРТА  /  SAN VERO"
+    title.position=Vector2(40,24)
+    title.add_theme_font_size_override("font_size",30)
+    title.add_theme_color_override("font_color",Color(0.9,0.96,0.93))
+    background.add_child(title)
+    var map:=MiniMapDisplay.new()
+    map.large_map=true
+    map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    map.offset_left=70
+    map.offset_top=82
+    map.offset_right=-70
+    map.offset_bottom=-82
+    background.add_child(map)
+    var close:=_make_button("ЗАКРЫТЬ",Vector2.ZERO,Vector2(150,48))
+    close.anchor_left=1.0
+    close.anchor_right=1.0
+    close.offset_left=-190
+    close.offset_right=-40
+    close.offset_top=22
+    close.offset_bottom=70
+    close.pressed.connect(func(): map_overlay.queue_free(); map_overlay=null)
+    background.add_child(close)
+    map_widget=map_widget
+    map.set_meta("tracks_player",true)
 func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) -> void:
     var button := MobileActionButton.new()
     button.text_value = text_value
@@ -1553,76 +1839,73 @@ func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -
 
 
 func _build_start_menu() -> void:
-    start_layer = CanvasLayer.new()
-    start_layer.layer = 30
+    start_layer=CanvasLayer.new()
+    start_layer.layer=30
     add_child(start_layer)
-    var shade := ColorRect.new()
-    shade.color = Color(0.018, 0.035, 0.052, 0.66)
-    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    start_layer.add_child(shade)
-    var panel := PanelContainer.new()
-    panel.anchor_left = 0.055
-    panel.anchor_right = 0.43
-    panel.anchor_top = 0.08
-    panel.anchor_bottom = 0.92
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.035, 0.065, 0.085, 0.96)
-    style.border_color = Color(0.20, 0.55, 0.58, 0.9)
-    style.set_border_width_all(1)
-    style.set_corner_radius_all(18)
-    style.content_margin_left = 30
-    style.content_margin_right = 30
-    style.content_margin_top = 24
-    style.content_margin_bottom = 24
-    panel.add_theme_stylebox_override("panel", style)
-    shade.add_child(panel)
-    var col := VBoxContainer.new()
-    col.add_theme_constant_override("separation", 13)
-    panel.add_child(col)
-    var eyebrow := Label.new()
-    eyebrow.text = "ОТКРЫТЫЙ МИР • 3D SANDBOX"
-    eyebrow.add_theme_font_size_override("font_size", 11)
-    eyebrow.add_theme_color_override("font_color", Color(0.40, 0.78, 0.77))
-    col.add_child(eyebrow)
-    var title := Label.new()
-    title.text = "SAN VERO"
-    title.add_theme_font_size_override("font_size", 42)
-    title.add_theme_color_override("font_color", Color(0.95, 0.97, 0.94))
-    col.add_child(title)
-    var subtitle := Label.new()
-    subtitle.text = "ТВОЙ ГОРОД. ТВОИ ПРАВИЛА."
-    subtitle.add_theme_font_size_override("font_size", 13)
-    subtitle.add_theme_color_override("font_color", Color(0.70, 0.82, 0.82))
-    col.add_child(subtitle)
-    var line := HSeparator.new()
-    line.add_theme_color_override("separator", Color(0.20, 0.34, 0.38))
-    col.add_child(line)
-    var description := Label.new()
-    description.text = "Исследуй мир, садись за руль и знакомься с его жителями."
-    description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    description.add_theme_font_size_override("font_size", 15)
-    description.add_theme_color_override("font_color", Color(0.77, 0.84, 0.85))
-    col.add_child(description)
-    var fill := Control.new()
-    fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    col.add_child(fill)
-    var start := _make_button("НОВАЯ ИГРА  →", Vector2.ZERO, Vector2(0, 58))
-    start.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    var backdrop:=MenuBackdrop.new()
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    start_layer.add_child(backdrop)
+    var left:=ColorRect.new()
+    left.color=Color(0.018,0.035,0.052,0.97)
+    left.anchor_right=0.43
+    left.anchor_bottom=1.0
+    backdrop.add_child(left)
+    var eyebrow:=Label.new()
+    eyebrow.text="ОТКРЫТЫЙ МИР  •  3D SANDBOX"
+    eyebrow.position=Vector2(64,58)
+    eyebrow.add_theme_font_size_override("font_size",13)
+    eyebrow.add_theme_color_override("font_color",Color(0.36,0.79,0.75))
+    backdrop.add_child(eyebrow)
+    var title:=Label.new()
+    title.text="SAN VERO"
+    title.position=Vector2(60,88)
+    title.add_theme_font_size_override("font_size",58)
+    title.add_theme_color_override("font_color",Color(0.96,0.98,0.94))
+    backdrop.add_child(title)
+    var subtitle:=Label.new()
+    subtitle.text="ГОРОД, КОТОРЫЙ ЖИВЁТ СВОЕЙ ЖИЗНЬЮ"
+    subtitle.position=Vector2(64,164)
+    subtitle.add_theme_font_size_override("font_size",14)
+    subtitle.add_theme_color_override("font_color",Color(0.69,0.82,0.82))
+    backdrop.add_child(subtitle)
+    var divider:=ColorRect.new()
+    divider.position=Vector2(64,205)
+    divider.size=Vector2(300,2)
+    divider.color=Color(0.22,0.62,0.62)
+    backdrop.add_child(divider)
+    var description:=Label.new()
+    description.text="Исследуй улицы, находи секреты,\nзнакомься с жителями и создавай\nсобственную историю."
+    description.position=Vector2(64,232)
+    description.add_theme_font_size_override("font_size",17)
+    description.add_theme_color_override("font_color",Color(0.78,0.86,0.85))
+    backdrop.add_child(description)
+    var portrait:=HeroPortrait.new()
+    portrait.position=Vector2(650,120)
+    portrait.size=Vector2(430,470)
+    portrait.shirt=Color(0.17,0.42,0.64)
+    portrait.hair=Color(0.055,0.045,0.04)
+    portrait.skin=Color(0.78,0.57,0.43)
+    backdrop.add_child(portrait)
+    var caption:=Label.new()
+    caption.text="ТВОЯ ИСТОРИЯ НАЧИНАЕТСЯ ЗДЕСЬ"
+    caption.position=Vector2(690,604)
+    caption.add_theme_font_size_override("font_size",15)
+    caption.add_theme_color_override("font_color",Color(0.76,0.89,0.85))
+    backdrop.add_child(caption)
+    var start:=_make_button("НОВАЯ ИГРА     →",Vector2(64,390),Vector2(300,58))
+    start.add_theme_font_size_override("font_size",18)
     start.pressed.connect(_open_character_select)
-    col.add_child(start)
-    var settings := _make_button("НАСТРОЙКИ", Vector2.ZERO, Vector2(0, 48))
-    settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    backdrop.add_child(start)
+    var settings:=_make_button("НАСТРОЙКИ",Vector2(64,462),Vector2(300,50))
     settings.pressed.connect(_open_settings_menu)
-    col.add_child(settings)
-    var footer := Label.new()
-    footer.text = "ANDROID • РАННЯЯ СБОРКА"
-    footer.add_theme_font_size_override("font_size", 10)
-    footer.add_theme_color_override("font_color", Color(0.44, 0.57, 0.61))
-    col.add_child(footer)
-    _build_character_select_menu()
-
-
-func _open_settings_menu() -> void:
+    backdrop.add_child(settings)
+    var footer:=Label.new()
+    footer.text="SAN VERO  •  ANDROID EDITION"
+    footer.position=Vector2(64,650)
+    footer.add_theme_font_size_override("font_size",11)
+    footer.add_theme_color_override("font_color",Color(0.42,0.59,0.61))
+    backdrop.add_child(footer)
+    _build_character_select_menu()func _open_settings_menu() -> void:
     if is_instance_valid(settings_layer):
         settings_layer.queue_free()
     settings_layer = CanvasLayer.new()
