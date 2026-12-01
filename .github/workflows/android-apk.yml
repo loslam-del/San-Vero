@@ -1,75 +1,52 @@
-name: Build San Vero Android APK (Unity 6)
+name: Godot Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [unity-foundation]
+    branches: [godot-rebuild]
     paths:
-      - 'UnityProject/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'scenes/**'
+      - 'scripts/**'
+      - 'assets/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
 
 jobs:
-  source-check:
-    name: Validate source and project structure
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Validate C# structure and required systems
-        run: python UnityProject/Tools/validate_source.py
-
   android:
-    name: Build arm64 Android APK
-    runs-on: ubuntu-latest
-    needs: source-check
+    name: Validate and export Android ARM64 APK
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check Unity Personal license secret
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          missing=0
-          for name in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Missing required GitHub Actions secret: $name"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Add the Unity Personal license file and Unity account credentials as encrypted repository secrets."
-            exit 1
-          fi
-      - name: Build San Vero with Unity 6
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          projectPath: UnityProject
-          unityVersion: 6000.0.0f1
-          targetPlatform: Android
-          buildMethod: SanVero.Editor.BuildCommand.BuildAndroid
-          allowDirtyBuild: true
-      - name: Verify APK exists
+          lfs: true
+
+      - name: Import project and parse all scripts
         run: |
-          test -s UnityProject/build/Android/SanVero.apk
-          file UnityProject/build/Android/SanVero.apk
-          sha256sum UnityProject/build/Android/SanVero.apk
-      - name: Upload Android APK
+          godot --headless --editor --path . --quit --verbose
+
+      - name: Main scene smoke test
+        run: |
+          godot --headless --path . --quit-after 5 --verbose
+
+      - name: Export Android ARM64 debug APK
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" "$PWD/build/android/SanVero.apk" --verbose
+          test -s build/android/SanVero.apk
+          unzip -t build/android/SanVero.apk
+          sha256sum build/android/SanVero.apk
+
+      - name: Upload San Vero APK
         uses: actions/upload-artifact@v4
         with:
-          name: San-Vero-Android-arm64
-          path: UnityProject/build/Android/SanVero.apk
+          name: San-Vero-Android-ARM64
+          path: build/android/SanVero.apk
           if-no-files-found: error
           retention-days: 14
