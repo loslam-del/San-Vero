@@ -6,10 +6,9 @@ namespace SanVero
     {
         public static Material CreateMaterial(Color color)
         {
-            var shader = Shader.Find("Standard");
-            if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-            var material = new Material(shader) { color = color };
-            return material;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            return new Material(shader) { color = color };
         }
 
         public static GameObject Create(Transform parent, string name, Vector3 position, Vector3 size, Color wallColor, int seed)
@@ -18,17 +17,42 @@ namespace SanVero
             root.transform.SetParent(parent, false);
             root.transform.localPosition = position;
 
-            Color glass = new Color(0.11f, 0.24f, 0.31f);
+            Color glass = new Color(0.10f, 0.24f, 0.31f);
             Color trim = Color.Lerp(wallColor, Color.white, 0.32f);
             Color dark = new Color(0.16f, 0.19f, 0.21f);
+            Color interior = Color.Lerp(wallColor, new Color(0.78f, 0.76f, 0.68f), 0.52f);
 
             var body = new PartMesh("Facade", root.transform, CreateMaterial(wallColor));
             var windows = new PartMesh("Glazing", root.transform, CreateMaterial(glass));
             var details = new PartMesh("Architectural Details", root.transform, CreateMaterial(trim));
-            var accents = new PartMesh("Ground Floor", root.transform, CreateMaterial(dark));
+            var inside = new PartMesh("Interior Surfaces", root.transform, CreateMaterial(interior));
 
             float w = size.x, h = size.y, d = size.z;
-            body.Box(new Vector3(0, h * 0.5f, 0), new Vector3(w, h, d));
+            float wall = 0.42f;
+            float doorWidth = Mathf.Min(2.2f, w * 0.24f);
+            float doorHeight = 2.45f;
+
+            // Hollow shell with a genuine entrance gap.
+            body.Box(new Vector3(0, 0.16f, 0), new Vector3(w, 0.32f, d));
+            body.Box(new Vector3(0, h - 0.18f, 0), new Vector3(w, 0.36f, d));
+            body.Box(new Vector3(-w * 0.5f + wall * 0.5f, h * 0.5f, 0), new Vector3(wall, h, d));
+            body.Box(new Vector3(w * 0.5f - wall * 0.5f, h * 0.5f, 0), new Vector3(wall, h, d));
+            body.Box(new Vector3(-w * 0.25f - doorWidth * 0.25f, h * 0.5f, d * 0.5f - wall * 0.5f),
+                new Vector3((w - doorWidth) * 0.5f, h, wall));
+            body.Box(new Vector3(w * 0.25f + doorWidth * 0.25f, h * 0.5f, d * 0.5f - wall * 0.5f),
+                new Vector3((w - doorWidth) * 0.5f, h, wall));
+            body.Box(new Vector3(0, doorHeight + (h - doorHeight) * 0.5f, d * 0.5f - wall * 0.5f),
+                new Vector3(doorWidth, h - doorHeight, wall));
+            body.Box(new Vector3(0, h * 0.5f, -d * 0.5f + wall * 0.5f), new Vector3(w, h, wall));
+
+            // Basic visible interior depth and different room-divider layouts.
+            inside.Box(new Vector3(0, 0.34f, 0), new Vector3(w - 0.9f, 0.12f, d - 0.9f));
+            inside.Box(new Vector3(0, h - 0.42f, 0), new Vector3(w - 0.9f, 0.12f, d - 0.9f));
+            if (seed % 2 == 0)
+                inside.Box(new Vector3(w * 0.22f, 1.65f, -d * 0.12f), new Vector3(0.16f, 2.5f, d * 0.58f));
+            else
+                inside.Box(new Vector3(-w * 0.18f, 1.65f, -d * 0.12f), new Vector3(w * 0.48f, 2.5f, 0.16f));
+
             details.Box(new Vector3(0, h + 0.22f, 0), new Vector3(w + 0.7f, 0.45f, d + 0.7f));
             details.Box(new Vector3(0, 0.35f, 0), new Vector3(w + 0.35f, 0.55f, d + 0.35f));
 
@@ -44,15 +68,13 @@ namespace SanVero
                 for (int column = 0; column < columns; column++)
                 {
                     float x = -w * 0.5f + (column + 0.5f) * w / columns;
-                    AddWindow(windows, details, x, y, windowWidth, windowHeight, d * 0.5f + 0.035f);
-                    AddWindow(windows, details, x, y, windowWidth, windowHeight, -d * 0.5f - 0.035f);
+                    if (!(floor == 0 && Mathf.Abs(x) < doorWidth * 0.65f))
+                    {
+                        AddWindow(windows, details, x, y, windowWidth, windowHeight, d * 0.5f + 0.035f);
+                        AddWindow(windows, details, x, y, windowWidth, windowHeight, -d * 0.5f - 0.035f);
+                    }
                 }
-                AddSideWindows(windows, details, w, d, y, windowWidth, windowHeight, columns);
-                if (floor == 0)
-                {
-                    accents.Box(new Vector3(0, 1.15f, d * 0.5f + 0.08f), new Vector3(w * 0.58f, 2.1f, 0.18f));
-                    details.Box(new Vector3(0, 2.35f, d * 0.5f + 0.14f), new Vector3(w * 0.66f, 0.22f, 0.22f));
-                }
+                AddSideWindows(windows, details, w, d, y, windowWidth, windowHeight);
             }
 
             int pilasters = Mathf.Max(3, columns + 1);
@@ -62,7 +84,17 @@ namespace SanVero
                 details.Box(new Vector3(x, h * 0.5f, d * 0.5f + 0.16f), new Vector3(0.18f, h - 0.8f, 0.28f));
             }
 
-            // Roofline variation gives each building a distinct silhouette.
+            var hinge = new GameObject("Entrance Door Hinge");
+            hinge.transform.SetParent(root.transform, false);
+            hinge.transform.localPosition = new Vector3(-doorWidth * 0.5f, 0.34f, d * 0.5f + 0.06f);
+            var leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            leaf.name = "Door";
+            leaf.transform.SetParent(hinge.transform, false);
+            leaf.transform.localPosition = new Vector3(doorWidth * 0.5f, doorHeight * 0.5f, 0f);
+            leaf.transform.localScale = new Vector3(doorWidth, doorHeight, 0.16f);
+            leaf.GetComponent<Renderer>().sharedMaterial = CreateMaterial(Color.Lerp(dark, wallColor, 0.35f));
+            hinge.AddComponent<DoorInteractable>();
+
             if (seed % 3 == 0)
             {
                 details.Box(new Vector3(0, h + 1.0f, 0), new Vector3(w * 0.42f, 1.1f, d * 0.42f));
@@ -74,11 +106,12 @@ namespace SanVero
                 details.Box(new Vector3(w * 0.28f, h + 1.45f, 0), new Vector3(0.5f, 0.7f, 0.5f));
             }
             else
-            {
                 details.Box(new Vector3(0, h + 0.7f, 0), new Vector3(w * 0.9f, 0.55f, d * 0.9f));
-            }
 
-            body.Apply(); windows.Apply(); details.Apply(); accents.Apply();
+            body.Apply(true);
+            windows.Apply(false);
+            details.Apply(false);
+            inside.Apply(false);
             return root;
         }
 
@@ -89,7 +122,7 @@ namespace SanVero
             trim.Box(new Vector3(x, y, z), new Vector3(0.09f, height + 0.12f, 0.16f));
         }
 
-        private static void AddSideWindows(PartMesh glass, PartMesh trim, float width, float depth, float y, float windowWidth, float windowHeight, int columns)
+        private static void AddSideWindows(PartMesh glass, PartMesh trim, float width, float depth, float y, float windowWidth, float windowHeight)
         {
             int sideColumns = Mathf.Max(2, Mathf.FloorToInt(depth / 3.2f));
             for (int side = -1; side <= 1; side += 2)
@@ -134,7 +167,7 @@ namespace SanVero
                 for (int i = 0; i < t.Length; i++) triangles.Add(start + t[i]);
             }
 
-            public void Apply()
+            public void Apply(bool addCollider)
             {
                 mesh.SetVertices(vertices);
                 mesh.SetTriangles(triangles, 0);
@@ -142,8 +175,7 @@ namespace SanVero
                 mesh.RecalculateBounds();
                 target.AddComponent<MeshFilter>().sharedMesh = mesh;
                 target.AddComponent<MeshRenderer>().sharedMaterial = material;
-                if (target.name == "Facade")
-                    target.AddComponent<MeshCollider>().sharedMesh = mesh;
+                if (addCollider) target.AddComponent<MeshCollider>().sharedMesh = mesh;
             }
         }
     }
