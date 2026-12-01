@@ -59,6 +59,11 @@ namespace SanVero
 
         public HeroIdentity ActiveHero => activeHero;
         public bool IsSecretRevealed => secretRevealed;
+        public string CurrentObjective => objectiveIndex >= objectiveNames.Length ? "Chapter 1 complete" : objectiveNames[objectiveIndex];
+        public int CurrentObjectiveIndex => objectiveIndex;
+        public void ToggleMap() => mapOpen = !mapOpen;
+        public void ToggleJournal() => journalOpen = !journalOpen;
+        public void ToggleHeroPanel() => heroPanelOpen = !heroPanelOpen;
 
         private void Awake()
         {
