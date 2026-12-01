@@ -125,6 +125,12 @@ namespace SanVero
             return part;
         }
 
+        private void Start()
+        {
+            if (cityClock == null) cityClock = FindFirstObjectByType<DayNightCycle>();
+            ChooseDestination();
+        }
+
         private void Update()
         {
             if (controller == null) return;
