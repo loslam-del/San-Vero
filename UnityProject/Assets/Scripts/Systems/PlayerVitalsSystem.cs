@@ -20,6 +20,8 @@ namespace SanVero
         public float MaximumHealth => maximumHealth;
         public float Health => health;
         public bool IsDowned => downed;
+        public Vector3 RespawnPosition => respawnPosition;
+        public float RespawnYaw => respawnYaw;
 
         private void Start()
         {
@@ -59,7 +61,12 @@ namespace SanVero
         {
             health = Mathf.Clamp(value, 0f, maximumHealth);
             downed = health <= 0f;
-            if (downed) respawnAt = Time.time + Mathf.Max(0.5f, respawnDelay);
+            if (downed)
+            {
+                respawnAt = Time.time + Mathf.Max(0.5f, respawnDelay);
+                FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
+                if (player != null) player.enabled = false;
+            }
         }
 
         public void SetRespawnPoint(Vector3 position, float yaw)
@@ -88,6 +95,8 @@ namespace SanVero
         private void OnGUI()
         {
             if (!downed) return;
+            SanVeroWorldRoot world = FindFirstObjectByType<SanVeroWorldRoot>();
+            if (world == null || !world.GameStarted || Time.timeScale <= 0f) return;
             GUI.color = new Color(0.015f, 0.025f, 0.04f, 0.78f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
