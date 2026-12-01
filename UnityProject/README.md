@@ -18,7 +18,7 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Runtime bootstrap and a first-person controller.
 - Landscape Android orientation and touch/mouse input.
 - A generated first city slice with a central fountain plaza, roads, crosswalks, street lighting, a park, a canal, a beach, a harbor pier, visible ocean edges and a bridge approach.
-- An ambient street-life pass with 16 roaming residents, simple procedural walk cycles, short conversations that award Observation experience, and four friendly roaming cats/dogs that react when approached and interacted with.
+- An ambient street-life pass with 16 roaming residents with basic time-of-day local routines and procedural walk cycles, short conversations that award Observation experience, and four friendly roaming cats/dogs that react when approached and interacted with.
 - Hollow building shells with real entrance openings, basic interior spaces and hinged doors. Interact with doors using E on desktop or the on-screen action button.
 - Five detailed prototype cars with four-wheel physics, enter/exit driving, desktop steering/throttle and Android touch driving controls.
 - A small day/night cycle and dynamic clear/rain/fog/thunderstorm weather.
