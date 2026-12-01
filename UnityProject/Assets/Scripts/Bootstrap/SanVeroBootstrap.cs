@@ -24,10 +24,10 @@ namespace SanVero
 
             ConfigureLighting();
             gameObject.AddComponent<DeviceSystem>();
+            gameObject.AddComponent<EconomySystem>();
             gameObject.AddComponent<DeviceUIController>();
             gameObject.AddComponent<SkillProgression>();
             gameObject.AddComponent<WantedSystem>();
-            gameObject.AddComponent<EconomySystem>();
             gameObject.AddComponent<SaveSlotSystem>();
 
             var city = new GameObject("City Slice");
