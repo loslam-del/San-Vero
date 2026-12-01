@@ -505,18 +505,20 @@ func _physics_process(delta: float) -> void:
         walk_phase += delta * gait_rate
         var gait := sin(walk_phase) * gait_strength * clampf(horizontal_speed / maxf(speed, 0.1), 0.0, 1.0)
         player_visual.position.y = -1.1 + absf(sin(walk_phase * 2.0)) * (0.035 if sprinting else 0.022)
-        left_arm.rotation.x = gait
-        right_arm.rotation.x = -gait
-        left_leg.rotation.x = -gait * 0.9
-        right_leg.rotation.x = gait * 0.9
+        if is_instance_valid(left_arm) and is_instance_valid(right_arm) and is_instance_valid(left_leg) and is_instance_valid(right_leg):
+            left_arm.rotation.x = gait
+            right_arm.rotation.x = -gait
+            left_leg.rotation.x = -gait * 0.9
+            right_leg.rotation.x = gait * 0.9
     else:
         idle_phase += delta * 2.2
         player_visual.position.y = move_toward(player_visual.position.y, -1.1 + sin(idle_phase) * 0.012, delta * 0.25)
-        left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 7.0)
-        right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 7.0)
-        left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 7.0)
-        right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 7.0)
-    if not player.is_on_floor():
+        if is_instance_valid(left_arm) and is_instance_valid(right_arm) and is_instance_valid(left_leg) and is_instance_valid(right_leg):
+            left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.0, delta * 7.0)
+            right_arm.rotation.x = lerpf(right_arm.rotation.x, 0.0, delta * 7.0)
+            left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, delta * 7.0)
+            right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, delta * 7.0)
+    if not player.is_on_floor() and is_instance_valid(left_arm) and is_instance_valid(right_arm) and is_instance_valid(left_leg) and is_instance_valid(right_leg):
         left_arm.rotation.x = lerpf(left_arm.rotation.x, -0.55, delta * 5.0)
         right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.55, delta * 5.0)
         left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.28, delta * 5.0)
