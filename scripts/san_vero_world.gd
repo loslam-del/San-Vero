@@ -1679,12 +1679,14 @@ func _build_npcs() -> void:
     if not character_paths.has(guaranteed_miku):
         character_paths.append(guaranteed_miku)
 
+    # Keep background characters in separate districts, not in a test crowd.
+    # These are deliberately far apart and use different approach directions.
     var spawn_positions: Array[Vector3] = [
-        Vector3(-42.0, 1.0, -30.0),
-        Vector3(-21.0, 1.0, 25.0),
-        Vector3(0.0, 1.0, -30.0),
-        Vector3(21.0, 1.0, 25.0),
-        Vector3(42.0, 1.0, -30.0)
+        Vector3(-48.0, 1.0, -42.0),
+        Vector3(-34.0, 1.0, 43.0),
+        Vector3(0.0, 1.0, -49.0),
+        Vector3(35.0, 1.0, 41.0),
+        Vector3(49.0, 1.0, -34.0)
     ]
     # One NPC per distinct bundled model. Never fill missing slots with recolors or clones.
     assert(character_paths.size() == spawn_positions.size(), "Expected five distinct bundled anime models; found %d" % character_paths.size())
@@ -1717,7 +1719,7 @@ func _build_npcs() -> void:
         npc.set_meta("anim_state", "idle")
         npc.set_meta("anim_timer", rng.randf_range(1.0, 4.0))
         npc.set_meta("walk_target", npc.position)
-        npc.set_meta("fixed_test_row", true)
+        npc.rotation.y = rng.randf_range(-PI, PI)
         add_child(npc)
         npcs.append(npc)
 
@@ -2139,6 +2141,8 @@ func _build_first_person_hands() -> void:
         if source_array_mesh == null:
             continue
         var source_skin := source_mesh.skin
+        if source_skin == null:
+            continue
         for surface_index in range(source_array_mesh.get_surface_count()):
             var arrays := source_array_mesh.surface_get_arrays(surface_index)
             if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_WEIGHTS] == null:
@@ -2161,8 +2165,14 @@ func _build_first_person_hands() -> void:
                     var vertex_index := indices[tri + corner]
                     for influence in range(influences_per_vertex):
                         var influence_index := vertex_index * influences_per_vertex + influence
-                        if influence_index < bones.size() and influence_index < weights.size() and arm_bones.has(bones[influence_index]):
-                            arm_score += weights[influence_index]
+                        if influence_index < bones.size() and influence_index < weights.size():
+                            # ARRAY_BONES stores Skin bind slots, not Skeleton3D bone IDs.
+                            # Resolve the bind slot before comparing it with the arm skeleton bones.
+                            var bind_slot := bones[influence_index]
+                            if bind_slot >= 0 and bind_slot < source_skin.get_bind_count():
+                                var skeleton_bone := source_skin.get_bind_bone(bind_slot)
+                                if arm_bones.has(skeleton_bone):
+                                    arm_score += weights[influence_index]
                 # Score is summed over all three vertices; a modest threshold keeps
                 # shoulder/upper-arm edge triangles connected to the forearm and hand.
                 if arm_score >= 0.30:
@@ -2191,14 +2201,15 @@ func _build_first_person_hands() -> void:
     # This prevents a failed extraction from leaving an invisible hand rig.
     if extracted_triangles <= 0:
         miku.queue_free()
-        push_error("Could not extract Miku arm polygons from her actual skin weights. No substitute arm will be shown.")
+        push_error("Miku arm extraction failed after resolving Skin bind slots; inspect imported GLB skeleton and weights.")
         return
     for mesh_node in meshes:
         (mesh_node as MeshInstance3D).visible = false
     miku.name = "MikuArmRig"
     miku.visible = true
-    print("[MIKU_ARM] Extracted ", extracted_triangles, " real Miku arm triangles; bones=", ", ".join(bone_names))
+    slap_pivot.visible = true
     first_person_hands.visible = true
+    print("[MIKU_ARM] Extracted ", extracted_triangles, " real Miku arm triangles; bones=", ", ".join(bone_names))
     _rebuild_first_person_prop()
 
 
@@ -2586,7 +2597,7 @@ func _build_start_menu() -> void:
     menu_world.add_child(floor)
 
     var menu_camera := Camera3D.new()
-    menu_camera.position = Vector3(0.0, 1.78, 9.0)
+    menu_camera.position = Vector3(0.0, 2.15, 11.6)
     menu_camera.fov = 38.0
     menu_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
     menu_world.add_child(menu_camera)
@@ -2605,9 +2616,9 @@ func _build_start_menu() -> void:
     menu_world.add_child(fill_light)
 
     var menu_models := [
-        {"id": "Nico", "path": "original://Nico", "x": -2.15},
+        {"id": "Nico", "path": "original://Nico", "x": -3.0},
         {"id": "Miku", "path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": 0.0},
-        {"id": "Sunny", "path": "original://Sunny", "x": 2.15}
+        {"id": "Sunny", "path": "original://Sunny", "x": 3.0}
     ]
     assert(menu_models.size() == 3, "The main cast must contain exactly Nico, Miku and Sunny.")
     var menu_ids: Dictionary = {}
@@ -2789,10 +2800,8 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
     stage.add_child(environment_node)
 
     var camera_node := Camera3D.new()
-    camera_node.position = Vector3(0.0, 1.10, 4.1)
-    camera_node.fov = 31.0
+    camera_node.fov = 34.0
     stage.add_child(camera_node)
-    camera_node.look_at_from_position(camera_node.position, Vector3(0.0, 1.02, 0.0), Vector3.UP)
     camera_node.current = true
 
     var key_light := DirectionalLight3D.new()
@@ -2810,6 +2819,14 @@ func _add_small_anime_preview(parent: Control, model_path: String, preview_size:
             _attach_character_preview_driver(stage, model)
     if is_instance_valid(model):
         model.rotation.y = deg_to_rad(-8.0)
+        # Each card gets its own isolated portrait camera and exactly one model.
+        var bounds := _get_model_bounds(model)
+        var center := bounds.position + bounds.size * 0.5
+        var model_height := maxf(bounds.size.y, 1.0)
+        var target := center + Vector3(0.0, model_height * 0.08, 0.0)
+        var camera_distance := maxf(3.0, model_height * 1.85)
+        camera_node.position = target + Vector3(0.0, model_height * 0.04, camera_distance)
+        camera_node.look_at_from_position(camera_node.position, target, Vector3.UP)
     else:
         push_error("Character selection preview model missing: " + model_path)
 
