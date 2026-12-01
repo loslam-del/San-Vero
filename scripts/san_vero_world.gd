@@ -76,6 +76,9 @@ var hud: CanvasLayer
 var start_layer: CanvasLayer
 var character_select_layer: CanvasLayer
 var settings_layer: CanvasLayer
+var hero_preview_viewport: SubViewport
+var hero_preview_root: Node3D
+var hero_preview_model: Node3D
 var selected_hero_label: Label
 var pause_layer: CanvasLayer
 var device_menu: SanVeroDeviceMenu
@@ -1678,6 +1681,37 @@ func _build_character_select_menu() -> void:
     note.add_theme_font_size_override("font_size", 13)
     note.add_theme_color_override("font_color", Color(0.66, 0.78, 0.80))
     col.add_child(note)
+
+    var preview_container := SubViewportContainer.new()
+    preview_container.custom_minimum_size = Vector2(0, 156)
+    preview_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    preview_container.stretch = true
+    col.add_child(preview_container)
+    hero_preview_viewport = SubViewport.new()
+    hero_preview_viewport.size = Vector2i(760, 156)
+    hero_preview_viewport.transparent_bg = true
+    hero_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    preview_container.add_child(hero_preview_viewport)
+    hero_preview_root = Node3D.new()
+    hero_preview_viewport.add_child(hero_preview_root)
+    var preview_camera := Camera3D.new()
+    preview_camera.position = Vector3(0.0, 1.28, 4.2)
+    preview_camera.fov = 38.0
+    preview_camera.look_at(Vector3(0.0, 1.18, 0.0), Vector3.UP)
+    preview_camera.current = true
+    hero_preview_root.add_child(preview_camera)
+    var preview_light := DirectionalLight3D.new()
+    preview_light.rotation_degrees = Vector3(-28.0, -25.0, 0.0)
+    preview_light.light_energy = 1.25
+    preview_light.shadow_enabled = false
+    hero_preview_root.add_child(preview_light)
+    var preview_fill := OmniLight3D.new()
+    preview_fill.position = Vector3(1.2, 2.4, 2.0)
+    preview_fill.light_energy = 0.45
+    preview_fill.omni_range = 6.0
+    hero_preview_root.add_child(preview_fill)
+    _update_hero_preview(hero_name)
+
     var cards := HBoxContainer.new()
     cards.add_theme_constant_override("separation", 12)
     col.add_child(cards)
@@ -1764,6 +1798,40 @@ func _open_character_select() -> void:
     character_select_layer.show()
 
 
+func _update_hero_preview(hero: String) -> void:
+    if not is_instance_valid(hero_preview_root):
+        return
+    if is_instance_valid(hero_preview_model):
+        hero_preview_model.queue_free()
+    var shirt := Color(0.17, 0.38, 0.65)
+    var hair := Color(0.075, 0.055, 0.045)
+    var skin := Color(0.78, 0.57, 0.43)
+    var pants := Color(0.10, 0.13, 0.19)
+    if hero == "Sunny":
+        shirt = Color(0.91, 0.66, 0.2)
+        hair = Color(0.36, 0.19, 0.08)
+        skin = Color(0.91, 0.70, 0.52)
+        pants = Color(0.16, 0.22, 0.31)
+    elif hero == "Miku":
+        shirt = Color(0.72, 0.28, 0.54)
+        hair = Color(0.12, 0.09, 0.20)
+        skin = Color(0.92, 0.75, 0.66)
+        pants = Color(0.19, 0.16, 0.28)
+    var preview_limbs := _build_humanoid_model(hero_preview_root, shirt, skin, hair, pants, false)
+    hero_preview_model = hero_preview_root.get_node_or_null("StylizedHero") as Node3D
+    if is_instance_valid(hero_preview_model):
+        hero_preview_model.rotation.y = deg_to_rad(-12.0)
+        if hero == "Miku":
+            var bow_root := Node3D.new()
+            bow_root.name = "PreviewHairBow"
+            hero_preview_model.add_child(bow_root)
+            var bow_left := _mesh_sphere_node(bow_root, Vector3(-0.15, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
+            bow_left.scale = Vector3(1.25, 0.58, 0.42)
+            var bow_right := _mesh_sphere_node(bow_root, Vector3(0.0, 2.31, 0.0), 0.105, Color(0.94, 0.52, 0.68))
+            bow_right.scale = Vector3(1.25, 0.58, 0.42)
+            _mesh_sphere_node(bow_root, Vector3(-0.075, 2.31, -0.015), 0.055, Color(0.98, 0.76, 0.55))
+
+
 func _build_pause_menu() -> void:
     pause_layer = CanvasLayer.new()
     pause_layer.layer = 40
@@ -1821,6 +1889,7 @@ func _build_pause_menu() -> void:
 func _select_hero(hero: String) -> void:
     hero_name = hero
     GameData.active_hero = hero
+    _update_hero_preview(hero)
     if is_instance_valid(hero_bow):
         hero_bow.queue_free()
     hero_bow = null
