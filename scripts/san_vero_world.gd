@@ -1116,6 +1116,16 @@ func _build_humanoid_model(
     root.name = "StylizedHero"
     parent.add_child(root)
 
+    # NPCs use the verified Kenney GLB assets. Keep the player preview on its
+    # dedicated hero model so character-select materials and first-person flow
+    # are not affected by imported NPC rigs.
+    if parent != player_visual and not character_asset_path.is_empty():
+        var imported_character := _instantiate_character_asset(character_asset_path, root, 2.2)
+        if is_instance_valid(imported_character):
+            imported_character.name = "ImportedCharacter"
+            parent.set_meta("external_character", imported_character)
+            return [root, root, root, root]
+
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
         shirt_mat = StandardMaterial3D.new()
@@ -1518,14 +1528,17 @@ func _update_npcs(delta: float) -> void:
             npc.velocity.y = -0.5
             npc.move_and_slide()
             npc.rotation.y = atan2(-direction.x, -direction.z)
-        var limbs: Array = npc.get_meta("limbs")
-        var phase := float(npc.get_meta("walk_phase")) + float(Time.get_ticks_msec()) * 0.008
-        var gait := sin(phase) * (0.42 if walking else 0.04)
-        for limb_index in range(limbs.size()):
-            var limb = limbs[limb_index]
-            if is_instance_valid(limb):
-                var sign := 1.0 if limb_index == 0 or limb_index == 3 else -1.0
-                limb.rotation.x = gait * sign
+        # Imported GLB citizens animate through their own AnimationPlayer.
+        # Procedural limb pivots are only used by the fallback model.
+        if not npc.has_meta("external_character"):
+            var limbs: Array = npc.get_meta("limbs")
+            var phase := float(npc.get_meta("walk_phase")) + float(Time.get_ticks_msec()) * 0.008
+            var gait := sin(phase) * (0.42 if walking else 0.04)
+            for limb_index in range(limbs.size()):
+                var limb = limbs[limb_index]
+                if is_instance_valid(limb):
+                    var sign := 1.0 if limb_index == 0 or limb_index == 3 else -1.0
+                    limb.rotation.x = gait * sign
 
 func _build_physics_props() -> void:
     for i in range(24):
