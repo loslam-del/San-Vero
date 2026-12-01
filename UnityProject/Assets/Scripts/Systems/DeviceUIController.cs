@@ -32,7 +32,7 @@ namespace SanVero
         private void OnGUI()
         {
             SanVeroWorldRoot world = GetComponent<SanVeroWorldRoot>();
-            if (world != null && !world.GameStarted) return;
+            if (world != null && (!world.GameStarted || Time.timeScale <= 0f)) return;
             if (devices == null) return;
             GUIStyle button = new GUIStyle(GUI.skin.button) { fontSize = 17, fontStyle = FontStyle.Bold };
             GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
