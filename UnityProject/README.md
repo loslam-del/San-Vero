@@ -34,6 +34,7 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - A first gameplay HUD with health display, money and wanted-star readouts, mission compass with live waypoint distance, a mini-map showing the player heading and active objective, city clock and live weather status, plus shortcuts to map, journal, hero selection and pause.
 - Sunny and Miku now have a lightweight friendship progression (0–100), repeatable conversations with a cooldown, and small Observation skill rewards. Friendship values are included in versioned save slots.
 - Save slots now preserve player position, money, wanted heat, campaign objective, selected hero, hidden-signal discovery, health, city time and Sunny/Miku friendship. Versioned loading remains compatible with older save data.
+- Added 14 autonomous ambient traffic cars across two closed road loops, with separate vehicle models, rotating wheels, lane-following movement and basic follow-distance braking.
 - The city simulation and gameplay overlays pause cleanly when returning to the main menu or opening pause.
 - Settings now persist master audio volume, Unity graphics quality level, control hints and mini-map visibility.
 - Three selectable hero profiles with distinct prototype abilities: Niko focus, Sunny movement boost/dash, and Miku clue reveal. Selection and campaign progress persist locally.
