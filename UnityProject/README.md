@@ -35,6 +35,7 @@ This folder is the separate Unity 6 development line. The existing Godot prototy
 - Sunny and Miku now have a lightweight friendship progression (0–100), repeatable conversations with a cooldown, and small Observation skill rewards. Friendship values are included in versioned save slots.
 - Save slots now preserve player position, money, wanted heat, campaign objective, selected hero, hidden-signal discovery, health, city time and Sunny/Miku friendship. Versioned loading remains compatible with older save data.
 - The city simulation and gameplay overlays pause cleanly when returning to the main menu or opening pause.
+- Settings now persist master audio volume, Unity graphics quality level, control hints and mini-map visibility.
 - Three selectable hero profiles with distinct prototype abilities: Niko focus, Sunny movement boost/dash, and Miku clue reveal. Selection and campaign progress persist locally.
 - A small underground metro-chamber story set piece and a scripted transition into/out of it for the first chapter. This is not yet the full 11–20-station metro or autonomous train network.
 - Canonical design specification in `../SAN_VERO_DESIGN_SPEC.md`.
