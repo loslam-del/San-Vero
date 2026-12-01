@@ -46,12 +46,12 @@ fetch_asset car-kit van.glb assets/vehicles/van.glb 6ab9114050b899242a6147c282b1
 # Each source page identifies the individual avatar as CC0 and the model as rigged VRM 0.x.
 # Godot's glTF importer reads the GLB container; VRM files use the same GLB container.
 fetch_anime_vrm() {
-  local avatar_id="$1" slug="$2"
+  local avatar_id="$1" slug="$2" page_slug="$3"
   local target="assets/characters/anime_npcs/${slug}.glb"
   local archive entry magic page cookie_jar
   archive="$(mktemp)"
   cookie_jar="$(mktemp)"
-  page="https://broadside2037.com/free-vrchat-avatars/anime-blue-hair-${slug}-${avatar_id}"
+  page="https://broadside2037.com/free-vrchat-avatars/${page_slug}"
   mkdir -p "$(dirname "$target")"
   echo "Downloading CC0 anime character #${avatar_id} -> ${target}"
 
@@ -98,14 +98,14 @@ fetch_anime_vrm() {
 }
 
 # Anime-style characters with rigged humanoid skeletons and facial expressions.
-fetch_anime_vrm 5392 ximena
-fetch_anime_vrm 6272 heloise
-fetch_anime_vrm 6361 yama
-fetch_anime_vrm 3494 maelle
-fetch_anime_vrm 1833 neve
-fetch_anime_vrm 100 activity
-fetch_anime_vrm 3016 perseus
-fetch_anime_vrm 5361 valery
-fetch_anime_vrm 243 adagio
+fetch_anime_vrm 5392 ximena anime-blue-hair-ximena-5392
+fetch_anime_vrm 6272 heloise anime-blue-hair-heloise-6272
+fetch_anime_vrm 6361 yama anime-blue-hair-yama-6361
+fetch_anime_vrm 3494 maelle anime-blue-hair-maelle-3494
+fetch_anime_vrm 1833 neve anime-blue-hair-neve-1833
+fetch_anime_vrm 100 activity anime-pink-hair-activity-100
+fetch_anime_vrm 3016 perseus anime-pink-hair-perseus-3016
+fetch_anime_vrm 5361 valery anime-pink-hair-valery-5361
+fetch_anime_vrm 243 adagio anime-pink-hair-adagio-243
 
 echo "All CC0 environment, vehicle and character assets downloaded and verified."
