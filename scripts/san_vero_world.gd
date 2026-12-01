@@ -240,7 +240,7 @@ var game_started := false
 var game_paused := false
 var clock := 9.0
 var money := 250
-var hero_name := "Niko"
+var hero_name := "Miku"
 var shirt_material: StandardMaterial3D
 var hair_material: StandardMaterial3D
 var pants_material: StandardMaterial3D
@@ -2338,115 +2338,183 @@ func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -
 
 
 func _build_start_menu() -> void:
-    start_layer=CanvasLayer.new()
-    start_layer.layer=30
+    start_layer = CanvasLayer.new()
+    start_layer.layer = 30
     add_child(start_layer)
-    # The menu is an independent opaque screen, never a transparent tab over gameplay.
-    var opaque_background := ColorRect.new()
-    opaque_background.color = Color(0.012, 0.026, 0.038, 1.0)
-    opaque_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    start_layer.add_child(opaque_background)
-    var backdrop:=MenuBackdrop.new()
+
+    var background := ColorRect.new()
+    background.color = Color(0.16, 0.17, 0.15, 1.0)
+    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    start_layer.add_child(background)
+
+    var backdrop := MenuBackdrop.new()
     backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
     start_layer.add_child(backdrop)
-    var left:=ColorRect.new()
-    left.color=Color(0.018,0.035,0.052,0.99)
-    left.anchor_right=0.36
-    left.anchor_bottom=1.0
+
+    var left := ColorRect.new()
+    left.color = Color(0.18, 0.18, 0.16, 0.97)
+    left.anchor_right = 0.37
+    left.anchor_bottom = 1.0
     backdrop.add_child(left)
-    var eyebrow:=Label.new()
-    eyebrow.text="ОТКРЫТЫЙ МИР  •  3D SANDBOX"
-    eyebrow.position=Vector2(64,58)
-    eyebrow.add_theme_font_size_override("font_size",13)
-    eyebrow.add_theme_color_override("font_color",Color(0.78,0.68,0.51))
+
+    var eyebrow := Label.new()
+    eyebrow.text = "ОТКРЫТЫЙ МИР  /  3D SANDBOX"
+    eyebrow.position = Vector2(62, 58)
+    eyebrow.add_theme_font_size_override("font_size", 13)
+    eyebrow.add_theme_color_override("font_color", Color(0.83, 0.68, 0.49))
     backdrop.add_child(eyebrow)
-    var title:=Label.new()
-    title.text="SAN VERO"
-    title.position=Vector2(60,88)
-    title.add_theme_font_size_override("font_size",58)
-    title.add_theme_color_override("font_color",Color(0.96,0.98,0.94))
+
+    var title := Label.new()
+    title.text = "SAN VERO"
+    title.position = Vector2(58, 88)
+    title.add_theme_font_size_override("font_size", 58)
+    title.add_theme_color_override("font_color", Color(0.96, 0.93, 0.86))
     backdrop.add_child(title)
-    var subtitle:=Label.new()
-    subtitle.text="ОТКРЫТЫЙ ГОРОДСКОЙ SANDBOX"
-    subtitle.position=Vector2(64,164)
-    subtitle.add_theme_font_size_override("font_size",14)
-    subtitle.add_theme_color_override("font_color",Color(0.69,0.82,0.82))
+
+    var subtitle := Label.new()
+    subtitle.text = "ГОРОД, КОТОРЫЙ ЖИВЁТ ПО СВОИМ ПРАВИЛАМ"
+    subtitle.position = Vector2(64, 164)
+    subtitle.add_theme_font_size_override("font_size", 12)
+    subtitle.add_theme_color_override("font_color", Color(0.78, 0.77, 0.69))
     backdrop.add_child(subtitle)
-    var divider:=ColorRect.new()
-    divider.position=Vector2(64,190)
-    divider.size=Vector2(280,3)
-    divider.color=Color(0.63,0.53,0.38)
+
+    var divider := ColorRect.new()
+    divider.position = Vector2(64, 195)
+    divider.size = Vector2(282, 2)
+    divider.color = Color(0.69, 0.39, 0.28)
     backdrop.add_child(divider)
+
+    var start := _make_button("НАЧАТЬ ИГРУ     →", Vector2(64, 258), Vector2(310, 66))
+    start.add_theme_font_size_override("font_size", 19)
+    start.pressed.connect(_open_character_select)
+    backdrop.add_child(start)
+
+    var settings := _make_button("НАСТРОЙКИ", Vector2(64, 340), Vector2(310, 54))
+    settings.pressed.connect(_open_settings_menu)
+    backdrop.add_child(settings)
+
+    var exit_btn := _make_button("ВЫХОД", Vector2(64, 410), Vector2(310, 50))
+    exit_btn.pressed.connect(func(): get_tree().quit())
+    backdrop.add_child(exit_btn)
+
+    var tagline := Label.new()
+    tagline.text = "ИССЛЕДУЙ  •  ЗНАКОМЬСЯ  •  СОЗДАВАЙ СВОЮ ИСТОРИЮ"
+    tagline.position = Vector2(64, 510)
+    tagline.add_theme_font_size_override("font_size", 10)
+    tagline.add_theme_color_override("font_color", Color(0.75, 0.73, 0.66))
+    backdrop.add_child(tagline)
+
+    var footer := Label.new()
+    footer.text = "SAN VERO  /  ANDROID EDITION"
+    footer.position = Vector2(64, 650)
+    footer.add_theme_font_size_override("font_size", 11)
+    footer.add_theme_color_override("font_color", Color(0.79, 0.70, 0.57))
+    backdrop.add_child(footer)
+
     var preview_frame := Panel.new()
-    preview_frame.position = Vector2(560, 62)
-    preview_frame.size = Vector2(520, 600)
+    preview_frame.position = Vector2(470, 48)
+    preview_frame.size = Vector2(730, 620)
     var preview_style := StyleBoxFlat.new()
-    preview_style.bg_color = Color(0.035, 0.085, 0.105, 0.42)
-    preview_style.border_color = Color(0.55, 0.47, 0.35, 0.72)
-    preview_style.set_border_width_all(1)
-    preview_style.set_corner_radius_all(20)
+    preview_style.bg_color = Color(0.79, 0.76, 0.68, 0.96)
+    preview_style.border_color = Color(0.91, 0.86, 0.75, 0.95)
+    preview_style.set_border_width_all(2)
+    preview_style.set_corner_radius_all(18)
     preview_frame.add_theme_stylebox_override("panel", preview_style)
     backdrop.add_child(preview_frame)
+
+    var preview_title := Label.new()
+    preview_title.text = "ТВОЯ КОМАНДА"
+    preview_title.position = Vector2(505, 68)
+    preview_title.add_theme_font_size_override("font_size", 16)
+    preview_title.add_theme_color_override("font_color", Color(0.24, 0.24, 0.21))
+    backdrop.add_child(preview_title)
+
+    var preview_hint := Label.new()
+    preview_hint.text = "ПЯТЬ ПЕРСОНАЖЕЙ • ПЯТЬ РАЗНЫХ ХАРАКТЕРОВ"
+    preview_hint.position = Vector2(505, 96)
+    preview_hint.add_theme_font_size_override("font_size", 10)
+    preview_hint.add_theme_color_override("font_color", Color(0.39, 0.38, 0.33))
+    backdrop.add_child(preview_hint)
+
     var preview_container := SubViewportContainer.new()
-    preview_container.position = Vector2(575, 72)
-    preview_container.size = Vector2(490, 570)
+    preview_container.position = Vector2(490, 125)
+    preview_container.size = Vector2(690, 510)
     preview_container.stretch = true
     preview_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
     backdrop.add_child(preview_container)
+
     var menu_viewport := SubViewport.new()
-    menu_viewport.size = Vector2i(640, 720)
+    menu_viewport.size = Vector2i(900, 660)
     menu_viewport.transparent_bg = true
     menu_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     preview_container.add_child(menu_viewport)
+
     var menu_world := Node3D.new()
     menu_viewport.add_child(menu_world)
     var menu_environment := WorldEnvironment.new()
     var menu_env := Environment.new()
     menu_env.background_mode = Environment.BG_COLOR
-    menu_env.background_color = Color(0.025, 0.065, 0.082, 0.0)
+    menu_env.background_color = Color(0.79, 0.76, 0.68, 0.0)
     menu_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    menu_env.ambient_light_color = Color(0.72, 0.82, 0.88)
-    menu_env.ambient_light_energy = 0.8
+    menu_env.ambient_light_color = Color(0.95, 0.91, 0.82)
+    menu_env.ambient_light_energy = 0.9
     menu_environment.environment = menu_env
     menu_world.add_child(menu_environment)
+
+    var floor := MeshInstance3D.new()
+    var floor_mesh := CylinderMesh.new()
+    floor_mesh.top_radius = 2.55
+    floor_mesh.bottom_radius = 2.55
+    floor_mesh.height = 0.08
+    floor_mesh.radial_segments = 64
+    floor.mesh = floor_mesh
+    floor.position.y = -0.05
+    var floor_material := StandardMaterial3D.new()
+    floor_material.albedo_color = Color(0.57, 0.53, 0.45)
+    floor_material.roughness = 0.92
+    floor.material_override = floor_material
+    menu_world.add_child(floor)
+
     var menu_camera := Camera3D.new()
-    menu_camera.position = Vector3(0.0, 1.72, 5.9)
-    menu_camera.fov = 34.0
-    menu_camera.look_at(Vector3(0.0, 1.12, 0.0), Vector3.UP)
+    menu_camera.position = Vector3(0.0, 1.72, 8.6)
+    menu_camera.fov = 39.0
+    menu_camera.look_at(Vector3(0.0, 1.05, 0.0), Vector3.UP)
     menu_world.add_child(menu_camera)
     menu_camera.current = true
+
     var menu_light := DirectionalLight3D.new()
-    menu_light.rotation_degrees = Vector3(-28.0, -28.0, 0.0)
-    menu_light.light_energy = 1.35
+    menu_light.rotation_degrees = Vector3(-32.0, -22.0, 0.0)
+    menu_light.light_energy = 1.45
     menu_world.add_child(menu_light)
-    var rim_light := OmniLight3D.new()
-    rim_light.position = Vector3(2.2, 2.8, 1.5)
-    rim_light.light_color = Color(0.86, 0.72, 0.52)
-    rim_light.light_energy = 1.2
-    rim_light.omni_range = 7.0
-    menu_world.add_child(rim_light)
-    var menu_hero := Node3D.new()
-    menu_world.add_child(menu_hero)
-    _build_humanoid_model(menu_hero, Color(0.17, 0.42, 0.64), Color(0.78, 0.57, 0.43), Color(0.055, 0.045, 0.04), Color(0.10, 0.13, 0.19), false)
-    menu_hero.rotation.y = deg_to_rad(-10.0)
-    var start:=_make_button("ИГРАТЬ     ▶",Vector2(64,270),Vector2(300,64))
-    start.add_theme_font_size_override("font_size",21)
-    start.pressed.connect(_open_character_select)
-    backdrop.add_child(start)
-    var settings:=_make_button("НАСТРОЙКИ",Vector2(64,350),Vector2(300,54))
-    settings.pressed.connect(_open_settings_menu)
-    backdrop.add_child(settings)
-    var exit_btn:=_make_button("ВЫХОД",Vector2(64,420),Vector2(300,50))
-    exit_btn.pressed.connect(func(): get_tree().quit())
-    backdrop.add_child(exit_btn)
-    var footer:=Label.new()
-    footer.text="SAN VERO  •  ANDROID EDITION"
-    footer.position=Vector2(64,650)
-    footer.add_theme_font_size_override("font_size",11)
-    footer.add_theme_color_override("font_color",Color(0.42,0.59,0.61))
-    backdrop.add_child(footer)
+
+    var fill_light := OmniLight3D.new()
+    fill_light.position = Vector3(0.0, 3.2, 3.2)
+    fill_light.light_color = Color(1.0, 0.88, 0.73)
+    fill_light.light_energy = 0.7
+    fill_light.omni_range = 9.0
+    menu_world.add_child(fill_light)
+
+    var menu_models := [
+        {"path": "res://assets/characters/anime_npcs/miku_nakano.glb", "x": -1.72, "y": 0.0, "name": "Miku"},
+        {"path": "res://assets/characters/anime_npcs/Darkness_Shibu.glb", "x": -0.86, "y": 0.12, "name": "Shibu"},
+        {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "y": 0.0, "name": "Vivi"},
+        {"path": "res://assets/characters/anime_npcs/Vita.glb", "x": 0.86, "y": 0.12, "name": "Vita"},
+        {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.72, "y": 0.0, "name": "Victoria"}
+    ]
+    for model_data in menu_models:
+        var model_holder := Node3D.new()
+        model_holder.position = Vector3(float(model_data["x"]), 0.0, 0.0)
+        menu_world.add_child(model_holder)
+        var model := _instantiate_character_asset(str(model_data["path"]), model_holder, 2.18)
+        if is_instance_valid(model):
+            model.rotation.y = deg_to_rad(-8.0)
+            _set_external_character_animation(model, false)
+        else:
+            push_error("Menu character model missing: " + str(model_data["path"]))
+
     _build_character_select_menu()
+
 
 func _open_settings_menu() -> void:
     if is_instance_valid(settings_layer):
