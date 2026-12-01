@@ -540,7 +540,7 @@ func _physics_process(delta: float) -> void:
         player.velocity.y = -0.6
     jump_requested = false
     player.move_and_slide()
-    _set_external_character_animation(player_external_model, direction.length() > 0.1)
+    _set_external_character_animation(player_external_model, direction.length() > 0.1, player.velocity.y, sprinting)
     var horizontal_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if direction.length() > 0.1:
         player.rotation.y = lerp_angle(player.rotation.y, atan2(-direction.x, -direction.z), minf(delta * 11.0, 1.0))
@@ -1328,38 +1328,146 @@ func _instantiate_character_asset(path: String, parent: Node3D, target_height: f
     )
     return instance
 
-func _set_external_character_animation(root: Node3D, walking: bool) -> void:
-    if not is_instance_valid(root):
-        return
-
-    # Imported Kenney characters are animated many times per second. Cache
-    # their AnimationPlayers once instead of traversing the entire model tree
-    # for every citizen on every AI tick.
-    var players: Array = []
+func _get_external_animation_players(root: Node3D) -> Array:
     if root.has_meta("cached_animation_players"):
-        players = root.get_meta("cached_animation_players")
-    else:
-        players = root.find_children("*", "AnimationPlayer", true, false)
-        root.set_meta("cached_animation_players", players)
+        return root.get_meta("cached_animation_players")
+    var players: Array = root.find_children("*", "AnimationPlayer", true, false)
+    root.set_meta("cached_animation_players", players)
+    return players
 
-    for child in players:
+
+func _play_external_character_clip(root: Node3D, keywords: Array[String]) -> bool:
+    if not is_instance_valid(root):
+        return false
+    var played := false
+    for child in _get_external_animation_players(root):
         if not is_instance_valid(child):
             continue
         var animation_player := child as AnimationPlayer
         if animation_player == null:
             continue
         var chosen := ""
+        var best_score := 0
         for animation_name in animation_player.get_animation_list():
-            var lowered: String = String(animation_name).to_lower()
-            if walking and (lowered.contains("walk") or lowered.contains("run")):
+            var lowered := String(animation_name).to_lower()
+            var score := 0
+            for keyword in keywords:
+                if lowered.contains(keyword):
+                    score += 1
+            if score > best_score:
+                best_score = score
                 chosen = String(animation_name)
-                break
-            if not walking and (lowered.contains("idle") or lowered.contains("stand")):
-                chosen = String(animation_name)
-                break
         if not chosen.is_empty():
             if animation_player.current_animation != chosen or not animation_player.is_playing():
                 animation_player.play(chosen)
+            played = true
+    return played
+
+
+func _set_external_character_animation(root: Node3D, walking: bool, vertical_speed: float = 0.0, sprinting: bool = false) -> void:
+    if not is_instance_valid(root):
+        return
+    var keywords: Array[String] = ["idle", "stand"]
+    if vertical_speed > 1.0:
+        keywords = ["jump", "takeoff", "take_off"]
+    elif vertical_speed < -1.0:
+        keywords = ["fall", "air"]
+    elif sprinting:
+        keywords = ["sprint", "run"]
+    elif walking:
+        keywords = ["walk", "jog"]
+    _play_external_character_clip(root, keywords)
+
+
+func _animate_external_character_state(root: Node3D, state: String, phase: float) -> void:
+    if not is_instance_valid(root):
+        return
+    var keyword_sets := {
+        "idle": ["idle", "stand"],
+        "walk": ["walk", "jog"],
+        "run": ["run", "sprint"],
+        "wave": ["wave", "greet", "hello"],
+        "talk": ["talk", "chat", "gesture"],
+        "phone": ["phone", "call", "look"],
+        "stretch": ["stretch", "yawn"],
+        "cheer": ["cheer", "celebrate", "victory"],
+        "dance": ["dance", "groove"],
+        "sit": ["sit", "sitting"]
+    }
+    var keywords: Array[String] = keyword_sets.get(state, ["idle", "stand"])
+    if _play_external_character_clip(root, keywords):
+        return
+    _apply_procedural_character_pose(root, state, phase)
+
+
+func _apply_procedural_character_pose(root: Node3D, state: String, phase: float) -> void:
+    var skeletons: Array = []
+    if root.has_meta("cached_skeletons"):
+        skeletons = root.get_meta("cached_skeletons")
+    else:
+        skeletons = root.find_children("*", "Skeleton3D", true, false)
+        root.set_meta("cached_skeletons", skeletons)
+    for skeleton_node in skeletons:
+        if not is_instance_valid(skeleton_node):
+            continue
+        var skeleton := skeleton_node as Skeleton3D
+        if skeleton == null:
+            continue
+        skeleton.reset_bone_poses()
+        for bone_index in range(skeleton.get_bone_count()):
+            var bone_name := skeleton.get_bone_name(bone_index).to_lower()
+            var is_left := bone_name.contains("left") or bone_name.ends_with("_l") or bone_name.ends_with(".l")
+            var side := 1.0 if is_left else -1.0
+            var angle := 0.0
+            var axis := Vector3.RIGHT
+            if bone_name.contains("head") or bone_name.contains("neck"):
+                axis = Vector3.UP
+                if state == "phone":
+                    angle = 0.22
+                elif state == "wave" or state == "talk":
+                    angle = sin(phase * 0.7) * 0.12
+                else:
+                    angle = sin(phase * 0.45) * 0.10
+            elif bone_name.contains("spine") or bone_name.contains("chest"):
+                axis = Vector3.FORWARD
+                if state == "dance":
+                    angle = sin(phase * 2.0) * 0.20
+                elif state == "sit":
+                    angle = -0.18
+                else:
+                    angle = sin(phase * 1.4) * 0.035
+            elif bone_name.contains("arm") or bone_name.contains("shoulder"):
+                axis = Vector3.RIGHT
+                if state == "wave" and is_left:
+                    angle = -1.35 + sin(phase * 5.0) * 0.24
+                elif state == "cheer":
+                    angle = -2.0
+                elif state == "stretch":
+                    angle = -1.35
+                elif state == "dance":
+                    angle = -0.85 + sin(phase * 2.0 + side) * 0.55
+                elif state == "talk":
+                    angle = -0.55 + sin(phase * 3.0 + side) * 0.32
+                elif state == "phone" and not is_left:
+                    angle = -0.95
+                elif state == "walk" or state == "run":
+                    angle = sin(phase * (1.7 if state == "run" else 1.0) + side * PI) * (0.72 if state == "run" else 0.42)
+                else:
+                    angle = sin(phase * 1.2 + side) * 0.035
+            elif bone_name.contains("leg") or bone_name.contains("thigh") or bone_name.contains("calf"):
+                axis = Vector3.RIGHT
+                if state == "sit":
+                    angle = -1.0 if bone_name.contains("thigh") else 1.1
+                elif state == "walk" or state == "run":
+                    angle = sin(phase * (1.7 if state == "run" else 1.0) + side * PI) * (0.78 if state == "run" else 0.48)
+                elif state == "dance":
+                    angle = sin(phase * 2.0 + side) * 0.22
+            if absf(angle) > 0.001:
+                skeleton.set_bone_pose_rotation(bone_index, Quaternion(axis, angle))
+
+
+func _set_external_character_animation_legacy(root: Node3D, walking: bool) -> void:
+    _set_external_character_animation(root, walking)
 
 func _mesh_sphere_node(parent: Node3D, pos: Vector3, radius: float, tint: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
@@ -1505,6 +1613,9 @@ func _build_npcs() -> void:
         if model.has_meta("external_character"):
             npc.set_meta("external_character", model.get_meta("external_character"))
         npc.set_meta("walk_phase", float(i) * 0.71)
+        npc.set_meta("anim_phase", rng.randf_range(0.0, TAU))
+        npc.set_meta("anim_state", "idle")
+        npc.set_meta("anim_timer", rng.randf_range(1.0, 4.0))
         var roam := 4.0 if names[i] in ["Элиас", "Мара", "Виктор"] else 14.0
         npc.set_meta("walk_target", npc.position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam)))
         add_child(npc)
@@ -1516,20 +1627,31 @@ func _update_npcs(delta: float) -> void:
         var direction := target - npc.global_position
         direction.y = 0.0
         var walking := direction.length() >= 1.2
+        var anim_phase := float(npc.get_meta("anim_phase")) + delta
+        npc.set_meta("anim_phase", anim_phase)
+        var anim_timer := float(npc.get_meta("anim_timer")) - delta
+        var anim_state := String(npc.get_meta("anim_state"))
+        if walking:
+            anim_state = "run" if direction.length() > 5.0 else "walk"
+            anim_timer = rng.randf_range(1.0, 2.0)
+        elif anim_timer <= 0.0:
+            var idle_actions := ["idle", "idle", "wave", "talk", "phone", "stretch", "cheer", "dance", "look"]
+            anim_state = idle_actions[rng.randi_range(0, idle_actions.size() - 1)]
+            anim_timer = rng.randf_range(2.5, 6.5)
+        npc.set_meta("anim_state", anim_state)
+        npc.set_meta("anim_timer", anim_timer)
         if npc.has_meta("external_character"):
-            _set_external_character_animation(npc.get_meta("external_character") as Node3D, walking)
+            _animate_external_character_state(npc.get_meta("external_character") as Node3D, anim_state, anim_phase)
         if not walking:
             var roam := 4.0 if npc.name in ["Элиас", "Мара", "Виктор"] else 16.0
             target = npc.global_position + Vector3(rng.randf_range(-roam, roam), 0, rng.randf_range(-roam, roam))
             npc.set_meta("walk_target", target)
         else:
-            npc.velocity.x = direction.normalized().x * 1.25
-            npc.velocity.z = direction.normalized().z * 1.25
+            npc.velocity.x = direction.normalized().x * (2.1 if anim_state == "run" else 1.25)
+            npc.velocity.z = direction.normalized().z * (2.1 if anim_state == "run" else 1.25)
             npc.velocity.y = -0.5
             npc.move_and_slide()
             npc.rotation.y = atan2(-direction.x, -direction.z)
-        # Imported GLB citizens animate through their own AnimationPlayer.
-        # Procedural limb pivots are only used by the fallback model.
         if not npc.has_meta("external_character"):
             var limbs: Array = npc.get_meta("limbs")
             var phase := float(npc.get_meta("walk_phase")) + float(Time.get_ticks_msec()) * 0.008
