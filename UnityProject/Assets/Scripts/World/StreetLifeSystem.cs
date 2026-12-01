@@ -82,10 +82,13 @@ namespace SanVero
         private float lineUntil;
         private string displayName;
         private string currentLine = string.Empty;
+        private DayNightCycle cityClock;
+        private string activity = "Walking around";
 
         public void Initialize(string residentName, Color shirt, Color trousers, Vector3 origin, float walkSpeed, int seed)
         {
             displayName = residentName;
+            cityClock = FindFirstObjectByType<DayNightCycle>();
             home = origin;
             speed = walkSpeed;
             phase = seed * 1.71f;
@@ -149,8 +152,30 @@ namespace SanVero
 
         private void ChooseDestination()
         {
-            Vector2 circle = Random.insideUnitCircle * 3.5f;
-            destination = home + new Vector3(circle.x, 0f, circle.y);
+            float hour = cityClock != null ? cityClock.CurrentHour : 12f;
+            Vector3 routineAnchor;
+            float radius;
+            if (hour >= 7f && hour < 17f)
+            {
+                activity = "Working nearby";
+                routineAnchor = home + new Vector3(2.6f, 0f, 1.8f);
+                radius = 2.2f;
+            }
+            else if (hour >= 17f && hour < 22f)
+            {
+                activity = "Taking a break";
+                routineAnchor = home + new Vector3(-2.2f, 0f, 1.4f);
+                radius = 2.8f;
+            }
+            else
+            {
+                activity = "Heading home";
+                routineAnchor = home;
+                radius = 1.2f;
+            }
+
+            Vector2 circle = Random.insideUnitCircle * radius;
+            destination = routineAnchor + new Vector3(circle.x, 0f, circle.y);
             nextDecision = Time.time + Random.Range(4f, 9f);
         }
 
@@ -168,7 +193,7 @@ namespace SanVero
             Vector3 screen = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 2.35f);
             if (screen.z <= 0f) return;
             GUI.Label(new Rect(screen.x - 180f, Screen.height - screen.y - 20f, 360f, 42f),
-                displayName + ": " + currentLine);
+                displayName + " • " + activity + ": " + currentLine);
         }
     }
 
