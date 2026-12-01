@@ -821,88 +821,105 @@ func _build_humanoid_model(
     shared_shirt_material: StandardMaterial3D = null,
     character_asset_path: String = ""
 ) -> Array[Node3D]:
-    var fallback_root := Node3D.new()
-    fallback_root.name = "ProceduralCharacterFallback"
-    parent.add_child(fallback_root)
+    # Clean stylized proportions: a readable torso, separate limbs and a
+    # compact head silhouette. Every joint is a pivot for the walk cycle.
+    var root := Node3D.new()
+    root.name = "StylizedHero"
+    parent.add_child(root)
+
     var shirt_mat := shared_shirt_material
     if shirt_mat == null:
         shirt_mat = StandardMaterial3D.new()
         shirt_mat.albedo_color = shirt_color
-        shirt_mat.roughness = 0.78
+    shirt_mat.roughness = 0.82
     var skin_mat := StandardMaterial3D.new()
     skin_mat.albedo_color = skin_color
-    skin_mat.roughness = 0.88
+    skin_mat.roughness = 0.9
     var pants_mat := StandardMaterial3D.new()
     pants_mat.albedo_color = pants_color
-    pants_mat.roughness = 0.9
+    pants_mat.roughness = 0.92
     var hair_mat := StandardMaterial3D.new()
     hair_mat.albedo_color = hair_color
-    hair_mat.roughness = 0.9
+    hair_mat.roughness = 0.95
+    var shoe_mat := StandardMaterial3D.new()
+    shoe_mat.albedo_color = Color(0.075, 0.09, 0.11)
+    shoe_mat.roughness = 0.86
 
-    # Proportioned torso, waist and layered clothing.
-    var torso := _capsule_visual(fallback_root, Vector3(0.0, 1.34, 0.0), 0.29, 0.88, shirt_color)
+    # Jacket / hoodie torso with a small collar and front seam.
+    var torso := _capsule_visual(root, Vector3(0.0, 1.34, 0.0), 0.315, 0.94, shirt_color)
+    torso.scale = Vector3(1.0, 1.0, 0.86)
     torso.material_override = shirt_mat
-    _capsule_visual(fallback_root, Vector3(0.0, 0.87, 0.0), 0.235, 0.38, pants_color).material_override = pants_mat
-    _capsule_visual(fallback_root, Vector3(0.0, 1.79, 0.0), 0.125, 0.24, skin_color).material_override = skin_mat
-    _add_box_visual(fallback_root, Vector3(0.0, 0.91, -0.225), Vector3(0.48, 0.075, 0.035), Color(0.08, 0.09, 0.11))
-    _add_box_visual(fallback_root, Vector3(0.0, 0.92, -0.25), Vector3(0.10, 0.11, 0.035), Color(0.72, 0.58, 0.28))
-    _add_box_visual(fallback_root, Vector3(0.0, 1.38, -0.278), Vector3(0.035, 0.55, 0.025), shirt_color.darkened(0.16))
-    _add_box_visual(fallback_root, Vector3(-0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
-    _add_box_visual(fallback_root, Vector3(0.17, 1.22, -0.277), Vector3(0.18, 0.16, 0.025), shirt_color.lightened(0.10))
+    var waist := _capsule_visual(root, Vector3(0.0, 0.91, 0.0), 0.235, 0.36, pants_color)
+    waist.material_override = pants_mat
+    var neck := _capsule_visual(root, Vector3(0.0, 1.82, 0.0), 0.105, 0.22, skin_color)
+    neck.material_override = skin_mat
+    var collar := _capsule_visual(root, Vector3(0.0, 1.73, -0.015), 0.14, 0.18, shirt_color.darkened(0.18))
+    collar.scale = Vector3(1.0, 0.52, 0.92)
+    _add_box_visual(root, Vector3(0.0, 1.30, -0.274), Vector3(0.035, 0.48, 0.025), shirt_color.darkened(0.22))
+    _add_box_visual(root, Vector3(0.0, 0.94, -0.22), Vector3(0.43, 0.055, 0.035), Color(0.08, 0.09, 0.10))
+
+    # Head, hair cap and fringe. Side spheres are deliberately avoided so
+    # the silhouette reads as hair rather than oversized ears.
+    var head := _mesh_sphere_node(root, Vector3(0.0, 2.04, 0.0), 0.235, skin_color)
+    head.scale = Vector3(0.94, 1.08, 0.92)
+    var hair_cap := _mesh_sphere_node(root, Vector3(0.0, 2.19, 0.025), 0.247, hair_color)
+    hair_cap.scale = Vector3(1.03, 0.66, 1.02)
+    hair_cap.material_override = hair_mat
+    var fringe := _mesh_sphere_node(root, Vector3(0.0, 2.105, -0.178), 0.145, hair_color)
+    fringe.scale = Vector3(1.18, 0.48, 0.58)
+    fringe.material_override = hair_mat
+    for side in [-1.0, 1.0]:
+        var lock := _mesh_sphere_node(root, Vector3(side * 0.175, 2.055, -0.035), 0.09, hair_color)
+        lock.scale = Vector3(0.72, 1.18, 0.78)
+        lock.material_override = hair_mat
+    for eye_x in [-0.082, 0.082]:
+        _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.207), 0.026, Color(0.97, 0.95, 0.88))
+        _mesh_sphere_child(root, Vector3(eye_x, 2.045, -0.229), 0.013, Color(0.07, 0.09, 0.12))
+        _add_box_visual(root, Vector3(eye_x, 2.094, -0.205), Vector3(0.074, 0.018, 0.022), hair_color)
+    _mesh_sphere_child(root, Vector3(0.0, 1.995, -0.215), 0.022, skin_color.darkened(0.06))
+    _add_box_visual(root, Vector3(0.0, 1.948, -0.211), Vector3(0.07, 0.012, 0.018), Color(0.36, 0.16, 0.15))
+
     if add_backpack:
-        _add_box_visual(fallback_root, Vector3(0.0, 1.30, 0.30), Vector3(0.48, 0.68, 0.25), Color(0.075, 0.12, 0.16))
-        _add_box_visual(fallback_root, Vector3(0.0, 1.32, 0.44), Vector3(0.34, 0.32, 0.045), Color(0.12, 0.19, 0.23))
+        _add_box_visual(root, Vector3(0.0, 1.30, 0.30), Vector3(0.46, 0.62, 0.24), Color(0.075, 0.12, 0.16))
+        _add_box_visual(root, Vector3(0.0, 1.30, 0.435), Vector3(0.30, 0.26, 0.035), Color(0.13, 0.21, 0.24))
 
-    # Head with a shaped hair cap and restrained facial details.
-    var head := _mesh_sphere_node(fallback_root, Vector3(0.0, 2.02, 0.0), 0.235, skin_color)
-    head.scale = Vector3(0.92, 1.08, 0.92)
-    var hair_cap := _mesh_sphere_node(fallback_root, Vector3(0.0, 2.17, 0.025), 0.245, hair_color)
-    hair_cap.scale = Vector3(1.0, 0.62, 1.0)
-    _mesh_sphere_child(fallback_root, Vector3(-0.19, 2.06, 0.005), 0.09, hair_color)
-    _mesh_sphere_child(fallback_root, Vector3(0.19, 2.06, 0.005), 0.09, hair_color)
-    _mesh_sphere_child(fallback_root, Vector3(-0.24, 2.00, 0.0), 0.045, skin_color)
-    _mesh_sphere_child(fallback_root, Vector3(0.24, 2.00, 0.0), 0.045, skin_color)
-    for eye_x in [-0.085, 0.085]:
-        _mesh_sphere_child(fallback_root, Vector3(eye_x, 2.035, -0.205), 0.025, Color(0.96, 0.94, 0.87))
-        _mesh_sphere_child(fallback_root, Vector3(eye_x, 2.035, -0.227), 0.012, Color(0.08, 0.10, 0.13))
-        _add_box_visual(fallback_root, Vector3(eye_x, 2.085, -0.205), Vector3(0.075, 0.018, 0.025), hair_color)
-    _mesh_sphere_child(fallback_root, Vector3(0.0, 1.985, -0.225), 0.027, skin_color.darkened(0.08))
-    _add_box_visual(fallback_root, Vector3(0.0, 1.925, -0.218), Vector3(0.075, 0.012, 0.018), Color(0.34, 0.15, 0.14))
-
-    # Arms are attached at the shoulders, so the walk cycle rotates at the joints.
+    # Shoulder pivots and two-part arms.
     var arm_pivots: Array[Node3D] = []
     for side in [-1.0, 1.0]:
         var shoulder := Node3D.new()
-        shoulder.position = Vector3(side * 0.365, 1.60, 0.0)
-        fallback_root.add_child(shoulder)
-        var sleeve := _capsule_visual(shoulder, Vector3(0.0, -0.17, 0.0), 0.12, 0.43, shirt_color)
-        sleeve.material_override = shirt_mat
-        var forearm_pivot := Node3D.new()
-        forearm_pivot.position = Vector3(0.0, -0.38, 0.0)
-        shoulder.add_child(forearm_pivot)
-        _capsule_visual(forearm_pivot, Vector3(0.0, -0.16, 0.0), 0.087, 0.38, skin_color).material_override = skin_mat
-        _mesh_sphere_child(forearm_pivot, Vector3(0.0, -0.365, -0.015), 0.082, skin_color)
+        shoulder.position = Vector3(side * 0.37, 1.59, 0.0)
+        root.add_child(shoulder)
+        var upper := _capsule_visual(shoulder, Vector3(0.0, -0.17, 0.0), 0.12, 0.47, shirt_color)
+        upper.material_override = shirt_mat
+        var elbow := Node3D.new()
+        elbow.position = Vector3(0.0, -0.37, 0.0)
+        shoulder.add_child(elbow)
+        var forearm := _capsule_visual(elbow, Vector3(0.0, -0.15, 0.0), 0.087, 0.35, skin_color)
+        forearm.material_override = skin_mat
+        _mesh_sphere_child(elbow, Vector3(0.0, -0.335, -0.012), 0.075, skin_color)
         arm_pivots.append(shoulder)
 
-    # Legs use separate hip pivots and boots; no more spinning capsules around their centres.
+    # Legs have independent hip pivots and grounded shoes.
     var leg_pivots: Array[Node3D] = []
     for side in [-1.0, 1.0]:
         var hip := Node3D.new()
         hip.position = Vector3(side * 0.155, 0.91, 0.0)
-        fallback_root.add_child(hip)
-        _capsule_visual(hip, Vector3(0.0, -0.18, 0.0), 0.135, 0.48, pants_color).material_override = pants_mat
-        _mesh_sphere_child(hip, Vector3(0.0, -0.405, -0.005), 0.125, pants_color)
-        _capsule_visual(hip, Vector3(0.0, -0.625, 0.0), 0.105, 0.48, pants_color).material_override = pants_mat
-        _add_box_visual(hip, Vector3(0.0, -0.825, -0.085), Vector3(0.29, 0.16, 0.43), Color(0.075, 0.085, 0.10))
-        _add_box_visual(hip, Vector3(0.0, -0.74, -0.10), Vector3(0.27, 0.035, 0.31), Color(0.72, 0.70, 0.63))
+        root.add_child(hip)
+        var thigh := _capsule_visual(hip, Vector3(0.0, -0.17, 0.0), 0.132, 0.48, pants_color)
+        thigh.material_override = pants_mat
+        var knee := Node3D.new()
+        knee.position = Vector3(0.0, -0.36, 0.0)
+        hip.add_child(knee)
+        var shin := _capsule_visual(knee, Vector3(0.0, -0.16, 0.0), 0.102, 0.43, pants_color)
+        shin.material_override = pants_mat
+        var shoe := _add_box_visual(knee, Vector3(0.0, -0.405, -0.09), Vector3(0.29, 0.16, 0.42), Color(0.075, 0.09, 0.11))
+        shoe.material_override = shoe_mat
+        _add_box_visual(knee, Vector3(0.0, -0.315, -0.105), Vector3(0.27, 0.035, 0.28), Color(0.82, 0.82, 0.76))
         leg_pivots.append(hip)
 
-    if not character_asset_path.is_empty():
-        var imported_character := _instantiate_character_asset(character_asset_path, parent, 2.2)
-        if imported_character != null:
-            fallback_root.visible = false
-            parent.set_meta("external_character", imported_character)
+    parent.set_meta("external_character", null)
     return [arm_pivots[0], arm_pivots[1], leg_pivots[0], leg_pivots[1]]
+
 
 func _get_model_bounds(root: Node3D) -> AABB:
     var result := AABB()
