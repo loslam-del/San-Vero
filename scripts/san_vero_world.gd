@@ -2019,7 +2019,9 @@ func _build_first_person_hands() -> void:
     var bone_names: Array[String] = []
     for bone_index in range(skeleton.get_bone_count()):
         var bone_name := skeleton.get_bone_name(bone_index).to_lower()
-        if (bone_name.contains("arm") or bone_name.contains("shoulder") or bone_name.contains("hand") or bone_name.contains("wrist")) and (bone_name.contains("left") or bone_name.ends_with("_l") or bone_name.ends_with(".l")):
+        var is_left_bone := bone_name.contains("left") or bone_name.contains("_l_") or bone_name.begins_with("l_") or bone_name.ends_with("_l") or bone_name.ends_with(".l")
+        var is_arm_bone := bone_name.contains("arm") or bone_name.contains("shoulder") or bone_name.contains("hand") or bone_name.contains("wrist")
+        if is_left_bone and is_arm_bone:
             arm_bones.append(bone_index)
             bone_names.append(skeleton.get_bone_name(bone_index))
     if arm_bones.is_empty():
