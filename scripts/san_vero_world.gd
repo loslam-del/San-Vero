@@ -64,7 +64,7 @@ class HeroPortrait extends Control:
         ]), hair)
         draw_circle(Vector2(w * 0.405, h * 0.45), h * 0.018, Color(0.07, 0.08, 0.09))
         draw_circle(Vector2(w * 0.595, h * 0.45), h * 0.018, Color(0.07, 0.08, 0.09))
-        draw_arc(Rect2(w * 0.43, h * 0.50, w * 0.14, h * 0.08), 0.0, PI, 12, Color(0.38, 0.16, 0.15), 1.4)
+        draw_arc(Vector2(w * 0.5, h * 0.51), h * 0.065, 0.12, PI - 0.12, 12, Color(0.38, 0.16, 0.15), 1.4)
 
 var player: CharacterBody3D
 var player_visual: Node3D
