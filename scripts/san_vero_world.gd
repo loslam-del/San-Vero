@@ -1415,6 +1415,9 @@ func _apply_procedural_character_pose(root: Node3D, state: String, phase: float)
             root.rotation.z += sin(phase * 2.5) * 0.045
         else:
             root.position.y += sin(phase * 1.6) * 0.008
+    if not root.has_meta("procedural_pose_logged"):
+        root.set_meta("procedural_pose_logged", true)
+        print("[ANIME_POSE] Procedural rig pose active for ", root.name, " (skeletons: ", skeletons.size(), ").")
     for skeleton_node in skeletons:
         if not is_instance_valid(skeleton_node):
             continue
@@ -2532,6 +2535,13 @@ func _build_start_menu() -> void:
         {"path": "res://assets/characters/anime_npcs/Vivi.glb", "x": 0.0, "name": "Vivi"},
         {"path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "x": 1.45, "name": "Victoria"}
     ]
+    assert(menu_models.size() == 3, "The menu must show exactly three characters.")
+    var menu_paths: Dictionary = {}
+    for model_data in menu_models:
+        var model_path := str(model_data["path"])
+        assert(not menu_paths.has(model_path), "Duplicate model in main-menu lineup: " + model_path)
+        menu_paths[model_path] = true
+    print("[MENU_CAST] Exactly three unique anime models configured.")
     for model_data in menu_models:
         var model_holder := Node3D.new()
         model_holder.position = Vector3(float(model_data["x"]), 0.0, 0.0)
@@ -2645,6 +2655,7 @@ func _attach_character_preview_driver(parent: Node, model: Node3D) -> void:
     driver.character_root = model
     driver.animation_callback = Callable(self, "_animate_external_character_state")
     parent.add_child(driver)
+    print("[ANIME_PREVIEW] Live procedural animation driver attached: ", model.name)
 
 
 func _add_small_anime_preview(parent: Control, model_path: String, preview_size: Vector2) -> void:
@@ -2765,6 +2776,13 @@ func _build_character_select_menu() -> void:
         {"name": "Vivi", "title": "VIVI", "role": "Быстрая", "path": "res://assets/characters/anime_npcs/Vivi.glb", "detail": "Ловкая и подвижная."},
         {"name": "Victoria", "title": "VICTORIA", "role": "Уверенная", "path": "res://assets/characters/anime_npcs/Victoria_Rubin.glb", "detail": "Универсальный стиль игры."}
     ]
+    assert(heroes.size() == 3, "Character selection must contain exactly three cards.")
+    var unique_hero_paths: Dictionary = {}
+    for hero_data in heroes:
+        var hero_path := str(hero_data["path"])
+        assert(not unique_hero_paths.has(hero_path), "Duplicate character preview: " + hero_path)
+        unique_hero_paths[hero_path] = true
+    print("[CHARACTER_SELECT] Exactly three unique character cards configured.")
 
     var cards := HBoxContainer.new()
     cards.add_theme_constant_override("separation", 20)
