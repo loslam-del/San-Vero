@@ -80,7 +80,9 @@ namespace SanVero
             if (world == null) return;
             if (!world.GameStarted)
             {
-                DrawMenu();
+                if (mode == ScreenMode.News) DrawNews();
+                else if (mode == ScreenMode.Settings) DrawSettings();
+                else DrawMenu();
                 return;
             }
             if (mode == ScreenMode.Playing) DrawGameplayHUD();
@@ -277,7 +279,11 @@ namespace SanVero
             Rect panel = new Rect(Screen.width * 0.32f, Screen.height * 0.2f, Screen.width * 0.36f, Screen.height * 0.62f);
             Panel(panel, new Color(0.035f, 0.075f, 0.1f, 0.98f));
             GUI.Label(new Rect(panel.x + 26f, panel.y + 18f, panel.width - 52f, 50f), "PAUSED", title);
-            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 92f, panel.width - 56f, 48f), "RESUME", button)) mode = ScreenMode.Playing;
+            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 92f, panel.width - 56f, 48f), "RESUME", button))
+            {
+                mode = ScreenMode.Playing;
+                Time.timeScale = 1f;
+            }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 150f, panel.width - 56f, 48f), "SAVE GAME", button))
             {
                 if (saves != null) saves.SaveSlot(0);
@@ -287,6 +293,7 @@ namespace SanVero
             {
                 newsReturnMode = ScreenMode.Pause;
                 mode = ScreenMode.News;
+                Time.timeScale = 0f;
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 266f, panel.width - 56f, 48f), "MAIN MENU", button))
             {
