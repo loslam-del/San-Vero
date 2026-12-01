@@ -71,6 +71,8 @@ namespace SanVero
             FirstPersonController player = FindFirstObjectByType<FirstPersonController>();
             if (player == null) { notice = "Player not found"; return; }
             if (player.IsInVehicle) { notice = "Exit the vehicle before saving"; return; }
+            PlayerVitalsSystem vitalsBeforeSave = FindFirstObjectByType<PlayerVitalsSystem>();
+            if (vitalsBeforeSave != null && vitalsBeforeSave.IsDowned) { notice = "Wait until recovery is complete before saving"; return; }
             var data = new SaveSlotData
             {
                 schemaVersion = 3,
