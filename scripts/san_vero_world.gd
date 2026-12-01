@@ -113,6 +113,7 @@ var right_leg: Node3D
 var message_timer := 0.0
 var walk_phase := 0.0
 var idle_phase := 0.0
+var menu_idle_time := 0.0
 var message_label: Label
 var status_label: Label
 var rng := RandomNumberGenerator.new()
@@ -226,10 +227,12 @@ func _set_boot_status(message: String, progress: float) -> void:
 
 func _process(delta: float) -> void:
     if not game_started:
-        # A restrained menu camera drift gives the title screen a living 3D backdrop.
+        # Subtle side-to-side sway, not a continuous orbit, keeps the menu backdrop calm.
+        menu_idle_time += delta
         if not game_paused and is_instance_valid(camera_pivot):
-            camera_yaw = wrapf(camera_yaw + delta * 0.018, -TAU, TAU)
-            camera_pivot.rotation.y = camera_yaw
+            camera_pivot.rotation.y = camera_yaw + sin(menu_idle_time * 0.18) * deg_to_rad(1.6)
+        if is_instance_valid(player_visual):
+            player_visual.position.y = -1.1 + sin(menu_idle_time * 1.8) * 0.012
         return
     if game_paused:
         return
