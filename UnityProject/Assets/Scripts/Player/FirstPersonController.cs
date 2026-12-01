@@ -28,6 +28,8 @@ namespace SanVero
         private Vector2 moveOrigin;
         private Vector2 previousLookPosition;
         private VehicleController currentVehicle;
+        private float vehicleCameraYaw;
+        private float vehicleCameraPitch;
 
         private void Awake()
         {
@@ -55,9 +57,10 @@ namespace SanVero
         {
             if (currentVehicle != null)
             {
-                lookInput = new Vector2(Input.GetAxis("Mouse X") * mouseSensitivity,
-                                        Input.GetAxis("Mouse Y") * mouseSensitivity);
-                ApplyLook();
+                if (Application.isMobilePlatform) ReadVehicleTouchLook();
+                else lookInput = new Vector2(Input.GetAxis("Mouse X") * mouseSensitivity,
+                                             Input.GetAxis("Mouse Y") * mouseSensitivity);
+                ApplyVehicleLook();
                 return;
             }
             ReadDesktopInput();
@@ -179,11 +182,41 @@ namespace SanVero
                 if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 262f, 148f, 96f), "INTERACT")) TryInteract();
                 sprintTouchHeld = GUI.RepeatButton(new Rect(Screen.width - 330f, Screen.height - 118f, 140f, 88f), "RUN");
             }
-            else if (GUI.Button(new Rect(Screen.width - 172f, Screen.height - 148f, 148f, 126f), "EXIT CAR"))
-            {
-                currentVehicle.ExitDriver();
-            }
+            // VehicleController draws the dedicated vehicle exit control.
             GUI.color = old;
+        }
+
+        private void ReadVehicleTouchLook()
+        {
+            foreach (Touch touch in Input.touches)
+            {
+                Vector2 gui = new Vector2(touch.position.x, Screen.height - touch.position.y);
+                bool onControl = new Rect(0f, Screen.height - 155f, 260f, 155f).Contains(gui) ||
+                                 new Rect(Screen.width - 290f, Screen.height - 270f, 290f, 270f).Contains(gui) ||
+                                 new Rect(Screen.width - 135f, 0f, 135f, 110f).Contains(gui);
+                if (onControl) continue;
+                if (touch.phase == TouchPhase.Began && lookFinger == -1)
+                {
+                    lookFinger = touch.fingerId;
+                    previousLookPosition = touch.position;
+                }
+                else if (touch.fingerId == lookFinger)
+                {
+                    Vector2 delta = touch.position - previousLookPosition;
+                    lookInput += delta * touchSensitivity;
+                    previousLookPosition = touch.position;
+                    if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+                        lookFinger = -1;
+                }
+            }
+        }
+
+        private void ApplyVehicleLook()
+        {
+            vehicleCameraYaw = Mathf.Clamp(vehicleCameraYaw + lookInput.x, -100f, 100f);
+            vehicleCameraPitch = Mathf.Clamp(vehicleCameraPitch - lookInput.y, -35f, 35f);
+            playerCamera.transform.localRotation = Quaternion.Euler(vehicleCameraPitch, vehicleCameraYaw, 0f);
+            lookInput = Vector2.zero;
         }
 
         private void TryInteract()
@@ -208,6 +241,8 @@ namespace SanVero
             transform.localPosition = Vector3.zero;
             playerCamera.transform.SetParent(seat, false);
             playerCamera.transform.localPosition = new Vector3(0f, 1.22f, -0.08f);
+            vehicleCameraYaw = 0f;
+            vehicleCameraPitch = 0f;
             playerCamera.transform.localRotation = Quaternion.identity;
         }
 
