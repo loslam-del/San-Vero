@@ -229,7 +229,11 @@ namespace SanVero
                 DoorInteractable door = hit.collider.GetComponentInParent<DoorInteractable>();
                 if (door != null) { door.Interact(); return; }
                 VehicleController vehicle = hit.collider.GetComponentInParent<VehicleController>();
-                if (vehicle != null) vehicle.Interact(this);
+                if (vehicle != null) { vehicle.Interact(this); return; }
+                StreetCitizen citizen = hit.collider.GetComponentInParent<StreetCitizen>();
+                if (citizen != null) { citizen.Interact(); return; }
+                CityPet pet = hit.collider.GetComponentInParent<CityPet>();
+                if (pet != null) pet.Interact();
             }
         }
 
