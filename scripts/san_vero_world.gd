@@ -223,7 +223,13 @@ func _set_boot_status(message: String, progress: float) -> void:
         boot_progress.size = Vector2(maxf(8.0, track.custom_minimum_size.x * clampf(progress, 0.0, 1.0)), 7.0)
 
 func _process(delta: float) -> void:
-    if not game_started or game_paused:
+    if not game_started:
+        # A restrained menu camera drift gives the title screen a living 3D backdrop.
+        if not game_paused and is_instance_valid(camera_pivot):
+            camera_yaw = wrapf(camera_yaw + delta * 0.018, -TAU, TAU)
+            camera_pivot.rotation.y = camera_yaw
+        return
+    if game_paused:
         return
     clock = fposmod(clock + delta * 0.08, 24.0)
     if Input.is_action_just_pressed("music_toggle"):
@@ -1413,6 +1419,7 @@ func _add_touch_button(text_value: String, offset: Vector2, callback: Callable) 
     button.offset_right = offset.x + 144
     button.offset_top = offset.y
     button.offset_bottom = offset.y + 58
+    _tint_action_button(button, Color(0.82, 0.57, 0.22) if text_value == "ПРЫЖОК" else Color(0.18, 0.55, 0.66))
     button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.button_down.connect(callback)
     hud.add_child(button)
@@ -1428,9 +1435,22 @@ func _add_hold_button(text_value: String, offset: Vector2, callback: Callable) -
     button.offset_right = offset.x + 144
     button.offset_top = offset.y
     button.offset_bottom = offset.y + 58
+    _tint_action_button(button, Color(0.20, 0.48, 0.62))
     button.button_down.connect(func(): callback.call(true))
     button.button_up.connect(func(): callback.call(false))
     hud.add_child(button)
+
+
+func _tint_action_button(button: Button, tint: Color) -> void:
+    var normal := button.get_theme_stylebox("normal").duplicate() as StyleBoxFlat
+    normal.bg_color = tint.darkened(0.55)
+    normal.border_color = tint.lightened(0.20)
+    button.add_theme_stylebox_override("normal", normal)
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = tint.darkened(0.36)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+
 
 func _build_start_menu() -> void:
     start_layer = CanvasLayer.new()
