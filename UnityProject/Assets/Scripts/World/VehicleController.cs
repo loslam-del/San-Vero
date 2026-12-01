@@ -73,7 +73,7 @@ namespace SanVero
             wheelVisuals.Sort((a, b) =>
             {
                 int x = a.localPosition.x.CompareTo(b.localPosition.x);
-                return x != 0 ? x : a.localPosition.z.CompareTo(b.localPosition.z);
+                return x != 0 ? x : b.localPosition.z.CompareTo(a.localPosition.z);
             });
 
             foreach (WheelCollider wheel in wheels)
