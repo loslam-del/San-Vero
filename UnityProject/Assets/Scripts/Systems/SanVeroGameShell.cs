@@ -62,6 +62,7 @@ namespace SanVero
                 {
                     mode = ScreenMode.Pause;
                     Time.timeScale = 0f;
+                    if (player != null) player.enabled = false;
                     Cursor.lockState = CursorLockMode.None;
                     Cursor.visible = true;
                 }
@@ -69,6 +70,7 @@ namespace SanVero
                 {
                     mode = ScreenMode.Playing;
                     Time.timeScale = 1f;
+                    if (player != null) player.enabled = true;
                     if (!Application.isMobilePlatform) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
                 }
             }
@@ -253,6 +255,7 @@ namespace SanVero
             {
                 mode = ScreenMode.Pause;
                 Time.timeScale = 0f;
+                if (player != null) player.enabled = false;
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
@@ -306,7 +309,6 @@ namespace SanVero
 
         private void DrawPause()
         {
-            DrawGameplayHUD();
             GUI.color = new Color(0.01f, 0.025f, 0.04f, 0.84f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -317,6 +319,7 @@ namespace SanVero
             {
                 mode = ScreenMode.Playing;
                 Time.timeScale = 1f;
+                if (player != null) player.enabled = true;
                 if (!Application.isMobilePlatform) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 150f, panel.width - 56f, 48f), "SAVE GAME", button))
@@ -332,6 +335,7 @@ namespace SanVero
             }
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 266f, panel.width - 56f, 48f), "MAIN MENU", button))
             {
+                if (player != null) player.enabled = false;
                 world.ReturnToMainMenu();
                 mode = ScreenMode.MainMenu;
             }
