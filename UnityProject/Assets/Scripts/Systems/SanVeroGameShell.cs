@@ -192,7 +192,7 @@ namespace SanVero
                 new Rect(0f, 0f, panel.width - 74f, 650f));
             float y = 0f;
             DrawPatch(ref y, "ALPHA 2", "Current development milestone",
-                "Added the first story chapter structure, three selectable hero profiles, prototype abilities, friendship progression and repeatable conversations with Sunny and Miku. Save slots now preserve quest progress, selected hero, friendship, health, money, wanted heat and city time. The gameplay HUD now has a mission compass, live waypoint distance, a player-heading mini-map, city clock and weather status. Pause and menu states freeze the simulation and hide gameplay overlays.", "01 DEC 2026");
+                "Added the first story chapter structure, three selectable hero profiles, prototype abilities, friendship progression and repeatable conversations with Sunny and Miku. Save slots now preserve quest progress, selected hero, friendship, health, money, wanted heat and city time. The gameplay HUD now has a mission compass, live waypoint distance, a player-heading mini-map, city clock and weather status. Settings now persist master volume, graphics quality and HUD visibility. Pause and menu states freeze the simulation and hide gameplay overlays.", "01 DEC 2026");
             DrawPatch(ref y, "ALPHA 1", "Playable city foundation",
                 "Introduced the first generated San Vero district, first-person movement, enterable prototype buildings, drivable vehicles, changing weather, day/night cycle, early street residents and pets, phone and home PC prototypes, money, skills and save slots.", "FOUNDATION");
             DrawPatch(ref y, "DEVELOPMENT NOTE", "What is still being built",
@@ -214,7 +214,7 @@ namespace SanVero
             float h = Screen.height;
             DrawBackdrop();
             GUI.Label(new Rect(w * 0.08f, h * 0.1f, w * 0.7f, 58f), "SETTINGS", title);
-            Rect panel = new Rect(w * 0.18f, h * 0.27f, w * 0.64f, h * 0.48f);
+            Rect panel = new Rect(w * 0.18f, h * 0.2f, w * 0.64f, h * 0.65f);
             Panel(panel, new Color(0.035f, 0.075f, 0.1f, 0.95f));
             GUI.Label(new Rect(panel.x + 26f, panel.y + 28f, panel.width - 52f, 28f), "DISPLAY", subtitle);
             GUI.Label(new Rect(panel.x + 26f, panel.y + 76f, panel.width - 52f, 26f), "Screen orientation: Landscape", body);
