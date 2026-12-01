@@ -57,6 +57,7 @@ namespace SanVero
         private HeroIdentity activeHero = HeroIdentity.Niko;
         private FirstPersonController player;
         private Transform actorsRoot;
+        private GameObject hiddenSignalObject;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
         private GUIStyle smallStyle;
@@ -82,6 +83,7 @@ namespace SanVero
                 Instance.objectiveIndex = 0;
                 Instance.campaignStarted = false;
                 Instance.secretRevealed = false;
+                if (Instance.hiddenSignalObject != null) Instance.hiddenSignalObject.SetActive(false);
                 Instance.sunnyFriendship = 0;
                 Instance.mikuFriendship = 0;
                 Instance.activeHero = HeroIdentity.Niko;
@@ -95,6 +97,7 @@ namespace SanVero
             objectiveIndex = Mathf.Clamp(savedObjective, 0, objectiveNames.Length);
             activeHero = (HeroIdentity)Mathf.Clamp(savedHero, 0, 2);
             secretRevealed = savedSecret;
+            if (hiddenSignalObject != null) hiddenSignalObject.SetActive(secretRevealed);
             sunnyFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Sunny", sunnyFriendship), 0, 100);
             mikuFriendship = Mathf.Clamp(PlayerPrefs.GetInt("SanVero.Bond.Miku", mikuFriendship), 0, 100);
             campaignStarted = objectiveIndex > 0;
@@ -133,7 +136,8 @@ namespace SanVero
             CreateQuestObject("Old Town notice", new Vector3(-72f, 1.15f, -55f), new Color(0.88f, 0.78f, 0.52f), "NOTICE");
             CreateQuestObject("Sealed metro terminal", new Vector3(42f, 1.2f, -94f), new Color(0.22f, 0.58f, 0.72f), "METRO");
             CreateUndergroundChamber();
-            CreateQuestObject("Underground signal", new Vector3(-92f, -8.5f, -78f), new Color(0.45f, 0.78f, 0.88f), "SIGNAL");
+            hiddenSignalObject = CreateQuestObject("Underground signal", new Vector3(-92f, -8.5f, -78f), new Color(0.45f, 0.78f, 0.88f), "SIGNAL");
+            hiddenSignalObject.SetActive(secretRevealed);
             if (player == null) player = FindFirstObjectByType<FirstPersonController>();
             ApplyHero();
         }
@@ -199,7 +203,7 @@ namespace SanVero
             text.color = Color.white;
         }
 
-        private void CreateQuestObject(string objectName, Vector3 position, Color color, string labelText)
+        private GameObject CreateQuestObject(string objectName, Vector3 position, Color color, string labelText)
         {
             GameObject root = new GameObject("Quest Object — " + objectName);
             root.transform.SetParent(actorsRoot, false);
@@ -224,6 +228,7 @@ namespace SanVero
             text.characterSize = 0.12f;
             text.fontSize = 64;
             text.color = new Color(0.08f, 0.12f, 0.16f);
+            return root;
         }
 
         private GameObject MakePart(Transform parent, PrimitiveType type, string partName, Vector3 localPosition, Vector3 localScale, Color color)
@@ -344,6 +349,7 @@ namespace SanVero
             else if (activeHero == HeroIdentity.Miku)
             {
                 secretRevealed = true;
+                if (hiddenSignalObject != null) hiddenSignalObject.SetActive(true);
                 PlayerPrefs.SetInt("SanVero.Campaign.Secret", 1);
                 PlayerPrefs.Save();
                 focusUntil = Time.time + 8f;
@@ -352,7 +358,7 @@ namespace SanVero
             else
             {
                 focusUntil = Time.time + 5f;
-                notice = "Niko focuses — nearby story markers are highlighted.";
+                notice = "Niko focuses — unknown story locations are revealed on the map for a moment.";
             }
         }
 
@@ -433,7 +439,7 @@ namespace SanVero
             DrawMapDot(map, current, new Color(0.3f, 0.95f, 0.78f), "YOU");
             for (int i = 0; i < objectivePositions.Length; i++)
             {
-                if (i < objectiveIndex || (i == 4 && !secretRevealed)) continue;
+                if (i < objectiveIndex || (i > objectiveIndex && Time.time >= focusUntil) || (i == 4 && !secretRevealed)) continue;
                 DrawMapDot(map, objectivePositions[i], i == objectiveIndex ? new Color(1f, 0.75f, 0.22f) : Color.white, i == objectiveIndex ? "!" : "•");
             }
             GUI.color = Color.white;
