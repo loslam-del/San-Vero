@@ -2113,7 +2113,7 @@ func _build_first_person_hands() -> void:
     for bone_index in range(skeleton.get_bone_count()):
         var bone_name := skeleton.get_bone_name(bone_index).to_lower()
         var normalized := bone_name.replace("j_bip_", "").replace("mixamorig:", "").replace(" ", "_")
-        var is_left_bone := normalized.contains("left") or normalized.contains("_l_") or normalized.begins_with("l_") or normalized.ends_with("_l") or normalized.ends_with(".l") or normalized.begins_with("l")
+        var is_left_bone := normalized.contains("left") or normalized.contains("_l_") or normalized.begins_with("l_") or normalized.ends_with("_l") or normalized.ends_with(".l") or normalized.begins_with("lupper") or normalized.begins_with("llower") or normalized.begins_with("lfore") or normalized.begins_with("lhand") or normalized.begins_with("lshoulder")
         var is_arm_bone := normalized.contains("upperarm") or normalized.contains("upper_arm") or normalized.contains("lowerarm") or normalized.contains("lower_arm") or normalized.contains("forearm") or normalized.contains("shoulder") or normalized.contains("hand") or normalized.contains("wrist")
         if is_left_bone and is_arm_bone:
             arm_roots.append(bone_index)
