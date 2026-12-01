@@ -3,14 +3,16 @@ signal day_changed(new_day: int)
 var current_day:int=1
 var elapsed_day_seconds:float=0.0
 var day_length_seconds:float=600.0
-var active_hero:String="Niko"
+var active_hero:String="Miku"
 var money:int=100
 var discovered_secrets:Array=[]
 var completed_city_jobs:Array=[]
 const HERO_STATS={
-"Niko":{"strength":5,"speed":5,"endurance":5,"agility":5,"driving":5,"observation":5},
-"Sunny":{"strength":3,"speed":8,"endurance":6,"agility":9,"driving":4,"observation":4},
-"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":7,"observation":10}
+"Miku":{"strength":4,"speed":5,"endurance":5,"agility":6,"driving":7,"observation":10},
+"Shibu":{"strength":8,"speed":5,"endurance":8,"agility":4,"driving":5,"observation":5},
+"Vivi":{"strength":4,"speed":8,"endurance":5,"agility":9,"driving":5,"observation":6},
+"Vita":{"strength":5,"speed":7,"endurance":6,"agility":7,"driving":6,"observation":8},
+"Victoria":{"strength":6,"speed":6,"endurance":7,"agility":6,"driving":8,"observation":7}
 }
 func advance_time(delta:float)->void:
     elapsed_day_seconds+=delta
@@ -56,7 +58,7 @@ func load_slot(slot:int)->Dictionary:
     money=int(cfg.get_value("world","money",100))
     discovered_secrets=cfg.get_value("world","discovered_secrets",[])
     completed_city_jobs=cfg.get_value("world","completed_city_jobs",[])
-    active_hero=str(cfg.get_value("player","hero","Niko"))
+    active_hero=str(cfg.get_value("player","hero","Miku"))
     return {"hero":active_hero,"position":cfg.get_value("player","position",Vector3(0,1,8)),"hunger":float(cfg.get_value("player","hunger",100.0)),"thirst":float(cfg.get_value("player","thirst",100.0)),"stamina":float(cfg.get_value("player","stamina",100.0))}
 func has_save(slot:int)->bool:
     return FileAccess.file_exists("user://save_slot_%d.cfg"%slot)
