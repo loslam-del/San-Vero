@@ -11,7 +11,7 @@ var slap_cooldown := false
 var playing := false
 var miku_skeleton: Skeleton3D
 var gesture_time := 0.0
-var gesture_duration := 0.62
+var gesture_duration := 0.82
 var gesture_offsets: Dictionary = {}
 var gesture_bones: Dictionary = {}
 
@@ -164,7 +164,7 @@ func _build_ui() -> void:
 	panel.add_child(play_button)
 
 	var hint := Label.new()
-	hint.text = "Справа — зеркало. Осмотрись и проверь удар."
+	hint.text = "Справа — зеркало. Осмотрись и проверь жест рукой."
 	hint.position = Vector2(30, 324)
 	hint.size = Vector2(280, 54)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -271,16 +271,18 @@ func _process(_delta: float) -> void:
 		var current_pose := miku_skeleton.get_bone_pose_rotation(bone_index)
 		var base_pose := current_pose * previous.inverse()
 		var amount := 0.0
+		var wave := 0.0
 		if gesture_time > 0.0:
 			var phase := clampf(gesture_time / gesture_duration, 0.0, 1.0)
 			amount = sin(phase * PI)
+			wave = sin(phase * PI * 4.0)
 		var target := Quaternion.IDENTITY
 		if key == "upper":
-			target = Quaternion(Vector3.RIGHT, -0.78 * amount)
+			target = Quaternion(Vector3.RIGHT, -0.48 * amount)
 		elif key == "lower":
-			target = Quaternion(Vector3.RIGHT, -0.42 * amount)
+			target = Quaternion(Vector3.RIGHT, -0.28 * amount)
 		elif key == "hand":
-			target = Quaternion(Vector3.FORWARD, 0.22 * amount)
+			target = Quaternion(Vector3.FORWARD, 0.38 * wave * amount)
 		miku_skeleton.set_bone_pose_rotation(bone_index, base_pose * target)
 		gesture_offsets[key] = target
 	if gesture_time > 0.0:
@@ -296,7 +298,7 @@ func _slap() -> void:
 	slap_cooldown = true
 	gesture_time = gesture_duration
 	if status_label:
-		status_label.text = "Мику тянет руку вперёд и машет"
+		status_label.text = "Мику машет рукой"
 	await get_tree().create_timer(gesture_duration + 0.12).timeout
 	slap_cooldown = false
 	if status_label and playing:
