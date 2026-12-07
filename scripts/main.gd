@@ -10,6 +10,7 @@ const WALL_THICKNESS := 1.0
 var miku: Node3D
 var miku_animation_player: AnimationPlayer
 var player_camera: Camera3D
+var first_person_arm: Node3D
 var opponent: Node3D
 var opponent_animation_player: AnimationPlayer
 var opponent_hp := 100
@@ -242,6 +243,99 @@ func _setup_player_camera() -> void:
 	miku.add_child(camera)
 	camera.current = true
 	player_camera = camera
+	_hide_player_model_and_create_arm(camera)
+
+
+func _hide_player_model_and_create_arm(camera: Camera3D) -> void:
+	# Исходная модель остаётся корнем игрока для движения и поворота,
+	# но её геометрия скрывается: в первом лице видна только рука.
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(miku, meshes)
+	for mesh_instance in meshes:
+		mesh_instance.visible = false
+
+	first_person_arm = Node3D.new()
+	first_person_arm.name = "FirstPersonArm"
+	first_person_arm.position = Vector3(0.39, -0.34, -0.62)
+	first_person_arm.rotation_degrees = Vector3(-12.0, 0.0, -18.0)
+	camera.add_child(first_person_arm)
+
+	var sleeve_material := StandardMaterial3D.new()
+	sleeve_material.albedo_color = Color(0.12, 0.14, 0.22)
+	sleeve_material.roughness = 0.82
+	var cuff_material := StandardMaterial3D.new()
+	cuff_material.albedo_color = Color(0.92, 0.92, 0.88)
+	cuff_material.roughness = 0.9
+	var skin_material := StandardMaterial3D.new()
+	skin_material.albedo_color = Color(0.91, 0.68, 0.57)
+	skin_material.roughness = 0.88
+
+	var sleeve := MeshInstance3D.new()
+	sleeve.name = "UniformSleeve"
+	var sleeve_mesh := CapsuleMesh.new()
+	sleeve_mesh.radius = 0.095
+	sleeve_mesh.height = 0.52
+	sleeve.mesh = sleeve_mesh
+	sleeve.position = Vector3(-0.025, -0.17, -0.015)
+	sleeve.rotation_degrees = Vector3(12.0, 0.0, 12.0)
+	sleeve.material_override = sleeve_material
+	first_person_arm.add_child(sleeve)
+
+	var cuff := MeshInstance3D.new()
+	cuff.name = "WhiteCuff"
+	var cuff_mesh := CylinderMesh.new()
+	cuff_mesh.top_radius = 0.094
+	cuff_mesh.bottom_radius = 0.094
+	cuff_mesh.height = 0.075
+	cuff.mesh = cuff_mesh
+	cuff.position = Vector3(-0.005, -0.405, -0.035)
+	cuff.rotation_degrees = Vector3(12.0, 0.0, 12.0)
+	cuff.material_override = cuff_material
+	first_person_arm.add_child(cuff)
+
+	var palm := MeshInstance3D.new()
+	palm.name = "HandPalm"
+	var palm_mesh := SphereMesh.new()
+	palm_mesh.radius = 0.095
+	palm_mesh.height = 0.18
+	palm.mesh = palm_mesh
+	palm.position = Vector3(0.005, -0.49, -0.075)
+	palm.scale = Vector3(0.82, 1.0, 0.72)
+	palm.material_override = skin_material
+	first_person_arm.add_child(palm)
+
+	for i in range(4):
+		var finger := MeshInstance3D.new()
+		finger.name = "Finger" + str(i + 1)
+		var finger_mesh := CapsuleMesh.new()
+		finger_mesh.radius = 0.021
+		finger_mesh.height = 0.105
+		finger.mesh = finger_mesh
+		finger.position = Vector3(-0.052 + float(i) * 0.034, -0.535, -0.12)
+		finger.rotation_degrees = Vector3(18.0, 0.0, -8.0 + float(i) * 5.0)
+		finger.material_override = skin_material
+		first_person_arm.add_child(finger)
+
+	var thumb := MeshInstance3D.new()
+	thumb.name = "Thumb"
+	var thumb_mesh := CapsuleMesh.new()
+	thumb_mesh.radius = 0.025
+	thumb_mesh.height = 0.105
+	thumb.mesh = thumb_mesh
+	thumb.position = Vector3(0.085, -0.49, -0.09)
+	thumb.rotation_degrees = Vector3(22.0, 0.0, -48.0)
+	thumb.material_override = skin_material
+	first_person_arm.add_child(thumb)
+
+
+func _animate_first_person_arm_attack() -> void:
+	if first_person_arm == null or not is_instance_valid(first_person_arm):
+		return
+	var start_rotation := first_person_arm.rotation
+	var punch := create_tween()
+	punch.tween_property(first_person_arm, "rotation", start_rotation * Basis(Vector3.RIGHT, deg_to_rad(-42.0)), 0.11)
+	punch.tween_property(first_person_arm, "rotation", start_rotation, 0.18)
+	await punch.finished
 
 func _collect_meshes(root: Node, result: Array[MeshInstance3D]) -> void:
 	if root is MeshInstance3D:
@@ -704,11 +798,11 @@ func _play_walk() -> void:
 		push_warning("Walk-анимация пока недоступна.")
 
 func _play_slap() -> void:
-	if miku_animation_player == null or attack_in_progress:
+	if attack_in_progress:
 		return
+	attack_in_progress = true
 	var animation_path := "Slap/" + slap_animation
-	if miku_animation_player.has_animation(animation_path):
-		attack_in_progress = true
+	if miku_animation_player != null and miku_animation_player.has_animation(animation_path):
 		miku_animation_player.stop()
 		miku_animation_player.play(animation_path, 0.08, 1.0, false)
 		await get_tree().create_timer(0.22).timeout
@@ -716,8 +810,12 @@ func _play_slap() -> void:
 		await miku_animation_player.animation_finished
 		if is_instance_valid(miku_animation_player):
 			_play_idle()
-		# Небольшая пауза после завершения удара, чтобы Idle успела включиться.
-		await get_tree().create_timer(ATTACK_RECOVERY_COOLDOWN).timeout
-		attack_in_progress = false
 	else:
-		push_warning("Slap-анимация пока недоступна.")
+		# В текущем GLB персонаж статичный и без скелетной анимации,
+		# поэтому удар выполняется движением отдельной FP-руки.
+		_animate_first_person_arm_attack()
+		await get_tree().create_timer(0.12).timeout
+		_damage_opponent()
+		await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(ATTACK_RECOVERY_COOLDOWN).timeout
+	attack_in_progress = false
