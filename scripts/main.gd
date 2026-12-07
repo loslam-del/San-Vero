@@ -1,13 +1,19 @@
 extends Node3D
 
 const MIKU_PATH := "res://assets/characters/anime_npcs/miku_nakano.glb"
+const WALK_ANIMATION_PATH := "res://assets/miku_nakano_walk.glb"
+const SLAP_ANIMATION_PATH := "res://assets/miku_nakano_slap.glb"
 const ROOM_SIZE := 80.0
 const ROOM_HEIGHT := 24.0
 const WALL_THICKNESS := 1.0
 
 var miku: Node3D
+var miku_animation_player: AnimationPlayer
 var menu_layer: CanvasLayer
 var game_layer: CanvasLayer
+var idle_animation := ""
+var walk_animation := "Test_Walk"
+var slap_animation := "Test_Slap"
 
 func _ready() -> void:
 	_build_test_room()
@@ -75,22 +81,96 @@ func _spawn_miku() -> void:
 	if not ResourceLoader.exists(MIKU_PATH):
 		push_warning("Miku model not found: " + MIKU_PATH)
 		return
-
 	var packed := load(MIKU_PATH) as PackedScene
 	if packed == null:
 		push_warning("Miku model could not be loaded.")
 		return
-
 	miku = packed.instantiate() as Node3D
 	if miku == null:
 		push_warning("Miku model root is not Node3D.")
 		return
-
 	miku.name = "MikuNakano_Player"
 	miku.position = Vector3.ZERO
 	miku.rotation.y = PI
 	miku.scale = Vector3.ONE
 	add_child(miku)
+
+	miku_animation_player = _find_animation_player(miku)
+	if miku_animation_player == null:
+		push_warning("В базовой модели Мику не найден AnimationPlayer.")
+		return
+
+	idle_animation = _find_idle_animation(miku_animation_player)
+	_import_animation(WALK_ANIMATION_PATH, "Walk", walk_animation, true)
+	_import_animation(SLAP_ANIMATION_PATH, "Slap", slap_animation, false)
+	if idle_animation != "":
+		miku_animation_player.play(idle_animation)
+	else:
+		push_warning("В базовой модели не найдена Idle-анимация.")
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _find_idle_animation(player: AnimationPlayer) -> String:
+	for animation_name in player.get_animation_list():
+		if animation_name.to_lower().contains("idle"):
+			return animation_name
+	for animation_name in player.get_animation_list():
+		if animation_name != "RESET":
+			return animation_name
+	return ""
+
+func _import_animation(scene_path: String, library_name: String, target_name: String, loop: bool) -> void:
+	if not ResourceLoader.exists(scene_path):
+		push_warning("Файл анимации не найден: " + scene_path)
+		return
+	var packed := load(scene_path) as PackedScene
+	if packed == null:
+		push_warning("Не удалось загрузить сцену анимации: " + scene_path)
+		return
+	var source_root := packed.instantiate()
+	var source_player := _find_animation_player(source_root)
+	if source_player == null:
+		push_warning("В файле анимации нет AnimationPlayer: " + scene_path)
+		source_root.free()
+		return
+
+	var source_animation_name := ""
+	for candidate in source_player.get_animation_list():
+		if candidate != "RESET":
+			source_animation_name = candidate
+			break
+	if source_animation_name == "":
+		push_warning("В файле не найден клип анимации: " + scene_path)
+		source_root.free()
+		return
+
+	var source_animation := source_player.get_animation(source_animation_name)
+	var copied_animation := source_animation.duplicate(true) as Animation
+	if loop:
+		copied_animation.loop_mode = Animation.LOOP_LINEAR
+	else:
+		copied_animation.loop_mode = Animation.LOOP_NONE
+
+	var library := AnimationLibrary.new()
+	var error := library.add_animation(target_name, copied_animation)
+	if error != OK:
+		push_warning("Не удалось подготовить анимацию " + target_name)
+		source_root.free()
+		return
+
+	var library_error := miku_animation_player.add_animation_library(library_name, library)
+	if library_error != OK:
+		push_warning("Не удалось подключить библиотеку " + library_name)
+	else:
+		print("Подключена анимация: ", target_name, " из ", scene_path)
+	source_root.free()
 
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
@@ -157,12 +237,60 @@ func _build_ui() -> void:
 	back_button.pressed.connect(_back_to_menu)
 	hud.add_child(back_button)
 
+	var idle_button := Button.new()
+	idle_button.text = "СТОЯТЬ"
+	idle_button.position = Vector2(28, 590)
+	idle_button.size = Vector2(150, 58)
+	idle_button.pressed.connect(_play_idle)
+	hud.add_child(idle_button)
+
+	var walk_button := Button.new()
+	walk_button.text = "ХОДЬБА"
+	walk_button.position = Vector2(195, 590)
+	walk_button.size = Vector2(150, 58)
+	walk_button.pressed.connect(_play_walk)
+	hud.add_child(walk_button)
+
+	var slap_button := Button.new()
+	slap_button.text = "ШЛЕПОК"
+	slap_button.position = Vector2(362, 590)
+	slap_button.size = Vector2(150, 58)
+	slap_button.pressed.connect(_play_slap)
+	hud.add_child(slap_button)
+
 	game_layer.visible = false
 
 func _start_game() -> void:
 	menu_layer.visible = false
 	game_layer.visible = true
+	_play_idle()
 
 func _back_to_menu() -> void:
 	game_layer.visible = false
 	menu_layer.visible = true
+	_play_idle()
+
+func _play_idle() -> void:
+	if miku_animation_player == null:
+		return
+	if idle_animation != "":
+		miku_animation_player.play(idle_animation)
+
+func _play_walk() -> void:
+	if miku_animation_player == null:
+		return
+	if miku_animation_player.has_animation("Walk/" + walk_animation):
+		miku_animation_player.play("Walk/" + walk_animation)
+	else:
+		push_warning("Walk-анимация пока недоступна.")
+
+func _play_slap() -> void:
+	if miku_animation_player == null:
+		return
+	if miku_animation_player.has_animation("Slap/" + slap_animation):
+		miku_animation_player.play("Slap/" + slap_animation)
+		await miku_animation_player.animation_finished
+		if is_instance_valid(miku_animation_player):
+			_play_idle()
+	else:
+		push_warning("Slap-анимация пока недоступна.")
