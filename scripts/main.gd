@@ -28,41 +28,157 @@ var last_damage_time_msec := 0
 var corpse_root: Node3D
 var corpse_carried := false
 var interaction_button: Button
+var move_input := Vector2.ZERO
+var move_touch_index := -1
+var look_touch_index := -1
+var last_look_position := Vector2.ZERO
+var sprint_held := false
+var move_joystick: Panel
+var move_knob: Panel
+var sprint_button: Button
+var ambient_npcs: Array[Node3D] = []
+var player_was_moving := false
 
 func _ready() -> void:
 	_build_test_room()
 	_spawn_miku()
 	_build_ui()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_interaction_button()
+	_update_player_movement(delta)
+
+func _input(event: InputEvent) -> void:
+	var view_size := get_viewport().get_visible_rect().size
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			if touch.position.x < view_size.x * 0.46 and touch.position.y > view_size.y * 0.48 and move_touch_index == -1:
+				move_touch_index = touch.index
+				_update_move_touch(touch.position, view_size)
+			elif touch.position.x > view_size.x * 0.52 and not (touch.position.y > view_size.y * 0.76 and touch.position.x > view_size.x * 0.58):
+				look_touch_index = touch.index
+				last_look_position = touch.position
+		else:
+			if touch.index == move_touch_index:
+				move_touch_index = -1
+				move_input = Vector2.ZERO
+				_update_joystick_visual()
+			if touch.index == look_touch_index:
+				look_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == move_touch_index:
+			_update_move_touch(drag.position, view_size)
+		elif drag.index == look_touch_index and miku != null and player_camera != null:
+			var look_delta := drag.position - last_look_position
+			miku.rotate_y(-look_delta.x * 0.006)
+			player_camera.rotation.x = clamp(player_camera.rotation.x - look_delta.y * 0.004, -1.05, 1.05)
+			last_look_position = drag.position
+
+func _update_move_touch(position: Vector2, view_size: Vector2) -> void:
+	var center := Vector2(105.0, view_size.y - 105.0)
+	var offset := position - center
+	if offset.length() > 62.0:
+		offset = offset.normalized() * 62.0
+	move_input = Vector2(offset.x / 62.0, offset.y / 62.0)
+	_update_joystick_visual()
+
+func _update_joystick_visual() -> void:
+	if move_knob != null:
+		move_knob.position = Vector2(75, 75) + move_input * 48.0 - Vector2(27, 27)
+
+func _update_player_movement(delta: float) -> void:
+	if miku == null or not is_instance_valid(miku) or not game_layer.visible:
+		return
+	var moving := move_input.length() > 0.12 and not attack_in_progress and not corpse_carried
+	if moving:
+		var local_direction := Vector3(move_input.x, 0.0, move_input.y)
+		var world_direction := (miku.global_basis.x * local_direction.x + miku.global_basis.z * local_direction.z).normalized()
+		var speed := 7.2 if sprint_held else 3.8
+		miku.global_position += world_direction * speed * delta
+		if miku_animation_player != null:
+			var walk_path := "Walk/" + walk_animation
+			if miku_animation_player.has_animation(walk_path):
+				if not player_was_moving or miku_animation_player.current_animation != walk_path:
+					miku_animation_player.play(walk_path, 0.12)
+				miku_animation_player.speed_scale = 1.55 if sprint_held else 1.0
+	else:
+		if player_was_moving and not attack_in_progress:
+			_play_idle()
+		if miku_animation_player != null and not attack_in_progress:
+			miku_animation_player.speed_scale = 1.0
+	player_was_moving = moving
+
 
 func _build_test_room() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.055, 0.065, 0.08)
+	env.background_color = Color(0.40, 0.57, 0.70)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.84, 0.95)
-	env.ambient_light_energy = 0.8
+	env.ambient_light_color = Color(0.82, 0.88, 0.96)
+	env.ambient_light_energy = 0.9
 	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -28, 0)
-	sun.light_energy = 1.15
+	sun.rotation_degrees = Vector3(-52, -28, 0)
+	sun.light_energy = 1.35
 	add_child(sun)
 
-	var room := Node3D.new()
-	room.name = "TestBox"
-	add_child(room)
+	var arena := Node3D.new()
+	arena.name = "TrainingGround"
+	add_child(arena)
+	_add_box_part(arena, "ConcreteGround", Vector3(0, -0.5, 0), Vector3(100, 1, 100), Color(0.25, 0.29, 0.32))
 
-	_add_box_part(room, "Floor", Vector3(0, -0.5, 0), Vector3(ROOM_SIZE, 1.0, ROOM_SIZE), Color(0.22, 0.24, 0.28))
-	_add_box_part(room, "Ceiling", Vector3(0, ROOM_HEIGHT + 0.5, 0), Vector3(ROOM_SIZE, 1.0, ROOM_SIZE), Color(0.16, 0.18, 0.22))
-	_add_box_part(room, "NorthWall", Vector3(0, ROOM_HEIGHT * 0.5, -ROOM_SIZE * 0.5), Vector3(ROOM_SIZE, ROOM_HEIGHT, WALL_THICKNESS), Color(0.29, 0.32, 0.38))
-	_add_box_part(room, "SouthWall", Vector3(0, ROOM_HEIGHT * 0.5, ROOM_SIZE * 0.5), Vector3(ROOM_SIZE, ROOM_HEIGHT, WALL_THICKNESS), Color(0.29, 0.32, 0.38))
-	_add_box_part(room, "WestWall", Vector3(-ROOM_SIZE * 0.5, ROOM_HEIGHT * 0.5, 0), Vector3(WALL_THICKNESS, ROOM_HEIGHT, ROOM_SIZE), Color(0.25, 0.28, 0.34))
-	_add_box_part(room, "EastWall", Vector3(ROOM_SIZE * 0.5, ROOM_HEIGHT * 0.5, 0), Vector3(WALL_THICKNESS, ROOM_HEIGHT, ROOM_SIZE), Color(0.25, 0.28, 0.34))
+	# Разметка тренировочной площадки.
+	for i in range(-4, 5):
+		_add_box_part(arena, "LaneMarkX" + str(i), Vector3(i * 8.0, 0.012, 0), Vector3(0.10, 0.02, 72), Color(0.72, 0.76, 0.77))
+		_add_box_part(arena, "LaneMarkZ" + str(i), Vector3(0, 0.013, i * 8.0), Vector3(72, 0.02, 0.10), Color(0.72, 0.76, 0.77))
+	_add_box_part(arena, "CenterPad", Vector3(0, 0.025, 0), Vector3(12, 0.05, 12), Color(0.34, 0.39, 0.42))
+
+	# Низкие ограждения по краям вместо закрытой серой коробки.
+	_add_box_part(arena, "FenceNorth", Vector3(0, 0.65, -47), Vector3(96, 1.3, 0.45), Color(0.16, 0.20, 0.23))
+	_add_box_part(arena, "FenceSouth", Vector3(0, 0.65, 47), Vector3(96, 1.3, 0.45), Color(0.16, 0.20, 0.23))
+	_add_box_part(arena, "FenceWest", Vector3(-47, 0.65, 0), Vector3(0.45, 1.3, 96), Color(0.16, 0.20, 0.23))
+	_add_box_part(arena, "FenceEast", Vector3(47, 0.65, 0), Vector3(0.45, 1.3, 96), Color(0.16, 0.20, 0.23))
+
+	# Укрытия, стенды и препятствия для проверки перемещения.
+	_add_box_part(arena, "CoverA", Vector3(-10, 0.75, -12), Vector3(5, 1.5, 1.2), Color(0.40, 0.45, 0.49))
+	_add_box_part(arena, "CoverB", Vector3(10, 0.75, -15), Vector3(1.2, 1.5, 5), Color(0.40, 0.45, 0.49))
+	_add_box_part(arena, "CoverC", Vector3(-15, 0.55, 12), Vector3(6, 1.1, 1.2), Color(0.40, 0.45, 0.49))
+	_add_box_part(arena, "Platform", Vector3(15, 0.25, 12), Vector3(7, 0.5, 7), Color(0.33, 0.38, 0.42))
+	_add_box_part(arena, "BenchSeat", Vector3(-22, 0.65, -4), Vector3(4, 0.25, 1.2), Color(0.30, 0.23, 0.17))
+	_add_box_part(arena, "BenchLeg1", Vector3(-23.4, 0.3, -4), Vector3(0.25, 0.7, 0.8), Color(0.18, 0.19, 0.20))
+	_add_box_part(arena, "BenchLeg2", Vector3(-20.6, 0.3, -4), Vector3(0.25, 0.7, 0.8), Color(0.18, 0.19, 0.20))
+
+	_add_cone(arena, Vector3(-5, 0, -8), Color(1.0, 0.42, 0.08))
+	_add_cone(arena, Vector3(-2, 0, -8), Color(1.0, 0.42, 0.08))
+	_add_cone(arena, Vector3(2, 0, -8), Color(1.0, 0.42, 0.08))
+	_add_cone(arena, Vector3(5, 0, -8), Color(1.0, 0.42, 0.08))
+
+	var sign := Label3D.new()
+	sign.text = "SAN VERO  •  TRAINING AREA"
+	sign.font_size = 64
+	sign.outline_size = 10
+	sign.position = Vector3(0, 4.0, -28)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	arena.add_child(sign)
+
+func _add_cone(parent: Node, cone_position: Vector3, color: Color) -> void:
+	var cone := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.04
+	mesh.bottom_radius = 0.42
+	mesh.height = 0.85
+	cone.mesh = mesh
+	cone.position = cone_position + Vector3(0, 0.43, 0)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.7
+	cone.material_override = material
+	parent.add_child(cone)
 
 
 func _add_box_part(parent: Node, part_name: String, part_position: Vector3, part_size: Vector3, color: Color) -> void:
@@ -475,36 +591,61 @@ func _build_ui() -> void:
 	back_button.pressed.connect(_back_to_menu)
 	hud.add_child(back_button)
 
-	var idle_button := Button.new()
-	idle_button.text = "СТОЯТЬ"
-	idle_button.position = Vector2(28, 590)
-	idle_button.size = Vector2(150, 58)
-	idle_button.pressed.connect(_play_idle)
-	hud.add_child(idle_button)
+	# Виртуальный джойстик слева внизу.
+	move_joystick = Panel.new()
+	move_joystick.name = "MoveJoystick"
+	move_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	move_joystick.position = Vector2(30, -180)
+	move_joystick.size = Vector2(150, 150)
+	var joystick_style := StyleBoxFlat.new()
+	joystick_style.bg_color = Color(0.05, 0.07, 0.09, 0.48)
+	joystick_style.corner_radius_top_left = 75
+	joystick_style.corner_radius_top_right = 75
+	joystick_style.corner_radius_bottom_left = 75
+	joystick_style.corner_radius_bottom_right = 75
+	joystick_style.border_width_left = 2
+	joystick_style.border_width_top = 2
+	joystick_style.border_width_right = 2
+	joystick_style.border_width_bottom = 2
+	joystick_style.border_color = Color(0.75, 0.82, 0.88, 0.65)
+	move_joystick.add_theme_stylebox_override("panel", joystick_style)
+	move_joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(move_joystick)
 
-	var walk_button := Button.new()
-	walk_button.text = "ХОДЬБА"
-	walk_button.position = Vector2(195, 590)
-	walk_button.size = Vector2(150, 58)
-	walk_button.pressed.connect(_play_walk)
-	hud.add_child(walk_button)
-
-	var slap_button := Button.new()
-	slap_button.text = "ШЛЕПОК"
-	slap_button.position = Vector2(362, 590)
-	slap_button.size = Vector2(150, 58)
-	slap_button.pressed.connect(_play_slap)
-	hud.add_child(slap_button)
+	move_knob = Panel.new()
+	move_knob.name = "MoveKnob"
+	move_knob.position = Vector2(48, 48)
+	move_knob.size = Vector2(54, 54)
+	var knob_style := StyleBoxFlat.new()
+	knob_style.bg_color = Color(0.76, 0.82, 0.87, 0.82)
+	knob_style.corner_radius_top_left = 27
+	knob_style.corner_radius_top_right = 27
+	knob_style.corner_radius_bottom_left = 27
+	knob_style.corner_radius_bottom_right = 27
+	move_knob.add_theme_stylebox_override("panel", knob_style)
+	move_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	move_joystick.add_child(move_knob)
 
 	var attack_button := Button.new()
 	attack_button.name = "AttackButton"
-	attack_button.text = ""
+	attack_button.text = "УДАР"
 	attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	attack_button.position = Vector2(-112, -112)
-	attack_button.size = Vector2(88, 88)
-	attack_button.add_theme_font_size_override("font_size", 20)
+	attack_button.position = Vector2(-126, -122)
+	attack_button.size = Vector2(104, 104)
+	attack_button.add_theme_font_size_override("font_size", 19)
 	attack_button.pressed.connect(_play_slap)
 	hud.add_child(attack_button)
+
+	sprint_button = Button.new()
+	sprint_button.name = "SprintButton"
+	sprint_button.text = "СПРИНТ"
+	sprint_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	sprint_button.position = Vector2(-270, -112)
+	sprint_button.size = Vector2(126, 70)
+	sprint_button.add_theme_font_size_override("font_size", 17)
+	sprint_button.button_down.connect(func(): sprint_held = true)
+	sprint_button.button_up.connect(func(): sprint_held = false)
+	hud.add_child(sprint_button)
 
 	interaction_button = Button.new()
 	interaction_button.name = "CorpseInteractionButton"
@@ -522,8 +663,34 @@ func _build_ui() -> void:
 func _start_game() -> void:
 	menu_layer.visible = false
 	game_layer.visible = true
+	_spawn_ambient_npcs()
 	_spawn_opponent()
 	_play_idle()
+
+func _spawn_ambient_npcs() -> void:
+	for npc in ambient_npcs:
+		if is_instance_valid(npc):
+			npc.queue_free()
+	ambient_npcs.clear()
+	var positions := [Vector3(-18, 0, -20), Vector3(18, 0, -20), Vector3(22, 0, 20)]
+	for i in range(positions.size()):
+		var packed := load(MIKU_PATH) as PackedScene
+		if packed == null:
+			return
+		var npc := packed.instantiate() as Node3D
+		if npc == null:
+			continue
+		npc.name = "TrainingNPC_" + str(i + 1)
+		npc.position = positions[i]
+		npc.rotation.y = PI * 0.5
+		npc.scale = Vector3.ONE
+		add_child(npc)
+		var npc_anim := _find_animation_player(npc)
+		if npc_anim != null:
+			var npc_idle := _find_idle_animation(npc_anim)
+			if npc_idle != "":
+				npc_anim.play(npc_idle)
+		ambient_npcs.append(npc)
 
 func _back_to_menu() -> void:
 	game_layer.visible = false
