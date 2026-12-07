@@ -24,11 +24,17 @@ var stacked_damage_label: Label3D
 var stacked_damage_tween: Tween
 var stacked_damage_total := 0
 var last_damage_time_msec := 0
+var corpse_root: Node3D
+var corpse_carried := false
+var interaction_button: Button
 
 func _ready() -> void:
 	_build_test_room()
 	_spawn_miku()
 	_build_ui()
+
+func _process(_delta: float) -> void:
+	_update_interaction_button()
 
 func _build_test_room() -> void:
 	var world_env := WorldEnvironment.new()
@@ -155,8 +161,14 @@ func _on_miku_animation_finished(animation_name: StringName) -> void:
 		_play_idle()
 
 func _spawn_opponent() -> void:
-	if opponent != null and is_instance_valid(opponent):
+	if corpse_root != null and is_instance_valid(corpse_root):
+		corpse_root.queue_free()
+	elif opponent != null and is_instance_valid(opponent):
 		opponent.queue_free()
+	corpse_root = null
+	corpse_carried = false
+	if interaction_button != null:
+		interaction_button.visible = false
 	opponent_dead = false
 	opponent_hp = 100
 	var packed := load(MIKU_PATH) as PackedScene
@@ -256,13 +268,13 @@ func _drop_opponent() -> void:
 		opponent_animation_player.stop()
 	var skeleton := _find_skeleton(opponent)
 	if skeleton != null:
-		# Создаём физические кости скелета и включаем симуляцию, если движок поддерживает этот метод.
 		if skeleton.has_method("create_physical_skeleton"):
 			skeleton.call("create_physical_skeleton")
 		if skeleton.has_method("physical_bones_start_simulation"):
 			skeleton.call("physical_bones_start_simulation")
+			corpse_root = opponent
 			return
-	# Запасной физический вариант: модель падает целиком с активной коллизией.
+	# Запасной вариант: физическое падение всей модели.
 	var body := RigidBody3D.new()
 	body.name = "FallenTargetBody"
 	body.mass = 35.0
@@ -277,6 +289,52 @@ func _drop_opponent() -> void:
 	shape_node.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape_node)
 	body.apply_impulse(Vector3(0.0, 0.0, -1.2))
+	corpse_root = body
+
+func _update_interaction_button() -> void:
+	if interaction_button == null:
+		return
+	if corpse_carried:
+		interaction_button.visible = game_layer.visible
+		interaction_button.text = "БРОСИТЬ"
+		return
+	var can_pick_up := false
+	if opponent_dead and corpse_root != null and is_instance_valid(corpse_root) and player_camera != null:
+		can_pick_up = player_camera.global_position.distance_to(corpse_root.global_position) <= 2.8
+	interaction_button.visible = game_layer.visible and can_pick_up
+	interaction_button.text = "ВЗЯТЬ"
+
+func _toggle_corpse_pickup() -> void:
+	if corpse_root == null or not is_instance_valid(corpse_root) or player_camera == null:
+		return
+	if not corpse_carried:
+		if player_camera.global_position.distance_to(corpse_root.global_position) > 2.8:
+			return
+		if corpse_root is RigidBody3D:
+			var rigid_corpse := corpse_root as RigidBody3D
+			rigid_corpse.freeze = true
+			rigid_corpse.linear_velocity = Vector3.ZERO
+			rigid_corpse.angular_velocity = Vector3.ZERO
+		else:
+			var skeleton := _find_skeleton(corpse_root)
+			if skeleton != null and skeleton.has_method("physical_bones_stop_simulation"):
+				skeleton.call("physical_bones_stop_simulation")
+		corpse_root.reparent(player_camera, true)
+		corpse_root.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.75, -1.35))
+		corpse_carried = true
+	else:
+		corpse_root.reparent(self, true)
+		corpse_root.global_position = player_camera.global_position + (-player_camera.global_basis.z * 1.4) - Vector3(0.0, 0.9, 0.0)
+		if corpse_root is RigidBody3D:
+			var rigid_corpse := corpse_root as RigidBody3D
+			rigid_corpse.freeze = false
+			rigid_corpse.linear_velocity = Vector3.ZERO
+			rigid_corpse.angular_velocity = Vector3.ZERO
+		else:
+			var skeleton := _find_skeleton(corpse_root)
+			if skeleton != null and skeleton.has_method("physical_bones_start_simulation"):
+				skeleton.call("physical_bones_start_simulation")
+		corpse_carried = false
 
 func _find_skeleton(root: Node) -> Skeleton3D:
 	if root is Skeleton3D:
@@ -446,6 +504,17 @@ func _build_ui() -> void:
 	attack_button.add_theme_font_size_override("font_size", 20)
 	attack_button.pressed.connect(_play_slap)
 	hud.add_child(attack_button)
+
+	interaction_button = Button.new()
+	interaction_button.name = "CorpseInteractionButton"
+	interaction_button.text = "ВЗЯТЬ"
+	interaction_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	interaction_button.position = Vector2(-232, -112)
+	interaction_button.size = Vector2(108, 88)
+	interaction_button.add_theme_font_size_override("font_size", 18)
+	interaction_button.pressed.connect(_toggle_corpse_pickup)
+	interaction_button.visible = false
+	hud.add_child(interaction_button)
 
 	game_layer.visible = false
 
