@@ -119,15 +119,17 @@ func _setup_player_camera() -> void:
 		else:
 			model_bounds = model_bounds.merge(mesh_bounds)
 
-	var eye_height := 1.55
+	var camera_height := 1.35
 	if has_bounds:
-		eye_height = model_bounds.position.y + model_bounds.size.y * 0.88
+		# Камера чуть ниже головы — примерно на уровне верхней части груди.
+		camera_height = model_bounds.position.y + model_bounds.size.y * 0.73
 
 	var camera := Camera3D.new()
 	camera.name = "FirstPersonCamera"
-	camera.position = Vector3(0.0, eye_height, -0.18)
-	camera.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
-	camera.fov = 78.0
+	# Сдвиг вперёд выводит камеру из головы/туловища; наклон вниз убран.
+	camera.position = Vector3(0.0, camera_height, -0.42)
+	camera.rotation_degrees = Vector3.ZERO
+	camera.fov = 82.0
 	miku.add_child(camera)
 	camera.current = true
 
