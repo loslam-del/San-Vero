@@ -274,6 +274,8 @@ func _play_miku_animation(moving: bool, running: bool) -> void:
 func _physics_process(delta: float) -> void:
 	if player == null:
 		return
+	if Input.is_action_just_pressed("interact") and status_label:
+		status_label.text = "Пока здесь нет объектов для взаимодействия."
 
 	var input_vector := Vector2(
 		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
