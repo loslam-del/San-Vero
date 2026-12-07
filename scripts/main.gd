@@ -115,56 +115,29 @@ func _build_test_room() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.40, 0.57, 0.70)
+	env.background_color = Color(0.42, 0.45, 0.49)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.82, 0.88, 0.96)
-	env.ambient_light_energy = 0.9
+	env.ambient_light_color = Color(0.85, 0.87, 0.92)
+	env.ambient_light_energy = 0.85
 	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -28, 0)
-	sun.light_energy = 1.35
+	sun.rotation_degrees = Vector3(-48, -25, 0)
+	sun.light_energy = 1.0
 	add_child(sun)
 
-	var arena := Node3D.new()
-	arena.name = "TrainingGround"
-	add_child(arena)
-	_add_box_part(arena, "ConcreteGround", Vector3(0, -0.5, 0), Vector3(100, 1, 100), Color(0.25, 0.29, 0.32))
+	var room := Node3D.new()
+	room.name = "PlainTestCube"
+	add_child(room)
+	var wall_color := Color(0.48, 0.50, 0.53)
+	_add_box_part(room, "Floor", Vector3(0, -0.5, 0), Vector3(30, 1, 30), Color(0.34, 0.36, 0.39))
+	_add_box_part(room, "Ceiling", Vector3(0, 12.5, 0), Vector3(30, 1, 30), wall_color)
+	_add_box_part(room, "BackWall", Vector3(0, 6, -15), Vector3(30, 12, 1), wall_color)
+	_add_box_part(room, "FrontWall", Vector3(0, 6, 15), Vector3(30, 12, 1), wall_color)
+	_add_box_part(room, "LeftWall", Vector3(-15, 6, 0), Vector3(1, 12, 30), wall_color)
+	_add_box_part(room, "RightWall", Vector3(15, 6, 0), Vector3(1, 12, 30), wall_color)
 
-	# Разметка тренировочной площадки.
-	for i in range(-4, 5):
-		_add_box_part(arena, "LaneMarkX" + str(i), Vector3(i * 8.0, 0.012, 0), Vector3(0.10, 0.02, 72), Color(0.72, 0.76, 0.77))
-		_add_box_part(arena, "LaneMarkZ" + str(i), Vector3(0, 0.013, i * 8.0), Vector3(72, 0.02, 0.10), Color(0.72, 0.76, 0.77))
-	_add_box_part(arena, "CenterPad", Vector3(0, 0.025, 0), Vector3(12, 0.05, 12), Color(0.34, 0.39, 0.42))
-
-	# Низкие ограждения по краям вместо закрытой серой коробки.
-	_add_box_part(arena, "FenceNorth", Vector3(0, 0.65, -47), Vector3(96, 1.3, 0.45), Color(0.16, 0.20, 0.23))
-	_add_box_part(arena, "FenceSouth", Vector3(0, 0.65, 47), Vector3(96, 1.3, 0.45), Color(0.16, 0.20, 0.23))
-	_add_box_part(arena, "FenceWest", Vector3(-47, 0.65, 0), Vector3(0.45, 1.3, 96), Color(0.16, 0.20, 0.23))
-	_add_box_part(arena, "FenceEast", Vector3(47, 0.65, 0), Vector3(0.45, 1.3, 96), Color(0.16, 0.20, 0.23))
-
-	# Укрытия, стенды и препятствия для проверки перемещения.
-	_add_box_part(arena, "CoverA", Vector3(-10, 0.75, -12), Vector3(5, 1.5, 1.2), Color(0.40, 0.45, 0.49))
-	_add_box_part(arena, "CoverB", Vector3(10, 0.75, -15), Vector3(1.2, 1.5, 5), Color(0.40, 0.45, 0.49))
-	_add_box_part(arena, "CoverC", Vector3(-15, 0.55, 12), Vector3(6, 1.1, 1.2), Color(0.40, 0.45, 0.49))
-	_add_box_part(arena, "Platform", Vector3(15, 0.25, 12), Vector3(7, 0.5, 7), Color(0.33, 0.38, 0.42))
-	_add_box_part(arena, "BenchSeat", Vector3(-22, 0.65, -4), Vector3(4, 0.25, 1.2), Color(0.30, 0.23, 0.17))
-	_add_box_part(arena, "BenchLeg1", Vector3(-23.4, 0.3, -4), Vector3(0.25, 0.7, 0.8), Color(0.18, 0.19, 0.20))
-	_add_box_part(arena, "BenchLeg2", Vector3(-20.6, 0.3, -4), Vector3(0.25, 0.7, 0.8), Color(0.18, 0.19, 0.20))
-
-	_add_cone(arena, Vector3(-5, 0, -8), Color(1.0, 0.42, 0.08))
-	_add_cone(arena, Vector3(-2, 0, -8), Color(1.0, 0.42, 0.08))
-	_add_cone(arena, Vector3(2, 0, -8), Color(1.0, 0.42, 0.08))
-	_add_cone(arena, Vector3(5, 0, -8), Color(1.0, 0.42, 0.08))
-
-	var sign := Label3D.new()
-	sign.text = "SAN VERO  •  TRAINING AREA"
-	sign.font_size = 64
-	sign.outline_size = 10
-	sign.position = Vector3(0, 4.0, -28)
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	arena.add_child(sign)
 
 func _add_cone(parent: Node, cone_position: Vector3, color: Color) -> void:
 	var cone := MeshInstance3D.new()
@@ -633,6 +606,23 @@ func _build_ui() -> void:
 	attack_button.position = Vector2(-126, -122)
 	attack_button.size = Vector2(104, 104)
 	attack_button.add_theme_font_size_override("font_size", 19)
+	var attack_style := StyleBoxFlat.new()
+	attack_style.bg_color = Color(0.78, 0.055, 0.075, 0.96)
+	attack_style.corner_radius_top_left = 18
+	attack_style.corner_radius_top_right = 18
+	attack_style.corner_radius_bottom_left = 18
+	attack_style.corner_radius_bottom_right = 18
+	attack_style.border_width_left = 2
+	attack_style.border_width_top = 2
+	attack_style.border_width_right = 2
+	attack_style.border_width_bottom = 2
+	attack_style.border_color = Color(1.0, 0.36, 0.38)
+	attack_button.add_theme_stylebox_override("normal", attack_style)
+	var attack_hover := attack_style.duplicate()
+	attack_hover.bg_color = Color(0.92, 0.08, 0.10, 1.0)
+	attack_button.add_theme_stylebox_override("hover", attack_hover)
+	attack_button.add_theme_stylebox_override("pressed", attack_hover)
+	attack_button.add_theme_color_override("font_color", Color.WHITE)
 	attack_button.pressed.connect(_play_slap)
 	hud.add_child(attack_button)
 
@@ -663,7 +653,6 @@ func _build_ui() -> void:
 func _start_game() -> void:
 	menu_layer.visible = false
 	game_layer.visible = true
-	_spawn_ambient_npcs()
 	_spawn_opponent()
 	_play_idle()
 
