@@ -252,7 +252,7 @@ func _build_ui() -> void:
 	hud.add_child(walk_button)
 
 	var slap_button := Button.new()
-	slap_button.text = "ШЛЕПОК"
+	slap_button.text = "УДАР"
 	slap_button.position = Vector2(362, 590)
 	slap_button.size = Vector2(150, 58)
 	slap_button.pressed.connect(_play_slap)
