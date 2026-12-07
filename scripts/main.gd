@@ -194,16 +194,19 @@ func _spawn_miku() -> void:
 	miku.scale = Vector3.ONE
 	add_child(miku)
 
+	# Камеру создаём сразу после добавления модели. Даже если в GLB нет
+	# AnimationPlayer, игрок всё равно должен видеть сцену, а не пустой экран.
+	_setup_player_camera()
+
 	miku_animation_player = _find_animation_player(miku)
 	if miku_animation_player == null:
-		push_warning("В базовой модели Мику не найден AnimationPlayer.")
+		push_warning("В базовой модели Мику не найден AnimationPlayer; камера оставлена активной.")
 		return
 
 	idle_animation = _find_idle_animation(miku_animation_player)
 	_import_animation(WALK_ANIMATION_PATH, "Walk", walk_animation, true)
 	_import_animation(SLAP_ANIMATION_PATH, "Slap", slap_animation, false)
 	miku_animation_player.animation_finished.connect(_on_miku_animation_finished)
-	_setup_player_camera()
 	if idle_animation != "":
 		miku_animation_player.play(idle_animation)
 	else:
