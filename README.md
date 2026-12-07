@@ -1,14 +1,14 @@
-# San Vero — 3D prototype
+# San Vero — тестовая сцена
 
-A clean Godot 4 starting point with the preserved Miku Nakano GLB asset.
+Минимальный 3D-прототип на Godot 4.
 
-## Current prototype
-- 3D test field with a simple floor and lighting.
-- Main menu with Miku selected as the only character.
-- Large mirror prop on the right and a mirrored Miku stand-in.
-- Play mode HUD with a press-to-trigger cartoon slap reaction.
+## Что сейчас есть
+- Главное меню с кнопкой «Играть».
+- Одна огромная закрытая тестовая коробка: пол, четыре стены и потолок.
+- Мику Накано — единственный персонаж внутри комнаты.
+- Кнопка «В меню» для возврата на главный экран.
 
-## Run
-Open this folder in Godot 4 and run the project. The main scene is `res://scenes/main.tscn`.
+## Запуск
+Открой проект в Godot 4 и запусти `project.godot`. Главная сцена: `res://scenes/main.tscn`.
 
-The mirror character is currently a visual stand-in rather than a physically accurate planar reflection. Character animation and the final hand/arm pose can be added after validating the imported GLB rig in Godot.
+Модель персонажа хранится в `res://assets/characters/anime_npcs/miku_nakano.glb`.
