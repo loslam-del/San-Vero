@@ -252,11 +252,21 @@ func _build_ui() -> void:
 	hud.add_child(walk_button)
 
 	var slap_button := Button.new()
-	slap_button.text = "УДАР"
+	slap_button.text = "ШЛЕПОК"
 	slap_button.position = Vector2(362, 590)
 	slap_button.size = Vector2(150, 58)
 	slap_button.pressed.connect(_play_slap)
 	hud.add_child(slap_button)
+
+	var attack_button := Button.new()
+	attack_button.name = "AttackButton"
+	attack_button.text = ""
+	attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	attack_button.position = Vector2(-112, -112)
+	attack_button.size = Vector2(88, 88)
+	attack_button.add_theme_font_size_override("font_size", 20)
+	attack_button.pressed.connect(_play_slap)
+	hud.add_child(attack_button)
 
 	game_layer.visible = false
 
