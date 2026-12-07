@@ -9,6 +9,12 @@ const WALL_THICKNESS := 1.0
 
 var miku: Node3D
 var miku_animation_player: AnimationPlayer
+var player_camera: Camera3D
+var opponent: Node3D
+var opponent_animation_player: AnimationPlayer
+var opponent_hp := 100
+var opponent_dead := false
+var attack_in_progress := false
 var menu_layer: CanvasLayer
 var game_layer: CanvasLayer
 var idle_animation := ""
@@ -132,6 +138,7 @@ func _setup_player_camera() -> void:
 	camera.fov = 82.0
 	miku.add_child(camera)
 	camera.current = true
+	player_camera = camera
 
 func _collect_meshes(root: Node, result: Array[MeshInstance3D]) -> void:
 	if root is MeshInstance3D:
@@ -142,6 +149,141 @@ func _collect_meshes(root: Node, result: Array[MeshInstance3D]) -> void:
 func _on_miku_animation_finished(animation_name: StringName) -> void:
 	if String(animation_name) == "Slap/" + slap_animation:
 		_play_idle()
+
+func _spawn_opponent() -> void:
+	if opponent != null and is_instance_valid(opponent):
+		opponent.queue_free()
+	opponent_dead = false
+	opponent_hp = 100
+	var packed := load(MIKU_PATH) as PackedScene
+	if packed == null:
+		push_warning("Не удалось загрузить модель Мику для тренировочной цели.")
+		return
+	opponent = packed.instantiate() as Node3D
+	if opponent == null:
+		return
+	opponent.name = "MikuTrainingTarget"
+	opponent.scale = Vector3.ONE
+	if miku != null:
+		opponent.global_position = miku.global_transform * Vector3(0.0, 0.0, -3.0)
+		opponent.rotation.y = 0.0
+	add_child(opponent)
+	opponent_animation_player = _find_animation_player(opponent)
+	if opponent_animation_player != null:
+		var target_idle := _find_idle_animation(opponent_animation_player)
+		if target_idle != "":
+			opponent_animation_player.play(target_idle)
+
+	var hit_body := StaticBody3D.new()
+	hit_body.name = "TargetCollision"
+	hit_body.collision_layer = 2
+	hit_body.collision_mask = 0
+	opponent.add_child(hit_body)
+	var hit_shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.75
+	hit_shape.shape = capsule
+	hit_shape.position = Vector3(0.0, 0.88, 0.0)
+	hit_body.add_child(hit_shape)
+	_update_target_health_label()
+
+func _update_target_health_label() -> void:
+	if opponent == null or not is_instance_valid(opponent):
+		return
+	var old_label := opponent.get_node_or_null("TargetHealthLabel")
+	if old_label != null:
+		old_label.queue_free()
+	var hp_label := Label3D.new()
+	hp_label.name = "TargetHealthLabel"
+	hp_label.text = str(opponent_hp) + " HP"
+	hp_label.position = Vector3(0.0, 2.15, 0.0)
+	hp_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hp_label.font_size = 48
+	hp_label.outline_size = 10
+	hp_label.modulate = Color(1.0, 1.0, 1.0)
+	opponent.add_child(hp_label)
+
+func _show_damage_number(amount: int) -> void:
+	if opponent == null or not is_instance_valid(opponent):
+		return
+	var number := Label3D.new()
+	number.text = str(amount)
+	number.font_size = 76
+	number.outline_size = 14
+	number.modulate = Color(1.0, 0.88, 0.22)
+	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	number.position = Vector3(randf_range(-0.22, 0.22), 1.75, 0.0)
+	opponent.add_child(number)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(number, "position:y", number.position.y + 0.9, 0.65)
+	tween.tween_property(number, "modulate:a", 0.0, 0.65)
+	tween.chain().tween_callback(number.queue_free)
+
+func _damage_opponent() -> void:
+	if opponent == null or not is_instance_valid(opponent) or opponent_dead or player_camera == null:
+		return
+	var target_position := opponent.global_position + Vector3(0.0, 0.9, 0.0)
+	var to_target := target_position - player_camera.global_position
+	var distance := to_target.length()
+	if distance > 3.8:
+		return
+	var forward := -player_camera.global_basis.z
+	if forward.dot(to_target.normalized()) < 0.72:
+		return
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(player_camera.global_position, target_position)
+	query.collision_mask = 2
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return
+	if hit.get("collider") == null or not opponent.is_ancestor_of(hit["collider"]):
+		return
+	opponent_hp = max(0, opponent_hp - 20)
+	_show_damage_number(20)
+	_update_target_health_label()
+	if opponent_hp <= 0:
+		_drop_opponent()
+
+func _drop_opponent() -> void:
+	if opponent_dead or opponent == null:
+		return
+	opponent_dead = true
+	if opponent_animation_player != null:
+		opponent_animation_player.stop()
+	var skeleton := _find_skeleton(opponent)
+	if skeleton != null:
+		# Создаём физические кости скелета и включаем симуляцию, если движок поддерживает этот метод.
+		if skeleton.has_method("create_physical_skeleton"):
+			skeleton.call("create_physical_skeleton")
+		if skeleton.has_method("physical_bones_start_simulation"):
+			skeleton.call("physical_bones_start_simulation")
+			return
+	# Запасной физический вариант: модель падает целиком с активной коллизией.
+	var body := RigidBody3D.new()
+	body.name = "FallenTargetBody"
+	body.mass = 35.0
+	body.global_transform = opponent.global_transform
+	add_child(body)
+	opponent.reparent(body, true)
+	var shape_node := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.38
+	shape.height = 1.8
+	shape_node.shape = shape
+	shape_node.position = Vector3(0.0, 0.9, 0.0)
+	body.add_child(shape_node)
+	body.apply_impulse(Vector3(0.0, 0.0, -1.2))
+
+func _find_skeleton(root: Node) -> Skeleton3D:
+	if root is Skeleton3D:
+		return root as Skeleton3D
+	for child in root.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
@@ -308,6 +450,7 @@ func _build_ui() -> void:
 func _start_game() -> void:
 	menu_layer.visible = false
 	game_layer.visible = true
+	_spawn_opponent()
 	_play_idle()
 
 func _back_to_menu() -> void:
@@ -330,11 +473,18 @@ func _play_walk() -> void:
 		push_warning("Walk-анимация пока недоступна.")
 
 func _play_slap() -> void:
-	if miku_animation_player == null:
+	if miku_animation_player == null or attack_in_progress:
 		return
 	var animation_path := "Slap/" + slap_animation
 	if miku_animation_player.has_animation(animation_path):
+		attack_in_progress = true
 		miku_animation_player.stop()
 		miku_animation_player.play(animation_path, 0.08, 1.0, false)
+		await get_tree().create_timer(0.22).timeout
+		_damage_opponent()
+		await miku_animation_player.animation_finished
+		attack_in_progress = false
+		if is_instance_valid(miku_animation_player):
+			_play_idle()
 	else:
 		push_warning("Slap-анимация пока недоступна.")
