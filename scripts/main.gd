@@ -20,6 +20,10 @@ var game_layer: CanvasLayer
 var idle_animation := ""
 var walk_animation := "Test_Walk"
 var slap_animation := "Test_Slap"
+var stacked_damage_label: Label3D
+var stacked_damage_tween: Tween
+var stacked_damage_total := 0
+var last_damage_time_msec := 0
 
 func _ready() -> void:
 	_build_test_room()
@@ -190,20 +194,35 @@ func _spawn_opponent() -> void:
 func _show_damage_number(amount: int) -> void:
 	if opponent == null or not is_instance_valid(opponent):
 		return
-	var number := Label3D.new()
-	number.text = str(amount)
-	number.font_size = 76
-	number.outline_size = 14
-	# Белые цифры обычного урона, красные — завершающий удар.
-	number.modulate = Color(1.0, 0.18, 0.18) if opponent_hp <= 0 else Color(1.0, 1.0, 1.0)
-	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	number.position = Vector3(randf_range(-0.22, 0.22), 1.75, 0.0)
-	opponent.add_child(number)
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(number, "position:y", number.position.y + 0.9, 0.65)
-	tween.tween_property(number, "modulate:a", 0.0, 0.65)
-	tween.chain().tween_callback(number.queue_free)
+	var now := Time.get_ticks_msec()
+	var can_stack := stacked_damage_label != null and is_instance_valid(stacked_damage_label) and now - last_damage_time_msec <= 2000
+	if can_stack:
+		stacked_damage_total += amount
+	else:
+		stacked_damage_total = amount
+		stacked_damage_label = Label3D.new()
+		stacked_damage_label.font_size = 76
+		stacked_damage_label.outline_size = 14
+		stacked_damage_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		stacked_damage_label.position = Vector3(0.0, 1.75, 0.0)
+		opponent.add_child(stacked_damage_label)
+	last_damage_time_msec = now
+	stacked_damage_label.text = "-" + str(stacked_damage_total)
+	# Обычный урон белый; если серия ударов закончилась убийством — весь счётчик красный.
+	stacked_damage_label.modulate = Color(1.0, 0.18, 0.18) if opponent_hp <= 0 else Color(1.0, 1.0, 1.0)
+	stacked_damage_label.position = Vector3(0.0, 1.75, 0.0)
+	stacked_damage_label.modulate.a = 1.0
+	if stacked_damage_tween != null and stacked_damage_tween.is_running():
+		stacked_damage_tween.kill()
+	stacked_damage_tween = create_tween()
+	stacked_damage_tween.set_parallel(true)
+	stacked_damage_tween.tween_property(stacked_damage_label, "position:y", 2.65, 2.0)
+	stacked_damage_tween.tween_property(stacked_damage_label, "modulate:a", 0.0, 2.0)
+	stacked_damage_tween.chain().tween_callback(func():
+		if is_instance_valid(stacked_damage_label) and Time.get_ticks_msec() - last_damage_time_msec >= 2000:
+			stacked_damage_label.queue_free()
+			stacked_damage_label = null
+	)
 
 func _damage_opponent() -> void:
 	if opponent == null or not is_instance_valid(opponent) or opponent_dead or player_camera == null:
@@ -226,7 +245,6 @@ func _damage_opponent() -> void:
 		return
 	opponent_hp = max(0, opponent_hp - 20)
 	_show_damage_number(20)
-	_update_target_health_label()
 	if opponent_hp <= 0:
 		_drop_opponent()
 
