@@ -47,13 +47,6 @@ func _build_test_room() -> void:
 	_add_box_part(room, "WestWall", Vector3(-ROOM_SIZE * 0.5, ROOM_HEIGHT * 0.5, 0), Vector3(WALL_THICKNESS, ROOM_HEIGHT, ROOM_SIZE), Color(0.25, 0.28, 0.34))
 	_add_box_part(room, "EastWall", Vector3(ROOM_SIZE * 0.5, ROOM_HEIGHT * 0.5, 0), Vector3(WALL_THICKNESS, ROOM_HEIGHT, ROOM_SIZE), Color(0.25, 0.28, 0.34))
 
-	var camera := Camera3D.new()
-	camera.name = "TestCamera"
-	camera.position = Vector3(0, 4.0, 13.0)
-	camera.fov = 55.0
-	add_child(camera)
-	camera.look_at(Vector3(0, 1.1, 0), Vector3.UP)
-	camera.current = true
 
 func _add_box_part(parent: Node, part_name: String, part_position: Vector3, part_size: Vector3, color: Color) -> void:
 	var part := StaticBody3D.new()
@@ -103,10 +96,50 @@ func _spawn_miku() -> void:
 	idle_animation = _find_idle_animation(miku_animation_player)
 	_import_animation(WALK_ANIMATION_PATH, "Walk", walk_animation, true)
 	_import_animation(SLAP_ANIMATION_PATH, "Slap", slap_animation, false)
+	miku_animation_player.animation_finished.connect(_on_miku_animation_finished)
+	_setup_player_camera()
 	if idle_animation != "":
 		miku_animation_player.play(idle_animation)
 	else:
 		push_warning("В базовой модели не найдена Idle-анимация.")
+
+func _setup_player_camera() -> void:
+	var model_bounds := AABB()
+	var has_bounds := false
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(miku, meshes)
+	for mesh_instance in meshes:
+		if mesh_instance.mesh == null:
+			continue
+		var local_transform := miku.global_transform.affine_inverse() * mesh_instance.global_transform
+		var mesh_bounds: AABB = local_transform * mesh_instance.get_aabb()
+		if not has_bounds:
+			model_bounds = mesh_bounds
+			has_bounds = true
+		else:
+			model_bounds = model_bounds.merge(mesh_bounds)
+
+	var eye_height := 1.55
+	if has_bounds:
+		eye_height = model_bounds.position.y + model_bounds.size.y * 0.88
+
+	var camera := Camera3D.new()
+	camera.name = "FirstPersonCamera"
+	camera.position = Vector3(0.0, eye_height, -0.18)
+	camera.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+	camera.fov = 78.0
+	miku.add_child(camera)
+	camera.current = true
+
+func _collect_meshes(root: Node, result: Array[MeshInstance3D]) -> void:
+	if root is MeshInstance3D:
+		result.append(root as MeshInstance3D)
+	for child in root.get_children():
+		_collect_meshes(child, result)
+
+func _on_miku_animation_finished(animation_name: StringName) -> void:
+	if String(animation_name) == "Slap/" + slap_animation:
+		_play_idle()
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
 	if root is AnimationPlayer:
@@ -297,10 +330,9 @@ func _play_walk() -> void:
 func _play_slap() -> void:
 	if miku_animation_player == null:
 		return
-	if miku_animation_player.has_animation("Slap/" + slap_animation):
-		miku_animation_player.play("Slap/" + slap_animation)
-		await miku_animation_player.animation_finished
-		if is_instance_valid(miku_animation_player):
-			_play_idle()
+	var animation_path := "Slap/" + slap_animation
+	if miku_animation_player.has_animation(animation_path):
+		miku_animation_player.stop()
+		miku_animation_player.play(animation_path, 0.08, 1.0, false)
 	else:
 		push_warning("Slap-анимация пока недоступна.")
