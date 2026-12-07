@@ -20,6 +20,7 @@ var game_layer: CanvasLayer
 var idle_animation := ""
 var walk_animation := "Test_Walk"
 var slap_animation := "Test_Slap"
+const ATTACK_RECOVERY_COOLDOWN := 0.3
 var stacked_damage_label: Label3D
 var stacked_damage_tween: Tween
 var stacked_damage_total := 0
@@ -554,8 +555,10 @@ func _play_slap() -> void:
 		await get_tree().create_timer(0.22).timeout
 		_damage_opponent()
 		await miku_animation_player.animation_finished
-		attack_in_progress = false
 		if is_instance_valid(miku_animation_player):
 			_play_idle()
+		# Небольшая пауза после завершения удара, чтобы Idle успела включиться.
+		await get_tree().create_timer(ATTACK_RECOVERY_COOLDOWN).timeout
+		attack_in_progress = false
 	else:
 		push_warning("Slap-анимация пока недоступна.")
