@@ -333,7 +333,7 @@ func _animate_first_person_arm_attack() -> void:
 		return
 	var start_rotation := first_person_arm.rotation
 	var punch := create_tween()
-	punch.tween_property(first_person_arm, "rotation", start_rotation * Basis(Vector3.RIGHT, deg_to_rad(-42.0)), 0.11)
+	punch.tween_property(first_person_arm, "rotation", start_rotation + Vector3(deg_to_rad(-42.0), 0.0, 0.0), 0.11)
 	punch.tween_property(first_person_arm, "rotation", start_rotation, 0.18)
 	await punch.finished
 
