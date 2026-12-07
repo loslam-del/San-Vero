@@ -186,23 +186,6 @@ func _spawn_opponent() -> void:
 	hit_shape.shape = capsule
 	hit_shape.position = Vector3(0.0, 0.88, 0.0)
 	hit_body.add_child(hit_shape)
-	_update_target_health_label()
-
-func _update_target_health_label() -> void:
-	if opponent == null or not is_instance_valid(opponent):
-		return
-	var old_label := opponent.get_node_or_null("TargetHealthLabel")
-	if old_label != null:
-		old_label.queue_free()
-	var hp_label := Label3D.new()
-	hp_label.name = "TargetHealthLabel"
-	hp_label.text = str(opponent_hp) + " HP"
-	hp_label.position = Vector3(0.0, 2.15, 0.0)
-	hp_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	hp_label.font_size = 48
-	hp_label.outline_size = 10
-	hp_label.modulate = Color(1.0, 1.0, 1.0)
-	opponent.add_child(hp_label)
 
 func _show_damage_number(amount: int) -> void:
 	if opponent == null or not is_instance_valid(opponent):
