@@ -194,7 +194,8 @@ func _show_damage_number(amount: int) -> void:
 	number.text = str(amount)
 	number.font_size = 76
 	number.outline_size = 14
-	number.modulate = Color(1.0, 0.88, 0.22)
+	# Белые цифры обычного урона, красные — завершающий удар.
+	number.modulate = Color(1.0, 0.18, 0.18) if opponent_hp <= 0 else Color(1.0, 1.0, 1.0)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	number.position = Vector3(randf_range(-0.22, 0.22), 1.75, 0.0)
 	opponent.add_child(number)
