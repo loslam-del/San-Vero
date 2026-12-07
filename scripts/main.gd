@@ -30,7 +30,7 @@ func _build_test_room() -> void:
 	sun.light_energy = 1.15
 	add_child(sun)
 
-	var room := StaticBody3D.new()
+	var room := Node3D.new()
 	room.name = "TestBox"
 	add_child(room)
 
