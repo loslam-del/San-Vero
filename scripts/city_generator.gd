@@ -93,9 +93,17 @@ func _make_city_blocks() -> void:
 	rng.seed = 1476
 	for gx in range(-2, 3):
 		for gz in range(-2, 3):
-			var center := Vector3(float(gx) * 36.0 + (18.0 if gx >= 0 else -18.0), 0, float(gz) * 36.0 + (18.0 if gz >= 0 else -18.0))
+			var center := Vector3(float(gx) * 36.0, 0, float(gz) * 36.0)
 			# Leave the first intersection open around the player and NPC.
 			if abs(center.x) < 25.0 and abs(center.z) < 25.0:
+				continue
+			if center.x < -50.0 and abs(center.z) < 35.0: # central park
+				continue
+			if center.x < -40.0 and center.z < -78.0: # airport grounds
+				continue
+			if center.x > 55.0 and center.z > 40.0: # harbor
+				continue
+			if center.x > 55.0 and center.z < -25.0: # historic quarter
 				continue
 			var count := 2 if abs(gx) + abs(gz) > 2 else 3
 			for n in range(count):
