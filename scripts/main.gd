@@ -19,6 +19,7 @@ var attack_button: Button
 var player_speed := 3.8
 var target_health := 100
 var target_hp_label: Label3D
+var damage_number_index := 0
 var attack_cooldown := 0.0
 var target_is_ragdoll := false
 
@@ -268,35 +269,37 @@ func _try_hit_target() -> void:
 	forward = forward.normalized()
 	if flat_to_target.length() > 2.5 or forward.dot(flat_to_target.normalized()) < 0.55:
 		return
-	var damage := 15
+	var damage := 20
 	target_health = maxi(0, target_health - damage)
 	if target_hp_label != null and is_instance_valid(target_hp_label):
-		target_hp_label.text = "MIKU  %d / 100" % target_health
-		target_hp_label.modulate = Color(1.0, 0.42, 0.48)
-		var hp_tween := create_tween()
-		hp_tween.tween_property(target_hp_label, "modulate", Color(1.0, 0.88, 0.68), 0.22)
-	_show_damage_number(damage, target.global_position + Vector3(randf_range(-0.28, 0.28), 1.75, 0))
+		# HP stays internal; the player only sees floating hit numbers.
+	_show_damage_number(damage, target.global_position + Vector3(randf_range(-0.42, 0.42), 1.65 + float(damage_number_index % 4) * 0.16, 0))
 	_react_to_hit()
 	if target_health <= 0:
 		_start_target_ragdoll()
 
 func _show_damage_number(amount: int, at: Vector3) -> void:
+	damage_number_index += 1
 	var number := Label3D.new()
 	number.name = "DamageNumber"
 	number.text = str(amount)
-	number.font_size = 72
-	number.pixel_size = 0.008
-	number.outline_size = 12
-	number.modulate = Color(1.0, 0.78, 0.18)
+	number.font_size = 88
+	number.pixel_size = 0.009
+	number.outline_size = 14
+	number.modulate = Color(1.0, 0.92, 0.35)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	number.no_depth_test = true
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(number)
 	number.global_position = at
+	number.scale = Vector3.ONE * 0.55
+	var drift := Vector3(randf_range(-0.18, 0.18), 0.95 + float(damage_number_index % 3) * 0.12, 0)
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(number, "position:y", number.position.y + 0.9, 0.72).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(number, "modulate:a", 0.0, 0.72)
+	tween.tween_property(number, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(number, "position", number.position + drift, 0.82).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(number, "modulate:a", 0.0, 0.82).set_delay(0.18)
 	tween.chain().tween_callback(number.queue_free)
 
 func _react_to_hit() -> void:
