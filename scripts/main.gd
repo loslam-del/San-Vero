@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	if pickup_button != null and is_instance_valid(pickup_button):
 		var can_pickup := ragdoll_body != null and is_instance_valid(ragdoll_body) and not is_carrying_miku and player.global_position.distance_to(ragdoll_body.global_position) < 3.0
 		pickup_button.visible = can_pickup or is_carrying_miku
-		pickup_button.text = "БРОСИТЬ" if is_carrying_miku else "ВЗЯТЬ МИКУ"
+		pickup_button.text = "ВЗАИМОДЕЙСТВИЕ" if is_carrying_miku else "ВЗАИМОДЕЙСТВИЕ"
 
 func _input(event: InputEvent) -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -474,7 +474,7 @@ func _build_ui() -> void:
 	hud.add_child(sprint_button)
 
 	pickup_button = Button.new()
-	pickup_button.text = "ВЗЯТЬ МИКУ"
+	pickup_button.text = "ВЗАИМОДЕЙСТВИЕ"
 	pickup_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	pickup_button.position = Vector2(-285, -205)
 	pickup_button.size = Vector2(250, 64)
