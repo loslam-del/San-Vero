@@ -22,6 +22,9 @@ var target_hp_label: Label3D
 var damage_number_index := 0
 var attack_cooldown := 0.0
 var target_is_ragdoll := false
+var ragdoll_body: RigidBody3D
+var is_carrying_miku := false
+var pickup_button: Button
 
 func _ready() -> void:
 	_build_world()
@@ -33,6 +36,13 @@ func _process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if target_hp_label != null and is_instance_valid(target_hp_label) and target != null and is_instance_valid(target):
 		target_hp_label.global_position = target.global_position + Vector3(0, 2.35, 0)
+	if is_carrying_miku and ragdoll_body != null and is_instance_valid(ragdoll_body) and camera != null:
+		ragdoll_body.global_position = camera.global_position + (-camera.global_basis.z * 1.25) + Vector3(0, -0.55, 0)
+		ragdoll_body.global_rotation = camera.global_rotation
+	if pickup_button != null and is_instance_valid(pickup_button):
+		var can_pickup := ragdoll_body != null and is_instance_valid(ragdoll_body) and not is_carrying_miku and player.global_position.distance_to(ragdoll_body.global_position) < 3.0
+		pickup_button.visible = can_pickup or is_carrying_miku
+		pickup_button.text = "БРОСИТЬ" if is_carrying_miku else "ВЗЯТЬ МИКУ"
 
 func _input(event: InputEvent) -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -227,6 +237,8 @@ func _spawn_target() -> void:
 		target_hp_label.queue_free()
 	target = null
 	target_is_ragdoll = false
+	ragdoll_body = null
+	is_carrying_miku = false
 	target_health = 100
 	if not ResourceLoader.exists(MIKU_PATH):
 		push_warning("Miku model missing: " + MIKU_PATH)
@@ -320,6 +332,7 @@ func _start_target_ragdoll() -> void:
 	var old_parent := target.get_parent()
 	old_parent.remove_child(target)
 	var ragdoll := RigidBody3D.new()
+	ragdoll_body = ragdoll
 	ragdoll.name = "MikuRagdoll"
 	ragdoll.mass = 48.0
 	ragdoll.linear_damp = 0.35
@@ -348,11 +361,23 @@ func _start_target_ragdoll() -> void:
 	var away := (ragdoll.global_position - player.global_position).normalized()
 	ragdoll.apply_central_impulse(away * 5.5 + Vector3.UP * 3.2)
 	ragdoll.apply_torque_impulse(Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-2.0, 2.0)))
-	get_tree().create_timer(5.0).timeout.connect(func():
-		if is_instance_valid(ragdoll):
-			ragdoll.queue_free()
-		_spawn_target()
-	)
+
+func _toggle_pickup_miku() -> void:
+	if ragdoll_body == null or not is_instance_valid(ragdoll_body):
+		return
+	if is_carrying_miku:
+		is_carrying_miku = false
+		ragdoll_body.freeze = false
+		ragdoll_body.sleeping = false
+		var throw_direction := -camera.global_basis.z
+		ragdoll_body.apply_central_impulse(throw_direction * 2.0 + Vector3.UP * 0.6)
+	else:
+		if player.global_position.distance_to(ragdoll_body.global_position) > 3.0:
+			return
+		is_carrying_miku = true
+		ragdoll_body.freeze = true
+		ragdoll_body.linear_velocity = Vector3.ZERO
+		ragdoll_body.angular_velocity = Vector3.ZERO
 
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
@@ -447,6 +472,16 @@ func _build_ui() -> void:
 	sprint_button.button_down.connect(func(): sprint_held = true)
 	sprint_button.button_up.connect(func(): sprint_held = false)
 	hud.add_child(sprint_button)
+
+	pickup_button = Button.new()
+	pickup_button.text = "ВЗЯТЬ МИКУ"
+	pickup_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	pickup_button.position = Vector2(-285, -205)
+	pickup_button.size = Vector2(250, 64)
+	pickup_button.add_theme_font_size_override("font_size", 19)
+	pickup_button.visible = false
+	pickup_button.pressed.connect(_toggle_pickup_miku)
+	hud.add_child(pickup_button)
 
 	game_layer.visible = false
 
