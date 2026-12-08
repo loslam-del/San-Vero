@@ -17,6 +17,10 @@ var joystick_knob: Panel
 var sprint_button: Button
 var attack_button: Button
 var player_speed := 3.8
+var target_health := 100
+var target_hp_label: Label3D
+var attack_cooldown := 0.0
+var target_is_ragdoll := false
 
 func _ready() -> void:
 	_build_world()
@@ -25,6 +29,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_movement(delta)
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	if target_hp_label != null and is_instance_valid(target_hp_label) and target != null and is_instance_valid(target):
+		target_hp_label.global_position = target.global_position + Vector3(0, 2.35, 0)
 
 func _input(event: InputEvent) -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -215,11 +222,17 @@ func _add_sphere(parent: Node, node_name: String, at: Vector3, dimensions: Vecto
 func _spawn_target() -> void:
 	if target != null and is_instance_valid(target):
 		target.queue_free()
+	if target_hp_label != null and is_instance_valid(target_hp_label):
+		target_hp_label.queue_free()
 	target = null
+	target_is_ragdoll = false
+	target_health = 100
 	if not ResourceLoader.exists(MIKU_PATH):
+		push_warning("Miku model missing: " + MIKU_PATH)
 		return
 	var packed := load(MIKU_PATH) as PackedScene
 	if packed == null:
+		push_warning("Could not load Miku model")
 		return
 	target = packed.instantiate() as Node3D
 	if target == null:
@@ -228,6 +241,114 @@ func _spawn_target() -> void:
 	target.position = Vector3(0, 0, 4.0)
 	target.rotation.y = 0.0
 	add_child(target)
+	_create_target_health_display()
+
+func _create_target_health_display() -> void:
+	target_hp_label = Label3D.new()
+	target_hp_label.name = "MikuHealthDisplay"
+	target_hp_label.text = "MIKU  100 / 100"
+	target_hp_label.font_size = 48
+	target_hp_label.pixel_size = 0.006
+	target_hp_label.outline_size = 10
+	target_hp_label.modulate = Color(1.0, 0.88, 0.68)
+	target_hp_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	target_hp_label.no_depth_test = true
+	target_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(target_hp_label)
+	target_hp_label.global_position = target.global_position + Vector3(0, 2.35, 0)
+
+func _try_hit_target() -> void:
+	if attack_cooldown > 0.0 or target == null or not is_instance_valid(target) or target_is_ragdoll:
+		return
+	attack_cooldown = 0.42
+	var to_target := target.global_position - player.global_position
+	var flat_to_target := Vector3(to_target.x, 0.0, to_target.z)
+	var forward := -player.global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	if flat_to_target.length() > 2.5 or forward.dot(flat_to_target.normalized()) < 0.55:
+		return
+	var damage := 15
+	target_health = maxi(0, target_health - damage)
+	if target_hp_label != null and is_instance_valid(target_hp_label):
+		target_hp_label.text = "MIKU  %d / 100" % target_health
+		target_hp_label.modulate = Color(1.0, 0.42, 0.48)
+		var hp_tween := create_tween()
+		hp_tween.tween_property(target_hp_label, "modulate", Color(1.0, 0.88, 0.68), 0.22)
+	_show_damage_number(damage, target.global_position + Vector3(randf_range(-0.28, 0.28), 1.75, 0))
+	_react_to_hit()
+	if target_health <= 0:
+		_start_target_ragdoll()
+
+func _show_damage_number(amount: int, at: Vector3) -> void:
+	var number := Label3D.new()
+	number.name = "DamageNumber"
+	number.text = str(amount)
+	number.font_size = 72
+	number.pixel_size = 0.008
+	number.outline_size = 12
+	number.modulate = Color(1.0, 0.78, 0.18)
+	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	number.no_depth_test = true
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(number)
+	number.global_position = at
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(number, "position:y", number.position.y + 0.9, 0.72).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(number, "modulate:a", 0.0, 0.72)
+	tween.chain().tween_callback(number.queue_free)
+
+func _react_to_hit() -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var away := (target.global_position - player.global_position).normalized()
+	var original := target.position
+	var recoil := original + Vector3(away.x * 0.16, 0.04, away.z * 0.16)
+	var tween := create_tween()
+	tween.tween_property(target, "position", recoil, 0.07)
+	tween.tween_property(target, "position", original, 0.18)
+
+func _start_target_ragdoll() -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	target_is_ragdoll = true
+	var old_transform := target.global_transform
+	var old_parent := target.get_parent()
+	old_parent.remove_child(target)
+	var ragdoll := RigidBody3D.new()
+	ragdoll.name = "MikuRagdoll"
+	ragdoll.mass = 48.0
+	ragdoll.linear_damp = 0.35
+	ragdoll.angular_damp = 1.2
+	old_parent.add_child(ragdoll)
+	ragdoll.global_transform = old_transform
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.34
+	capsule.height = 1.65
+	collision.shape = capsule
+	ragdoll.add_child(collision)
+	ragdoll.add_child(target)
+	target.transform = Transform3D.IDENTITY
+	target = null
+	if target_hp_label != null and is_instance_valid(target_hp_label):
+		target_hp_label.text = "K.O."
+		target_hp_label.modulate = Color(1.0, 0.78, 0.2)
+		var label_to_remove := target_hp_label
+		target_hp_label = null
+		get_tree().create_timer(1.1).timeout.connect(func():
+			if is_instance_valid(label_to_remove):
+				label_to_remove.queue_free()
+		)
+	var away := (ragdoll.global_position - player.global_position).normalized()
+	ragdoll.apply_central_impulse(away * 5.5 + Vector3.UP * 3.2)
+	ragdoll.apply_torque_impulse(Vector3(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0), randf_range(-2.0, 2.0)))
+	get_tree().create_timer(5.0).timeout.connect(func():
+		if is_instance_valid(ragdoll):
+			ragdoll.queue_free()
+		_spawn_target()
+	)
 
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
@@ -328,10 +449,16 @@ func _build_ui() -> void:
 func _animate_hand() -> void:
 	if hand_root == null or not is_instance_valid(hand_root):
 		return
-	var start := hand_root.rotation
+	var start_rotation := hand_root.rotation
+	var start_position := hand_root.position
 	var tween := create_tween()
-	tween.tween_property(hand_root, "rotation", start + Vector3(deg_to_rad(-38), 0, 0), 0.10)
-	tween.tween_property(hand_root, "rotation", start, 0.18)
+	tween.set_parallel(true)
+	tween.tween_property(hand_root, "rotation", start_rotation + Vector3(deg_to_rad(-42), 0, 0), 0.09)
+	tween.tween_property(hand_root, "position", start_position + Vector3(0, 0.02, -0.24), 0.09)
+	tween.chain().set_parallel(true)
+	tween.tween_property(hand_root, "rotation", start_rotation, 0.17)
+	tween.tween_property(hand_root, "position", start_position, 0.17)
+	_try_hit_target()
 
 func _start_game() -> void:
 	menu_layer.visible = false
