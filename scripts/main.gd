@@ -92,13 +92,12 @@ func _build_world() -> void:
 	light.light_energy = 1.1
 	add_child(light)
 
-	var room := Node3D.new()
-	room.name = "EmptyTestCube"
-	add_child(room)
-	_add_box(room, "Floor", Vector3(0, -0.5, 0), Vector3(30, 1, 30), Color(0.34, 0.36, 0.39))
-	_add_box(room, "BackWall", Vector3(0, 6, 15), Vector3(30, 12, 1), Color(0.48, 0.50, 0.53))
-	_add_box(room, "LeftWall", Vector3(-15, 6, 0), Vector3(1, 12, 30), Color(0.48, 0.50, 0.53))
-	_add_box(room, "RightWall", Vector3(15, 6, 0), Vector3(1, 12, 30), Color(0.48, 0.50, 0.53))
+	var city_script = load("res://scripts/city_generator.gd")
+	if city_script != null:
+		var city = city_script.new()
+		city.build(self)
+	else:
+		push_error("City generator missing")
 
 func _add_box(parent: Node, node_name: String, at: Vector3, dimensions: Vector3, tint: Color) -> void:
 	var body := StaticBody3D.new()
