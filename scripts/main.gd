@@ -328,6 +328,7 @@ func _start_target_ragdoll() -> void:
 	capsule.radius = 0.34
 	capsule.height = 1.65
 	collision.shape = capsule
+	collision.position.y = 0.85
 	ragdoll.add_child(collision)
 	ragdoll.add_child(target)
 	target.transform = Transform3D.IDENTITY
